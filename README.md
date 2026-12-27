@@ -7,7 +7,7 @@ A vintage, coffee-house radio for Android that plays cozy lofi café jazz, fully
 - Music made on the phone while it plays: an AI model writes the piano and lead, code plays bass, drums and comping
 - A valve tube window that glows with the music
 - Ivory keys for play, next and a sleep timer (15, 30, 45 or 60 minutes)
-- Knobs for volume, bass, treble, valve warmth, rain, vinyl crackle and café sounds
+- Big brass slide levers for volume, bass, treble and valve warmth, and for the room: rain, vinyl crackle and café
 - Home screen widget and lock screen controls
 
 ## Build

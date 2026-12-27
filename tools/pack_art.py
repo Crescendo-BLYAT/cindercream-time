@@ -12,11 +12,11 @@ def trim(im, pad=2):
 save("wood", load("wood").convert("RGB"), 88)
 save("cloth", load("cloth").convert("RGB").resize((768, 768), Image.LANCZOS), 88)
 save("frame", trim(load("frame"), 1))
-for n in ("plate", "knob", "key", "key_down", "bean", "script", "time"):
+for n in ("plate", "lever", "key", "key_down", "bean", "script", "time"):
     save(n, trim(load(n)))
 for n in ("valve_cold", "valve_hot"):
     save(n, load(n).convert("RGB"), 90)
-for n in ("frame", "plate", "knob", "key", "script", "time"):
+for n in ("frame", "plate", "lever", "key", "script", "time"):
     print(n, Image.open(os.path.join(dst, n + ".webp")).size)
 
 # ---------- the home screen widget's pieces, put together from the same renders ----------

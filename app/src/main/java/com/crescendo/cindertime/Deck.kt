@@ -6,7 +6,12 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -53,10 +58,8 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
@@ -72,10 +75,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlin.math.PI
-import kotlin.math.cos
 import kotlin.math.min
-import kotlin.math.sin
 
 /** The whole set on one screen. It never scrolls: every part takes a share of what there is. */
 @Composable
@@ -89,10 +89,24 @@ fun Deck(onAbout: () -> Unit, send: (String) -> Unit) {
             val grow = (min(maxWidth.value, maxHeight.value) / 400f).coerceIn(1f, 1.7f)
             CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * grow)) {
             val gap = if (min(maxWidth.value, maxHeight.value) > 500f) 18.dp else 10.dp
-            if (wide) {
+            if (wide && maxHeight < 500.dp) {
+                // a phone on its side: the levers get the full height to themselves, so they have room to travel
+                Row(Modifier.fillMaxSize(), Arrangement.spacedBy(gap)) {
+                    Column(Modifier.weight(0.6f).fillMaxHeight(), Arrangement.spacedBy(gap)) {
+                        Marquee(onAbout, Modifier.fillMaxWidth().weight(0.16f))
+                        Dial(art, send, Modifier.fillMaxWidth().weight(0.26f))
+                        Row(Modifier.weight(0.39f), Arrangement.spacedBy(gap)) {
+                            Speaker(art, Modifier.weight(0.64f).fillMaxHeight())
+                            Valve(art, Modifier.weight(0.36f).fillMaxHeight())
+                        }
+                        Keys(art, send, Modifier.fillMaxWidth().weight(0.19f))
+                    }
+                    Console(art, false, Modifier.weight(0.4f).fillMaxHeight())
+                }
+            } else if (wide) {
                 Column(Modifier.widthIn(max = maxHeight * 2.3f).fillMaxSize(), Arrangement.spacedBy(gap)) {
-                    Marquee(onAbout, Modifier.fillMaxWidth().weight(0.17f))
-                    Row(Modifier.weight(0.56f), Arrangement.spacedBy(gap)) {
+                    Marquee(onAbout, Modifier.fillMaxWidth().weight(0.16f))
+                    Row(Modifier.weight(0.48f), Arrangement.spacedBy(gap)) {
                         Speaker(art, Modifier.weight(0.31f).fillMaxHeight())
                         Column(Modifier.weight(0.46f).fillMaxHeight(), Arrangement.spacedBy(gap)) {
                             Dial(art, send, Modifier.fillMaxWidth().weight(0.64f))
@@ -100,18 +114,18 @@ fun Deck(onAbout: () -> Unit, send: (String) -> Unit) {
                         }
                         Valve(art, Modifier.weight(0.23f).fillMaxHeight())
                     }
-                    Knobs(art, 1, Modifier.fillMaxWidth().weight(0.27f))
+                    Console(art, true, Modifier.fillMaxWidth().weight(0.36f))
                 }
             } else {
                 Column(Modifier.widthIn(max = maxHeight * 0.75f).fillMaxSize(), Arrangement.spacedBy(gap)) {
-                    Marquee(onAbout, Modifier.fillMaxWidth().weight(0.09f))
-                    Dial(art, send, Modifier.fillMaxWidth().weight(0.19f))
-                    Row(Modifier.weight(0.36f), Arrangement.spacedBy(gap)) {
+                    Marquee(onAbout, Modifier.fillMaxWidth().weight(0.08f))
+                    Dial(art, send, Modifier.fillMaxWidth().weight(0.15f))
+                    Row(Modifier.weight(0.27f), Arrangement.spacedBy(gap)) {
                         Speaker(art, Modifier.weight(0.6f).fillMaxHeight())
                         Valve(art, Modifier.weight(0.4f).fillMaxHeight())
                     }
                     Keys(art, send, Modifier.fillMaxWidth().weight(0.1f))
-                    Knobs(art, 2, Modifier.fillMaxWidth().weight(0.26f))
+                    Console(art, false, Modifier.fillMaxWidth().weight(0.4f))
                 }
             }
             }
@@ -135,14 +149,16 @@ private fun Marquee(onAbout: () -> Unit, modifier: Modifier) {
     BoxWithConstraints(modifier, Alignment.Center) {
         // the three pieces side by side are about 9.3 times as wide as the row is high
         val h = minOf(maxHeight, maxWidth / 8.6f)
+        val flask = minOf(maxHeight, h * 1.4f)
         Row(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterVertically) {
             Image(painterResource(R.drawable.script), "Cinder&Cream", Modifier.widthIn(max = h * 5.4f).weight(5.4f, false))
             Box(
-                Modifier.padding(horizontal = h * 0.1f).weight(0.95f, false).widthIn(max = h).aspectRatio(0.72f)
+                // the flask's own shape, so none of it is cut off
+                Modifier.padding(horizontal = h * 0.1f).height(flask).aspectRatio(250f / 475f, matchHeightConstraintsFirst = true)
                     .drawBehind { drawCircle(Brush.radialGradient(listOf(Amber.copy(alpha = 0.35f), Color.Transparent), center, size.maxDimension * 0.7f), size.maxDimension * 0.7f) }
                     .clickable(role = Role.Button, onClickLabel = "About this app", onClick = onAbout),
                 Alignment.Center,
-            ) { Image(painterResource(R.drawable.flask), "About Cinder&Cream Time", Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+            ) { Image(painterResource(R.drawable.flask), "About Cinder&Cream Time", Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
             Image(painterResource(R.drawable.time), "Time", Modifier.widthIn(max = h * 2.1f).weight(2.1f, false).padding(vertical = h * 0.06f))
         }
     }
@@ -228,11 +244,11 @@ private fun Speaker(art: Art, modifier: Modifier) {
             val loud = (Radio.levels.low * 5f).coerceIn(0f, 1f)
             drawRect(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.03f + loud * 0.05f), Color.Black.copy(alpha = 0.55f)), center, size.maxDimension * 0.62f), at, box)
             // three turned brass rails
-            val w = 4.dp.toPx()
+            val w = 6.dp.toPx()
             for (f in listOf(0.2f, 0.8f)) {
                 val x = at.x + box.width * f
                 drawLine(Color.Black.copy(alpha = 0.5f), Offset(x + w * 0.7f, at.y), Offset(x + w * 0.7f, at.y + box.height), w)
-                drawRect(Brush.horizontalGradient(listOf(Color(0xFF5C3A10), BrassLight, Color(0xFF7A5018)), x - w / 2, x + w / 2), Offset(x - w / 2, at.y), Size(w, box.height))
+                drawRect(Brush.horizontalGradient(listOf(Color(0xFF3A2206), Color(0xFFC8892A), Color(0xFFFFF4CF), Color(0xFFB97B20), Color(0xFFFFD77E), Color(0xFF4A2C08)), x - w / 2, x + w / 2), Offset(x - w / 2, at.y), Size(w, box.height))
             }
             bezel(art, corner)
         },
@@ -248,7 +264,7 @@ private fun Speaker(art: Art, modifier: Modifier) {
                 Label(Radio.record.ifEmpty { "Press play" }, 24.sp, Ink, family = yellowtail(), bold = false)
             }
         }
-        Box(Modifier.fillMaxSize().padding(bottom = maxHeight * 0.3f), Alignment.Center) {
+        if (maxHeight > 200.dp) Box(Modifier.fillMaxSize().padding(bottom = maxHeight * 0.3f), Alignment.Center) {
             Image(painterResource(R.drawable.flask), null, Modifier.fillMaxSize(0.46f), alpha = 0.12f, colorFilter = ColorFilter.tint(Ink))
         }
     }
@@ -351,81 +367,117 @@ private fun RowScope.Key(art: Art, label: String, mark: String, latched: Boolean
 
 private class Setting(val label: String, val value: Float, val set: (Float) -> Tone)
 
-/** Volume and tone on one side, the room around the music on the other. */
+/**
+ * The slide levers, big enough for a thumb. A narrow set shows one bank at a time (the music's tone, or the
+ * room around it, with volume always to hand); a wide one has room for all seven.
+ */
 @Composable
-private fun Knobs(art: Art, rows: Int, modifier: Modifier) {
+private fun Console(art: Art, wide: Boolean, modifier: Modifier) {
     val context = LocalContext.current
     val t = Radio.tone
-    val knobs = listOf(
-        Setting("VOLUME", t.volume) { Radio.tone.copy(volume = it) },
+    var room by rememberSaveable { mutableStateOf(false) }
+    val volume = Setting("VOLUME", t.volume) { Radio.tone.copy(volume = it) }
+    val tone = listOf(
         Setting("BASS", t.bass) { Radio.tone.copy(bass = it) },
         Setting("TREBLE", t.treble) { Radio.tone.copy(treble = it) },
         Setting("WARMTH", t.warmth) { Radio.tone.copy(warmth = it) },
+    )
+    val around = listOf(
         Setting("RAIN", t.rain) { Radio.tone.copy(rain = it) },
         Setting("CRACKLE", t.crackle) { Radio.tone.copy(crackle = it) },
-        Setting("CAFÉ", t.cafe) { Radio.tone.copy(cafe = it) },
+        Setting("CAF\u00C9", t.cafe) { Radio.tone.copy(cafe = it) },
     )
-    val all: List<@Composable (Modifier) -> Unit> = knobs.map<Setting, @Composable (Modifier) -> Unit> { k ->
-        { m -> Knob(art, k.label, k.value, { Radio.tone = k.set(it) }, { Engine.knob(context) }, m) }
-    }
-    // the eighth place holds a little pile of beans
-    val beans: @Composable (Modifier) -> Unit = { m ->
-        Canvas(m) {
-            val h = min(size.height * 0.5f, size.width * 0.55f)
-            val w = h * art.bean.width / art.bean.height
-            for ((dx, dy, turn) in listOf(Triple(-0.55f, 0.12f, -32f), Triple(0.5f, 0.2f, 41f), Triple(-0.02f, -0.3f, 8f))) {
-                val at = Offset(center.x + dx * w - w / 2, center.y + dy * h - h / 2)
-                rotate(turn, Offset(at.x + w / 2, at.y + h / 2)) { picture(art.bean, at, Size(w, h)) }
-            }
+    Column(
+        modifier.drawBehind {
+            val corner = min(size.height * 0.2f, 26.dp.toPx())
+            recess(corner, 6.dp.toPx())
+            drawRoundRect(Color(0xB3120803), cornerRadius = CornerRadius(corner))
+            bezel(art, corner)
+        }.padding(horizontal = 8.dp, vertical = 12.dp),
+        Arrangement.spacedBy(6.dp),
+    ) {
+        if (!wide) Row(Modifier.fillMaxWidth().height(48.dp), Arrangement.spacedBy(3.dp)) {
+            Tab(art, "SOUND", !room) { if (room) { Engine.key(context); room = false } }
+            Tab(art, "ROOM", room) { if (!room) { Engine.key(context); room = true } }
         }
-    }
-    val places = all + beans
-    Column(modifier, Arrangement.SpaceEvenly) {
-        for (row in places.chunked(if (rows == 1) 8 else 4)) {
-            Row(Modifier.fillMaxWidth().weight(1f)) { for (place in row) place(Modifier.weight(1f).fillMaxHeight()) }
+        Row(Modifier.fillMaxWidth().weight(1f)) {
+            val shown = listOf(volume) + if (wide) tone + around else if (room) around else tone
+            for (k in shown) key(k.label) {
+                Lever(art, k.label, k.value, { Radio.tone = k.set(it) }, { Engine.knob(context) }, Modifier.weight(1f).fillMaxHeight())
+            }
         }
     }
 }
 
-/** A bakelite knob with a brass cap. Drag up or right to turn it up. */
+/** One of the two keys that choose which bank the levers work. */
 @Composable
-private fun Knob(art: Art, label: String, value: Float, onTurn: (Float) -> Unit, onDetent: () -> Unit, modifier: Modifier) {
+private fun RowScope.Tab(art: Art, label: String, on: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier.weight(1f).fillMaxHeight()
+            .selectable(on, remember { MutableInteractionSource() }, null, role = Role.Tab, onClick = onClick)
+            .drawBehind { nine(if (on) art.keyDown else art.key, 70, minOf(size.height * 0.3f, 16.dp.toPx())) },
+        Alignment.Center,
+    ) { Label(label, 15.sp, if (on) Needle else Ink, family = limelight(), bold = false, spacing = 2.sp) }
+}
+
+/** A brass lever in a slot. Drag it, or tap the slot to send it there; the whole column answers. */
+@Composable
+private fun Lever(art: Art, label: String, value: Float, onMove: (Float) -> Unit, onDetent: () -> Unit, modifier: Modifier) {
     val now by rememberUpdatedState(value)
-    val turn by rememberUpdatedState(onTurn)
+    val move by rememberUpdatedState(onMove)
     val click by rememberUpdatedState(onDetent)
     Column(
         modifier.semantics {
             contentDescription = label
             progressBarRangeInfo = ProgressBarRangeInfo(value, 0f..1f)
-            setProgress { turn(it.coerceIn(0f, 1f)); true }
-        }.pointerInput(Unit) {
-            var v = 0f
-            detectDragGestures(onDragStart = { v = now }) { change, d ->
-                change.consume()
-                val before = (v * 20).toInt()
-                v = (v + (d.x - d.y) / 160.dp.toPx()).coerceIn(0f, 1f)
-                if ((v * 20).toInt() != before) click()
-                turn(v)
-            }
+            setProgress { move(it.coerceIn(0f, 1f)); true }
         },
-        Arrangement.Center, Alignment.CenterHorizontally,
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Canvas(Modifier.fillMaxWidth().weight(1f)) {
-            val r = min(size.minDimension / 2, 52.dp.toPx())
-            val c = center
+        Canvas(
+            Modifier.fillMaxWidth().weight(1f)
+                .pointerInput(Unit) {
+                    detectTapGestures {
+                        val grip = leverSize(size.width.toFloat(), 76.dp.toPx(), art)
+                        click(); move((1f - (it.y - grip.height / 2) / (size.height - grip.height)).coerceIn(0f, 1f))
+                    }
+                }
+                .pointerInput(Unit) {
+                    var v = 0f
+                    detectVerticalDragGestures(onDragStart = { v = now }) { change, dy ->
+                        change.consume()
+                        val before = (v * 20).toInt()
+                        // the lever stays under the finger
+                        val travel = size.height - leverSize(size.width.toFloat(), 76.dp.toPx(), art).height
+                        v = (v - dy / travel).coerceIn(0f, 1f)
+                        if ((v * 20).toInt() != before) click()
+                        move(v)
+                    }
+                },
+        ) {
+            val grip = leverSize(size.width, 76.dp.toPx(), art)
+            val top = grip.height / 2
+            val travel = size.height - grip.height
+            val x = center.x
+            val y = top + travel * (1f - value)
+            val slot = 8.dp.toPx()
+            val round = CornerRadius(slot / 2)
             for (i in 0..10) {
-                val a = (135 + i * 27) * PI / 180
-                val d = Offset(cos(a).toFloat(), sin(a).toFloat())
-                drawLine(if (i / 10f <= value + 0.001f) BrassLight else Cream.copy(alpha = 0.22f), c + d * (r * 0.87f), c + d * (r * 0.99f), r * 0.045f, StrokeCap.Round)
+                val ty = top + travel * i / 10
+                val half = if (i % 5 == 0) grip.width * 0.46f else grip.width * 0.36f
+                drawLine(Cream.copy(alpha = 0.3f), Offset(x - half, ty), Offset(x + half, ty), 1.dp.toPx())
             }
-            val k = r * 0.82f
-            drawCircle(Brush.radialGradient(listOf(Color.Black.copy(alpha = 0.65f), Color.Transparent), c + Offset(k * 0.12f, k * 0.22f), k * 1.15f), k * 1.15f, c + Offset(k * 0.12f, k * 0.22f))
-            picture(art.knob, c - Offset(k, k), Size(k * 2, k * 2))
-            rotate(-135f + value * 270f, c) {
-                drawLine(Color.Black.copy(alpha = 0.35f), c - Offset(-k * 0.02f, k * 0.44f), c - Offset(-k * 0.02f, k * 0.14f), k * 0.11f, StrokeCap.Round)
-                drawLine(Ink, c - Offset(0f, k * 0.45f), c - Offset(0f, k * 0.15f), k * 0.09f, StrokeCap.Round)
-            }
+            drawRoundRect(Color(0xFF070301), Offset(x - slot / 2, top - slot / 2), Size(slot, travel + slot), round)
+            drawRoundRect(Brush.verticalGradient(listOf(Color(0xFFFFD58A), Color(0xFFE8801E)), y, top + travel), Offset(x - slot / 4, y), Size(slot / 2, top + travel - y), round)
+            val shadow = Offset(x, y + grip.height * 0.22f)
+            drawOval(Brush.radialGradient(listOf(Color.Black.copy(alpha = 0.7f), Color.Transparent), shadow, grip.width * 0.6f), shadow - Offset(grip.width * 0.6f, grip.height * 0.6f), Size(grip.width * 1.2f, grip.height * 1.2f))
+            picture(art.lever, Offset(x - grip.width / 2, y - grip.height / 2), grip)
         }
-        Label(label, 11.sp, BrassLight, Modifier.fillMaxWidth(), family = limelight(), bold = false, spacing = 1.sp, shadow = Shadow(Color.Black, Offset(0f, 2f), 3f))
+        Label(label, 12.sp, BrassLight, Modifier.fillMaxWidth().padding(top = 4.dp, start = 2.dp, end = 2.dp), family = limelight(), bold = false, spacing = 0.5.sp, shadow = Shadow(Color.Black, Offset(0f, 2f), 3f))
     }
+}
+
+private fun leverSize(column: Float, most: Float, art: Art): Size {
+    val w = minOf(column * 0.82f, most)
+    return Size(w, w * art.lever.height / art.lever.width)
 }

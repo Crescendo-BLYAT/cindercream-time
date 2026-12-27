@@ -85,6 +85,89 @@ def point(loc, power, color, radius=0.1):
     bpy.context.scene.collection.objects.link(o)
 
 
+def curved(m, fy, ay, fx=0.0, ax=0.0, phase=0.0):
+    """Lets a flat polished face mirror like a gently rolled one, so light slides across it."""
+    n, link = m.node_tree.nodes, m.node_tree.links.new
+    geo = n.new("ShaderNodeNewGeometry")
+    xyz = n.new("ShaderNodeSeparateXYZ")
+    link(geo.outputs["Position"], xyz.inputs[0])
+
+    def wave(axis, f, a, shift):
+        arg = n.new("ShaderNodeMath")
+        arg.operation = "MULTIPLY_ADD"
+        arg.inputs[1].default_value, arg.inputs[2].default_value = f, shift
+        link(xyz.outputs[axis], arg.inputs[0])
+        sine = n.new("ShaderNodeMath")
+        sine.operation = "SINE"
+        link(arg.outputs[0], sine.inputs[0])
+        amp = n.new("ShaderNodeMath")
+        amp.operation = "MULTIPLY"
+        amp.inputs[1].default_value = a
+        link(sine.outputs[0], amp.inputs[0])
+        return amp.outputs[0]
+
+    tilt = n.new("ShaderNodeCombineXYZ")
+    link(wave("X", fx, ax, 0.6), tilt.inputs["X"])
+    link(wave("Y", fy, ay, phase), tilt.inputs["Y"])
+    add_ = n.new("ShaderNodeVectorMath")
+    link(geo.outputs["Normal"], add_.inputs[0])
+    link(tilt.outputs[0], add_.inputs[1])
+    unit = n.new("ShaderNodeVectorMath")
+    unit.operation = "NORMALIZE"
+    link(add_.outputs[0], unit.inputs[0])
+    link(unit.outputs[0], n["Principled BSDF"].inputs["Normal"])
+    return m
+
+
+def studio(strength=1.0):
+    """Something for polished metal to mirror: bright softboxes and dark floor, seen only in reflections."""
+    bpy.context.scene.view_settings.view_transform = "Khronos PBR Neutral"
+    bpy.context.scene.view_settings.look = "None"
+    w = bpy.context.scene.world
+    n, link = w.node_tree.nodes, w.node_tree.links.new
+    flat = n["Background"]
+    coord = n.new("ShaderNodeTexCoord")
+
+    def blob(direction, tight, color, power):
+        dot = n.new("ShaderNodeVectorMath")
+        dot.operation = "DOT_PRODUCT"
+        dot.inputs[1].default_value = Vector(direction).normalized()
+        link(coord.outputs["Generated"], dot.inputs[0])
+        lo = n.new("ShaderNodeMapRange")
+        lo.interpolation_type = "SMOOTHSTEP"
+        lo.inputs["From Min"].default_value, lo.inputs["From Max"].default_value = tight - 0.06, tight + 0.04
+        lo.inputs["To Max"].default_value = power
+        link(dot.outputs["Value"], lo.inputs["Value"])
+        e = n.new("ShaderNodeBackground")
+        e.inputs["Color"].default_value = (*color, 1)
+        link(lo.outputs["Result"], e.inputs["Strength"])
+        return e.outputs["Background"]
+
+    def plus(a, b):
+        m = n.new("ShaderNodeAddShader")
+        link(a, m.inputs[0])
+        link(b, m.inputs[1])
+        return m.outputs["Shader"]
+
+    base = n.new("ShaderNodeBackground")
+    base.inputs["Color"].default_value = (0.30, 0.19, 0.11, 1)
+    base.inputs["Strength"].default_value = 0.5
+    env = base.outputs["Background"]
+    for d, tight, color, power in (
+            ((-0.45, 0.62, 0.64), 0.90, (1.0, 0.90, 0.68), 4.0),   # key softbox, upper left
+            ((0.05, 0.28, 0.96), 0.965, (1.0, 0.86, 0.55), 2.6),   # overhead glint
+            ((0.85, -0.15, 0.50), 0.93, (1.0, 0.75, 0.45), 2.5),   # warm strip, right
+            ((-0.2, -0.85, 0.48), 0.90, (1.0, 0.70, 0.40), 2.0),   # table bounce
+            ((-0.95, 0.05, 0.30), 0.95, (0.85, 0.90, 1.0), 3.0)):  # cool rim, left
+        env = plus(env, blob(d, tight, color, power * strength))
+    path = n.new("ShaderNodeLightPath")
+    mix = n.new("ShaderNodeMixShader")
+    link(path.outputs["Is Glossy Ray"], mix.inputs["Fac"])
+    link(flat.outputs["Background"], mix.inputs[1])
+    link(env, mix.inputs[2])
+    link(mix.outputs["Shader"], n["World Output"].inputs["Surface"])
+
+
 def render(name):
     bpy.context.scene.render.filepath = os.path.join(OUT, name + ".png")
     bpy.ops.render.render(write_still=True)
@@ -161,8 +244,8 @@ def textured(name, asset, scale, rough=None, coat=0.0, tint=(1, 1, 1), relief=0.
     return m
 
 
-def brass(rough=0.26):
-    return bumpy(material("brass", (0.78, 0.53, 0.2), rough, 1.0), 60, 0.04)
+def brass(rough=0.1):
+    return bumpy(material("brass", (0.95, 0.62, 0.19), rough, 1.0), 60, 0.012)
 
 
 def bakelite(color=(0.045, 0.016, 0.008)):
@@ -297,7 +380,8 @@ def frame():
     reset(480, 480)
     sun()
     area((-3, 4, 5), 120, 2)
-    m = brass(0.24)
+    studio()
+    m = brass(0.09)
     size, radius = 4.36, 0.72
     ring = [(x, y, 0.0) for x, y in rounded_outline(size, size, radius, 48)]
     tube_path(ring, 0.15, m)
@@ -311,33 +395,29 @@ def plate():
     reset(960, 200)
     sun()
     area((-4, 3, 5), 150, 3)
-    m = material("brushed", (0.72, 0.5, 0.2), 0.36, 1.0)
-    bumpy(m, 9, 0.05)
+    studio(0.8)
+    m = material("brushed", (0.96, 0.66, 0.24), 0.17, 1.0)
+    curved(m, 2.0, 0.14, 0.9, 0.07, 1.1)
     slab(9.3, 1.7, 0.3, -0.2, 0.0, m, bevel=0.09)
     for x, a in ((-4.25, 0.5), (4.25, -0.9)):
-        cylinder(0.17, 0.08, (x, 0, 0.03), brass(0.18))
+        cylinder(0.17, 0.08, (x, 0, 0.03), brass(0.08))
         slot = slab(0.27, 0.045, 0.01, 0.07, 0.085, material("slot", (0.05, 0.03, 0.01), 0.6), bevel=0, loc=(x, 0))
         slot.rotation_euler = (0, 0, a)
     render("plate")
 
 
-def knob():
-    """Bakelite with a fluted skirt and a brass cap, seen from above. The pointer is the app's."""
-    reset(420, 420, 128)
-    sun(3.0)
-    area((-3, 3, 5), 130, 2)
-    body = bakelite((0.06, 0.022, 0.01))
-    n = 36
-
-    def flute(i, k):
-        return 0.075 * math.cos(2 * math.pi * k * n / 288) if i in (1, 2, 3) else 0
-
-    lathe([(1.75, -0.4), (1.78, -0.2), (1.76, 0.25), (1.66, 0.4), (1.45, 0.43), (1.36, 0.5), (1.3, 0.92), (1.16, 1.04), (0.9, 1.06), (0.0, 1.08)],
-          body, 288, ripple=flute)
-    lathe([(0.9, 1.04), (0.9, 1.12), (0.84, 1.17), (0.5, 1.2), (0.0, 1.22)], material("cap", (0.8, 0.56, 0.24), 0.3, 1.0))
-    for r in (0.25, 0.4, 0.55, 0.7):
-        tube_path([(r * math.cos(t / 96 * 6.283), r * math.sin(t / 96 * 6.283), 1.205) for t in range(96)], 0.008, material("ring", (0.45, 0.3, 0.1), 0.25, 1.0))
-    render("knob")
+def lever():
+    """The handle of a slide lever: a polished brass grip with a ridged bakelite waist."""
+    reset(420, 220, 128)
+    sun(2.4)
+    area((-3, 3, 5), 110, 2)
+    studio()
+    slab(3.9, 1.85, 0.6, -0.5, 0.0, brass(0.1), bevel=0.22)
+    slab(3.3, 1.25, 0.3, 0.0, 0.18, bakelite((0.05, 0.018, 0.009)), bevel=0.1)
+    for y in (-0.34, 0.34):
+        tube_path([(-1.4, y, 0.2), (1.4, y, 0.2)], 0.07, brass(0.12), cyclic=False)
+    tube_path([(-1.5, 0.0, 0.22), (1.5, 0.0, 0.22)], 0.085, material("mark", (1.0, 0.82, 0.5), 0.1, 1.0), cyclic=False)
+    render("lever")
 
 
 def key(down):
@@ -367,10 +447,11 @@ def valve(hot):
         o.rotation_euler = upright
         return o
 
+    studio(0.7)
     # socket and base
-    turned([(0.0, 0.0), (2.0, 0.0), (2.05, 0.18), (1.95, 0.34), (1.62, 0.4), (0.0, 0.42)], brass(0.3), -3.75)
+    turned([(0.0, 0.0), (2.0, 0.0), (2.05, 0.18), (1.95, 0.34), (1.62, 0.4), (0.0, 0.42)], brass(0.12), -3.75)
     turned([(0.0, 0.0), (1.42, 0.0), (1.48, 0.12), (1.45, 0.95), (1.34, 1.05), (0.0, 1.05)], bakelite((0.02, 0.012, 0.01)), -3.35)
-    turned([(1.46, 0.0), (1.5, 0.06), (1.46, 0.12)], brass(0.22), -2.62)
+    turned([(1.46, 0.0), (1.5, 0.06), (1.46, 0.12)], brass(0.08), -2.62)
     nickel = material("nickel", (0.42, 0.40, 0.37), 0.38, 1.0)
     dark = bumpy(material("plate", (0.13, 0.115, 0.105), 0.5, 0.9), 30, 0.05)
     mica = material("mica", (0.75, 0.68, 0.55), 0.3, 0.2)
@@ -431,6 +512,7 @@ def words(name, text, font, size, w, h, extrude):
     area((-6, 3, 5), 420, 4)
     area((5, 2, 3), 160, 3)
     area((0, -5, 4), 120, 6, (1, 0.7, 0.4))
+    studio()
     cu = bpy.data.curves.new(name, "FONT")
     cu.body = text
     cu.font = bpy.data.fonts.load(os.path.join(FONTS, font))
@@ -441,7 +523,7 @@ def words(name, text, font, size, w, h, extrude):
     # one solid piece of brass: overlapping letters are welded, then rounded off
     me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
     bpy.data.objects.remove(o)
-    o = add(bpy.data.objects.new(name, me), material("letters", (0.95, 0.72, 0.36), 0.24, 1.0))
+    o = add(bpy.data.objects.new(name, me), curved(material("letters", (1.0, 0.66, 0.20), 0.11, 1.0), 4.2, 0.40, 2.3, 0.18))
     weld = o.modifiers.new("weld", "REMESH")
     weld.mode, weld.voxel_size, weld.use_smooth_shade = "VOXEL", 0.012, True
     soft = o.modifiers.new("soft", "SMOOTH")
@@ -458,7 +540,7 @@ def words(name, text, font, size, w, h, extrude):
 
 
 PARTS = {
-    "wood": wood, "cloth": cloth, "frame": frame, "plate": plate, "knob": knob,
+    "wood": wood, "cloth": cloth, "frame": frame, "plate": plate, "lever": lever,
     "key": lambda: key(False), "key_down": lambda: key(True),
     "valve_cold": lambda: valve(False), "valve_hot": lambda: valve(True), "bean": bean,
     "script": lambda: words("script", "Cinder&Cream", "yellowtail.ttf", 2.0, 1200, 330, 0.09),

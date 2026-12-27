@@ -8,7 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
 
-/** A small walnut radio on the home screen: station, play/pause and next. */
+/** A small copy of the deck on the home screen: station, play/pause and next. */
 class RadioWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         Radio.load(context)
@@ -22,7 +22,7 @@ private fun views(context: Context) = RemoteViews(context.packageName, R.layout.
     setTextViewText(R.id.station, Stations[Radio.station].second)
     setImageViewResource(R.id.play, if (Radio.playing) R.drawable.ic_pause else R.drawable.ic_play)
     setContentDescription(R.id.play, if (Radio.playing) "Pause" else "Play")
-    setImageViewResource(R.id.valve, if (Radio.playing) R.drawable.valve_on else R.drawable.valve_off)
+    setImageViewResource(R.id.valve, if (Radio.playing) R.drawable.widget_valve_on else R.drawable.widget_valve_off)
     setOnClickPendingIntent(R.id.play, service(TOGGLE))
     setOnClickPendingIntent(R.id.next, service(NEXT))
     setOnClickPendingIntent(R.id.root, open)

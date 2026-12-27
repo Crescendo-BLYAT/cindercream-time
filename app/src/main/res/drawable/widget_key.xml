@@ -1,4 +1,4 @@
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item><shape><corners android:radius="8dp" /><solid android:color="#000000" /></shape></item>
-    <item android:bottom="3dp"><shape><corners android:radius="8dp" /><gradient android:angle="270" android:startColor="#FFF4DA" android:endColor="#C9AE7C" /></shape></item>
-</layer-list>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_pressed="true" android:drawable="@drawable/widget_key_down_art" />
+    <item android:drawable="@drawable/widget_key_art" />
+</selector>

@@ -7,7 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
-/** The stations on the dial. A record in assets/music belongs to the station its file name starts with. */
+/** The stations on the dial; the first name picks the station's [Style]. */
 val Stations = listOf("rain" to "Rainy Ballad", "bossa" to "Midnight Bossa", "keys" to "Warm Keys", "trio" to "Late Trio")
 
 val SleepSteps = listOf(0, 15, 30, 45, 60)
@@ -17,7 +17,11 @@ object Radio {
     var tone by mutableStateOf(Tone())
     var playing by mutableStateOf(false)
     var station by mutableStateOf(0)
+    /** Counts presses of NEXT: the band drops the record and writes another. */
+    @Volatile var skips = 0
     var record by mutableStateOf("")
+    /** How far the needle is through the record, 0..1. */
+    var progress by mutableStateOf(0f)
     var levels by mutableStateOf(Levels(0f, 0f, 0f))
     var sleepMinutes by mutableStateOf(0)
     /** elapsedRealtime at which the sleep timer stops the music, 0 when off. */

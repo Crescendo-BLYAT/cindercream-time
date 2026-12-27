@@ -18,3 +18,6 @@ Thumbs.db
 signing.properties
 *.jks
 *.keystore
+
+# AI models and instrument sounds: fetched by tools/fetch_models.py, too large for git
+app/src/main/assets/model/

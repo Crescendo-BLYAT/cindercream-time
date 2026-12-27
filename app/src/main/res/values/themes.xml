@@ -2,5 +2,5 @@
     <style name="Theme.Cinder" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/espresso</item>
     </style>
-    <color name="espresso">#140C07</color>
+    <color name="espresso">#120905</color>
 </resources>

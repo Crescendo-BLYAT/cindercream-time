@@ -1,0 +1,469 @@
+"""Renders the radio's parts in Blender: real materials, one camera and one set of lamps.
+
+    blender -b --python render_radio.py -- <texture folder> <font folder> <output folder> [part ...]
+
+Textures are CC0 from polyhaven.com (rosewood_veneer1, hessian_230, dark_wood; *_2k.jpg).
+One Blender unit is 100 px of the finished picture.
+"""
+import math
+import os
+import random
+import sys
+
+import bmesh
+import bpy
+from mathutils import Vector
+
+argv = sys.argv[sys.argv.index("--") + 1:]
+TEX, FONTS, OUT = argv[0], argv[1], argv[2]
+WANTED = set(argv[3:])
+os.makedirs(OUT, exist_ok=True)
+
+
+# ---------- scene ----------
+
+def reset(w, h, samples=96, transparent=True):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    s = bpy.context.scene
+    s.render.engine = "CYCLES"
+    prefs = bpy.context.preferences.addons["cycles"].preferences
+    try:
+        prefs.compute_device_type = "HIP"
+        prefs.get_devices()
+        for d in prefs.devices:
+            d.use = True
+        s.cycles.device = "GPU"
+    except Exception as e:
+        print("no GPU", e)
+    s.cycles.samples = samples
+    s.cycles.use_denoising = True
+    s.render.resolution_x, s.render.resolution_y = w, h
+    s.render.film_transparent = transparent
+    s.render.image_settings.file_format = "PNG"
+    s.render.image_settings.color_mode = "RGBA" if transparent else "RGB"
+    s.view_settings.view_transform = "AgX"
+    s.view_settings.look = "AgX - Medium High Contrast"
+    cam = bpy.data.cameras.new("cam")
+    cam.type = "ORTHO"
+    cam.ortho_scale = max(w, h) / 100
+    o = bpy.data.objects.new("cam", cam)
+    o.location = (0, 0, 40)
+    s.collection.objects.link(o)
+    s.camera = o
+    world = bpy.data.worlds.new("w")
+    s.world = world
+    world.use_nodes = True
+    bg = world.node_tree.nodes["Background"]
+    bg.inputs["Color"].default_value = (0.55, 0.42, 0.30, 1)
+    bg.inputs["Strength"].default_value = 0.45
+
+
+def sun(strength=2.6, angle=(-38, -32, 0), color=(1, 0.93, 0.82), soft=25):
+    light = bpy.data.lights.new("sun", "SUN")
+    light.energy, light.color, light.angle = strength, color, math.radians(soft)
+    o = bpy.data.objects.new("sun", light)
+    o.rotation_euler = [math.radians(a) for a in angle]
+    bpy.context.scene.collection.objects.link(o)
+
+
+def area(loc, power, size, color=(1, 0.9, 0.75)):
+    light = bpy.data.lights.new("area", "AREA")
+    light.energy, light.color, light.size = power, color, size
+    o = bpy.data.objects.new("area", light)
+    o.location = loc
+    o.rotation_euler = Vector(loc).to_track_quat("Z", "Y").to_euler()
+    bpy.context.scene.collection.objects.link(o)
+
+
+def point(loc, power, color, radius=0.1):
+    light = bpy.data.lights.new("p", "POINT")
+    light.energy, light.color, light.shadow_soft_size = power, color, radius
+    o = bpy.data.objects.new("p", light)
+    o.location = loc
+    # seen only by what it lights, never as a ball of its own
+    o.visible_camera = o.visible_transmission = o.visible_glossy = False
+    bpy.context.scene.collection.objects.link(o)
+
+
+def render(name):
+    bpy.context.scene.render.filepath = os.path.join(OUT, name + ".png")
+    bpy.ops.render.render(write_still=True)
+    print("RENDERED", name)
+
+
+# ---------- materials ----------
+
+def material(name, color=(0.5, 0.5, 0.5), rough=0.4, metal=0.0, coat=0.0, emit=None, strength=0.0, transmission=0.0, ior=1.45):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    b = m.node_tree.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = (*color, 1)
+    b.inputs["Roughness"].default_value = rough
+    b.inputs["Metallic"].default_value = metal
+    b.inputs["Coat Weight"].default_value = coat
+    b.inputs["Coat Roughness"].default_value = 0.08
+    b.inputs["Transmission Weight"].default_value = transmission
+    b.inputs["IOR"].default_value = ior
+    if emit:
+        b.inputs["Emission Color"].default_value = (*emit, 1)
+        b.inputs["Emission Strength"].default_value = strength
+    return m
+
+
+def bumpy(m, scale, strength, detail=4.0):
+    n = m.node_tree.nodes
+    noise = n.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = scale
+    noise.inputs["Detail"].default_value = detail
+    coord = n.new("ShaderNodeNewGeometry")
+    bump = n.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = strength
+    bump.inputs["Distance"].default_value = 0.05
+    m.node_tree.links.new(coord.outputs["Position"], noise.inputs["Vector"])
+    m.node_tree.links.new(noise.outputs["Fac"], bump.inputs["Height"])
+    m.node_tree.links.new(bump.outputs["Normal"], n["Principled BSDF"].inputs["Normal"])
+    return m
+
+
+def textured(name, asset, scale, rough=None, coat=0.0, tint=(1, 1, 1), relief=0.6, turn=0.0):
+    """A photographed surface laid flat on the XY plane, [scale] tiles per Blender unit."""
+    m = material(name, coat=coat)
+    n, link = m.node_tree.nodes, m.node_tree.links.new
+    b = n["Principled BSDF"]
+    geo = n.new("ShaderNodeNewGeometry")
+    mapping = n.new("ShaderNodeMapping")
+    mapping.inputs["Scale"].default_value = (scale, scale, scale)
+    mapping.inputs["Rotation"].default_value = (0, 0, turn)
+    link(geo.outputs["Position"], mapping.inputs["Vector"])
+
+    def image(kind, data):
+        t = n.new("ShaderNodeTexImage")
+        t.image = bpy.data.images.load(os.path.join(TEX, f"{asset}_{kind}_2k.jpg"))
+        if data:
+            t.image.colorspace_settings.name = "Non-Color"
+        link(mapping.outputs["Vector"], t.inputs["Vector"])
+        return t
+
+    mix = n.new("ShaderNodeMix")
+    mix.data_type, mix.blend_type = "RGBA", "MULTIPLY"
+    mix.inputs["Factor"].default_value = 1.0
+    link(image("diff" if os.path.exists(os.path.join(TEX, asset + "_diff_2k.jpg")) else "albedo", False).outputs["Color"], mix.inputs["A"])
+    mix.inputs["B"].default_value = (*tint, 1)
+    link(mix.outputs["Result"], b.inputs["Base Color"])
+    if rough is None:
+        link(image("rough", True).outputs["Color"], b.inputs["Roughness"])
+    else:
+        b.inputs["Roughness"].default_value = rough
+    normal = n.new("ShaderNodeNormalMap")
+    normal.inputs["Strength"].default_value = relief
+    link(image("nor_gl", True).outputs["Color"], normal.inputs["Color"])
+    link(normal.outputs["Normal"], b.inputs["Normal"])
+    return m
+
+
+def brass(rough=0.26):
+    return bumpy(material("brass", (0.78, 0.53, 0.2), rough, 1.0), 60, 0.04)
+
+
+def bakelite(color=(0.045, 0.016, 0.008)):
+    return bumpy(material("bakelite", color, 0.22, 0.0, coat=0.6), 25, 0.025)
+
+
+# ---------- shapes ----------
+
+def add(obj, mat=None, smooth=True):
+    bpy.context.scene.collection.objects.link(obj)
+    if mat:
+        obj.data.materials.append(mat)
+    if smooth and obj.type == "MESH":
+        for p in obj.data.polygons:
+            p.use_smooth = True
+    return obj
+
+
+def rounded_outline(w, h, r, steps=24):
+    pts = []
+    for cx, cy, a0 in ((w / 2 - r, h / 2 - r, 0), (-w / 2 + r, h / 2 - r, 90), (-w / 2 + r, -h / 2 + r, 180), (w / 2 - r, -h / 2 + r, 270)):
+        for i in range(steps + 1):
+            a = math.radians(a0 + 90 * i / steps)
+            pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+    return pts
+
+
+def slab(w, h, r, z0, z1, mat, bevel=0.1, name="slab", loc=(0, 0)):
+    bm = bmesh.new()
+    verts = [bm.verts.new((x, y, z0)) for x, y in rounded_outline(w, h, max(r, 0.001))]
+    face = bm.faces.new(verts)
+    res = bmesh.ops.extrude_face_region(bm, geom=[face])
+    bmesh.ops.translate(bm, verts=[v for v in res["geom"] if isinstance(v, bmesh.types.BMVert)], vec=(0, 0, z1 - z0))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    o = add(bpy.data.objects.new(name, me), mat, smooth=False)
+    o.location = (loc[0], loc[1], 0)
+    if bevel:
+        mod = o.modifiers.new("bevel", "BEVEL")
+        mod.width, mod.segments, mod.limit_method, mod.angle_limit = bevel, 6, "ANGLE", math.radians(40)
+        mod.harden_normals = False
+        for p in me.polygons:
+            p.use_smooth = True
+    return o
+
+
+def tube_path(points, radius, mat, cyclic=True, name="tube", res=8):
+    cu = bpy.data.curves.new(name, "CURVE")
+    cu.dimensions, cu.bevel_depth, cu.bevel_resolution, cu.use_fill_caps = "3D", radius, res, True
+    sp = cu.splines.new("POLY")
+    sp.points.add(len(points) - 1)
+    for p, q in zip(sp.points, points):
+        p.co = (*q, 1)
+    sp.use_cyclic_u = cyclic
+    return add(bpy.data.objects.new(name, cu), mat)
+
+
+def lathe(profile, mat, segments=128, name="lathe", loc=(0, 0, 0), ripple=None):
+    """Turns a (radius, height) outline about the Z axis."""
+    bm = bmesh.new()
+    rings = []
+    for k in range(segments):
+        a = 2 * math.pi * k / segments
+        ring = []
+        for i, (r, z) in enumerate(profile):
+            rr = r + (ripple(i, k) if ripple else 0)
+            ring.append(bm.verts.new((rr * math.cos(a), rr * math.sin(a), z)))
+        rings.append(ring)
+    for k in range(segments):
+        a, b = rings[k], rings[(k + 1) % segments]
+        for i in range(len(profile) - 1):
+            bm.faces.new((a[i], b[i], b[i + 1], a[i + 1]))
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    o = add(bpy.data.objects.new(name, me), mat)
+    o.location = loc
+    mod = o.modifiers.new("split", "EDGE_SPLIT")
+    mod.split_angle = math.radians(42)
+    return o
+
+
+def cylinder(r, depth, loc, mat, rot=(0, 0, 0), verts=48, bevel=0.02):
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=verts, radius1=r, radius2=r, depth=depth)
+    me = bpy.data.meshes.new("cyl")
+    bm.to_mesh(me)
+    bm.free()
+    o = add(bpy.data.objects.new("cyl", me), mat)
+    o.location, o.rotation_euler = loc, rot
+    if bevel:
+        mod = o.modifiers.new("bevel", "BEVEL")
+        mod.width, mod.segments = bevel, 3
+    return o
+
+
+def sphere(r, loc, mat, scale=(1, 1, 1)):
+    bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=48, v_segments=24, radius=r)
+    me = bpy.data.meshes.new("s")
+    bm.to_mesh(me)
+    bm.free()
+    o = add(bpy.data.objects.new("s", me), mat)
+    o.location, o.scale = loc, scale
+    return o
+
+
+# ---------- parts ----------
+
+def wood():
+    """The cabinet's veneer under lacquer, big enough to crop for any screen."""
+    reset(2048, 2048, 64, transparent=False)
+    sun(2.2, (-32, -28, 0), soft=40)
+    slab(21, 21, 0.01, -1, 0, textured("wood", "rosewood_veneer1", 0.075, rough=0.24, coat=0.7, tint=(0.95, 0.72, 0.6), relief=0.35), bevel=0)
+    render("wood")
+
+
+def cloth():
+    """Speaker cloth: coarse weave, gold-brown, tiles of 512 px."""
+    reset(1024, 1024, 64, transparent=False)
+    sun(3.2, (-45, -35, 0))
+    slab(11, 11, 0.01, -1, 0, textured("cloth", "hessian_230", 0.42, rough=0.85, tint=(0.72, 0.5, 0.27), relief=1.6), bevel=0)
+    render("cloth")
+
+
+def frame():
+    """A brass bezel with nothing inside it; the app stretches its straight runs."""
+    reset(480, 480)
+    sun()
+    area((-3, 4, 5), 120, 2)
+    m = brass(0.24)
+    size, radius = 4.36, 0.72
+    ring = [(x, y, 0.0) for x, y in rounded_outline(size, size, radius, 48)]
+    tube_path(ring, 0.15, m)
+    inner = [(x, y, -0.02) for x, y in rounded_outline(size - 0.42, size - 0.42, radius - 0.2, 48)]
+    tube_path(inner, 0.055, m)
+    render("frame")
+
+
+def plate():
+    """A brushed brass name plate with a screw at each end."""
+    reset(960, 200)
+    sun()
+    area((-4, 3, 5), 150, 3)
+    m = material("brushed", (0.72, 0.5, 0.2), 0.36, 1.0)
+    bumpy(m, 9, 0.05)
+    slab(9.3, 1.7, 0.3, -0.2, 0.0, m, bevel=0.09)
+    for x, a in ((-4.25, 0.5), (4.25, -0.9)):
+        cylinder(0.17, 0.08, (x, 0, 0.03), brass(0.18))
+        slot = slab(0.27, 0.045, 0.01, 0.07, 0.085, material("slot", (0.05, 0.03, 0.01), 0.6), bevel=0, loc=(x, 0))
+        slot.rotation_euler = (0, 0, a)
+    render("plate")
+
+
+def knob():
+    """Bakelite with a fluted skirt and a brass cap, seen from above. The pointer is the app's."""
+    reset(420, 420, 128)
+    sun(3.0)
+    area((-3, 3, 5), 130, 2)
+    body = bakelite((0.06, 0.022, 0.01))
+    n = 36
+
+    def flute(i, k):
+        return 0.075 * math.cos(2 * math.pi * k * n / 288) if i in (1, 2, 3) else 0
+
+    lathe([(1.75, -0.4), (1.78, -0.2), (1.76, 0.25), (1.66, 0.4), (1.45, 0.43), (1.36, 0.5), (1.3, 0.92), (1.16, 1.04), (0.9, 1.06), (0.0, 1.08)],
+          body, 288, ripple=flute)
+    lathe([(0.9, 1.04), (0.9, 1.12), (0.84, 1.17), (0.5, 1.2), (0.0, 1.22)], material("cap", (0.8, 0.56, 0.24), 0.3, 1.0))
+    for r in (0.25, 0.4, 0.55, 0.7):
+        tube_path([(r * math.cos(t / 96 * 6.283), r * math.sin(t / 96 * 6.283), 1.205) for t in range(96)], 0.008, material("ring", (0.45, 0.3, 0.1), 0.25, 1.0))
+    render("knob")
+
+
+def key(down):
+    reset(360, 260, 96)
+    sun(2.5, (-34, -26, 0))
+    area((-3, 3, 5), 90, 2)
+    z = -0.18 if down else 0.12
+    slab(3.4, 2.4, 0.3, -0.6, -0.25, bakelite(), bevel=0.08)
+    ivory = bumpy(material("ivory", (0.82, 0.69, 0.47) if not down else (0.72, 0.55, 0.32), 0.24, coat=0.5), 14, 0.02)
+    slab(3.05, 2.05, 0.24, -0.3, z + 0.35, ivory, bevel=0.2)
+    render("key_down" if down else "key")
+
+
+def valve(hot):
+    """One valve standing in its alcove, cold or alight."""
+    reset(480, 800, 160, transparent=False)
+    sun(0.9, (-40, -30, 0))
+    area((-4, 3, 6), 90, 2)
+    area((4, -1, 3), 25, 2, (0.8, 0.85, 1.0))
+    slab(6, 9, 0.01, -3.2, -2.8, textured("back", "dark_wood", 0.2, rough=0.35, coat=0.3, tint=(0.5, 0.3, 0.2)), bevel=0)
+
+    # the camera looks straight down, so "up" for the valve is +Y
+    upright = (math.radians(-90), 0, 0)
+
+    def turned(profile, mat, y0=0.0, segs=96):
+        o = lathe(profile, mat, segs, loc=(0, y0, 0))
+        o.rotation_euler = upright
+        return o
+
+    # socket and base
+    turned([(0.0, 0.0), (2.0, 0.0), (2.05, 0.18), (1.95, 0.34), (1.62, 0.4), (0.0, 0.42)], brass(0.3), -3.75)
+    turned([(0.0, 0.0), (1.42, 0.0), (1.48, 0.12), (1.45, 0.95), (1.34, 1.05), (0.0, 1.05)], bakelite((0.02, 0.012, 0.01)), -3.35)
+    turned([(1.46, 0.0), (1.5, 0.06), (1.46, 0.12)], brass(0.22), -2.62)
+    nickel = material("nickel", (0.42, 0.40, 0.37), 0.38, 1.0)
+    dark = bumpy(material("plate", (0.13, 0.115, 0.105), 0.5, 0.9), 30, 0.05)
+    mica = material("mica", (0.75, 0.68, 0.55), 0.3, 0.2)
+    # support rods, mica spacers, anode plates
+    for x in (-0.82, 0.82, -0.38, 0.38):
+        cylinder(0.045, 4.9, (x, 0.05, -0.15), nickel, upright, 12)
+    for y in (-1.6, 1.75):
+        cylinder(1.12, 0.07, (0, y, 0), mica, upright, 8)
+    for x in (-0.55, 0.55):
+        o = slab(0.56, 2.9, 0.1, -0.35, 0.28, dark, bevel=0.1, loc=(x, 0.07))
+        o.name = "anode"
+    for i in range(9):
+        slab(1.66, 0.028, 0.005, 0.3, 0.33, nickel, bevel=0, loc=(0, -1.18 + i * 0.31))
+    # heater filament, visible between the plates
+    heat = (1.0, 0.33, 0.045)
+    wire = material("filament", (0.3, 0.12, 0.05), 0.4, 0.5, emit=heat if hot else None, strength=14 if hot else 0)
+    # a coiled heater around its cathode sleeve
+    pts = [(-0.19, -2.3, 0.45)]
+    for i in range(14 * 24 + 1):
+        t = i / 24
+        pts.append((-0.19 * math.cos(2 * math.pi * t), -1.45 + t * 0.2, 0.45 + 0.19 * math.sin(2 * math.pi * t)))
+    pts += [(-0.19, 1.55, 0.45), (0.0, 1.75, 0.45)]
+    tube_path(pts, 0.024, wire, cyclic=False, res=4)
+    tube_path([(0.0, 1.75, 0.45), (0.19, 1.55, 0.2), (0.19, -2.3, 0.2)], 0.024, wire, cyclic=False, res=4)
+    cylinder(0.085, 3.0, (0, -0.05, 0.45), material("cathode", (0.25, 0.2, 0.16), 0.6, emit=(1.0, 0.22, 0.02) if hot else None, strength=3.5 if hot else 0), upright, 24)
+    for y in (-1.62, 1.77):
+        sphere(0.09, (0, y, 0.55), material("tip", (0.3, 0.1, 0.03), 0.4, emit=heat if hot else None, strength=4 if hot else 0))
+    # silvered getter flash at the top
+    cylinder(0.6, 0.05, (0, 2.3, 0), nickel, upright, 40)
+    tube_path([(0.55 * math.cos(t / 48 * 6.283), 2.55, 0.55 * math.sin(t / 48 * 6.283)) for t in range(48)], 0.05, nickel)
+    if hot:
+        for y in (-1.0, 0.0, 1.0):
+            point((0, y, 0.75), 9, (1.0, 0.45, 0.12), 0.25)
+        point((0, -0.2, -1.8), 120, (1.0, 0.4, 0.1), 0.6)
+        point((0, -2.0, 1.4), 25, (1.0, 0.45, 0.15), 0.3)
+    # the envelope
+    glass = material("glass", (1.0, 0.96, 0.9), 0.015, transmission=1.0, ior=1.45)
+    prof = [(1.36, 0.0), (1.4, 0.4), (1.52, 1.2), (1.55, 3.6), (1.45, 4.55), (1.14, 5.25), (0.66, 5.65), (0.22, 5.82), (0.14, 6.05), (0.0, 6.12)]
+    inner = [(max(r - 0.04, 0), z - 0.03) for r, z in reversed(prof)]
+    turned(prof + inner, glass, -2.55, 128)
+    render("valve_hot" if hot else "valve_cold")
+
+
+def bean():
+    reset(160, 200, 96)
+    sun(3.2)
+    area((-2, 2, 3), 50, 1)
+    roast = bumpy(material("roast", (0.075, 0.028, 0.009), 0.3, coat=0.3), 9, 0.12)
+    sphere(1.0, (0, 0, 0), roast, (0.68, 0.9, 0.45))
+    crease = [(0.13 * math.sin(t / 30 * 6.283), -0.82 + 1.64 * t / 30, 0.45 * math.sqrt(max(1 - ((-0.82 + 1.64 * t / 30) / 0.9) ** 2, 0)) - 0.02) for t in range(31)]
+    tube_path(crease, 0.045, material("crease", (0.008, 0.003, 0.001), 0.7), cyclic=False)
+    render("bean")
+
+
+def words(name, text, font, size, w, h, extrude):
+    reset(w, h, 96)
+    sun(3.0, (-40, -30, 0))
+    area((-6, 3, 5), 420, 4)
+    area((5, 2, 3), 160, 3)
+    area((0, -5, 4), 120, 6, (1, 0.7, 0.4))
+    cu = bpy.data.curves.new(name, "FONT")
+    cu.body = text
+    cu.font = bpy.data.fonts.load(os.path.join(FONTS, font))
+    cu.size, cu.align_x, cu.align_y = size, "CENTER", "CENTER"
+    cu.extrude, cu.offset = extrude, size * 0.004
+    o = add(bpy.data.objects.new(name, cu), None)
+    bpy.context.view_layer.update()
+    # one solid piece of brass: overlapping letters are welded, then rounded off
+    me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    bpy.data.objects.remove(o)
+    o = add(bpy.data.objects.new(name, me), material("letters", (0.95, 0.72, 0.36), 0.24, 1.0))
+    weld = o.modifiers.new("weld", "REMESH")
+    weld.mode, weld.voxel_size, weld.use_smooth_shade = "VOXEL", 0.012, True
+    soft = o.modifiers.new("soft", "SMOOTH")
+    soft.factor, soft.iterations = 0.6, 14
+    bpy.context.view_layer.update()
+    # fit the letters to the picture
+    fit = min((w / 100 - 0.3) / o.dimensions.x, (h / 100 - 0.3) / o.dimensions.y)
+    o.scale = (fit, fit, fit)
+    bpy.context.view_layer.update()
+    corners = [o.matrix_world @ Vector(c) for c in o.bound_box]
+    o.location.x -= (max(c.x for c in corners) + min(c.x for c in corners)) / 2
+    o.location.y -= (max(c.y for c in corners) + min(c.y for c in corners)) / 2
+    render(name)
+
+
+PARTS = {
+    "wood": wood, "cloth": cloth, "frame": frame, "plate": plate, "knob": knob,
+    "key": lambda: key(False), "key_down": lambda: key(True),
+    "valve_cold": lambda: valve(False), "valve_hot": lambda: valve(True), "bean": bean,
+    "script": lambda: words("script", "Cinder&Cream", "yellowtail.ttf", 2.0, 1200, 330, 0.09),
+    "time": lambda: words("time", "TIME", "limelight.ttf", 2.0, 520, 260, 0.11),
+}
+for part, make in PARTS.items():
+    if not WANTED or part in WANTED:
+        make()

@@ -25,7 +25,7 @@ class MainActivity : ComponentActivity() {
                 About { about = false }
             } else {
                 Deck(
-                    onAbout = { Engine.key(assets); about = true },
+                    onAbout = { Engine.key(this); about = true },
                     send = { startForegroundService(Intent(this, RadioService::class.java).setAction(it)) },
                 )
             }

@@ -79,13 +79,13 @@ class RadioService : Service() {
         resumeOnFocus = false
         if (Radio.sleepAt != 0L && SystemClock.elapsedRealtime() >= Radio.sleepAt) Radio.clearSleep()
         if (audio.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return
-        Engine.play(assets)
+        Engine.play(this)
         show()
     }
 
     private fun pause() { resumeOnFocus = false; Engine.pause(); show() }
 
-    private fun next() { Engine.next(); Engine.tuning(assets) }
+    private fun next() { Engine.next(); Engine.tuning(this) }
 
     private fun quit() {
         Engine.pause()

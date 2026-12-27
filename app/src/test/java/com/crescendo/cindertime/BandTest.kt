@@ -1,0 +1,83 @@
+package com.crescendo.cindertime
+
+import java.io.File
+import java.io.RandomAccessFile
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.nio.channels.FileChannel
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+
+class BandTest {
+    private val assets = File("src/main/assets/model")
+
+    /** A stand-in model: always the first token allowed, so the guard rails are all that shapes the notes. */
+    private class Dull : Brain {
+        override fun begin(rows: List<IntArray>) = Unit
+        override fun next(choose: (step: Int, row: IntArray, scores: FloatArray) -> Int): IntArray {
+            val row = IntArray(8)
+            val scores = FloatArray(3406)
+            for (step in 0 until 8) row[step] = choose(step, row, scores)
+            return row
+        }
+    }
+
+    @Test fun everyStationWritesAWholeRecordThatEnds() {
+        for ((id, _) in Stations) {
+            val tune = Tune(Styles.getValue(id), 5)
+            val band = Band(tune, Dull())
+            var bars = 0
+            while (true) {
+                val notes = band.nextBar() ?: break
+                assertTrue(notes.all { it.pitch in 0..127 && it.velocity in 1..127 && it.length > 0 })
+                assertTrue(notes.all { it.at < (bars + 1) * 64 })
+                assertTrue(notes.any { it.channel == BASS })
+                bars++
+                assertTrue(bars <= tune.bars)
+            }
+            assertEquals(tune.bars, bars)
+        }
+    }
+
+    /** Plays the real model and sounds on this computer and leaves a WAV of each station in build/samples. */
+    @Test fun samples() {
+        assumeTrue("run tools/fetch_models.py first", File(assets, "sounds.sf2").exists() && System.getenv("SAMPLES") != null)
+        val file = RandomAccessFile(File(assets, "sounds.sf2"), "r")
+        val font = SoundFont(file.channel.map(FileChannel.MapMode.READ_ONLY, 0, file.length()))
+        OrtBrain(File(assets, "midi_base.onnx").path, File(assets, "midi_token.onnx").path).use { brain ->
+            for ((id, name) in Stations) {
+                val tune = Tune(Styles.getValue(id), 11, bars = 12)
+                val band = Band(tune, brain, 11)
+                val orchestra = Orchestra(font)
+                val perTick = RATE * 60.0 / tune.bpm / 16
+                var written = 0
+                val started = System.nanoTime()
+                while (true) {
+                    val notes = band.nextBar() ?: break
+                    for (n in notes) orchestra.schedule((n.at * perTick).toLong(), n, tune.style, (n.length * perTick).toInt())
+                    written += notes.count { it.channel == PIANO || it.channel == LEAD }
+                }
+                val thinking = (System.nanoTime() - started) / 1e9
+                val seconds = (tune.bars * 64 * perTick / RATE).toInt() + 2
+                val chain = Chain()
+                val block = FloatArray(2048)
+                val pcm = ByteBuffer.allocate(seconds * RATE * 4).order(ByteOrder.LITTLE_ENDIAN)
+                var peak = 0f
+                repeat(seconds * RATE / 1024) {
+                    orchestra.render(block, 1024)
+                    chain.process(block, 1024, Tone(), 1f)
+                    for (v in block) { peak = maxOf(peak, kotlin.math.abs(v)); pcm.putShort((v * 32767).toInt().toShort()) }
+                }
+                println("$name \"${tune.name}\": $seconds s, ${tune.bpm} bpm, $written AI notes in ${"%.1f".format(thinking)} s, peak $peak")
+                val out = File("build/samples/$id.wav").apply { parentFile.mkdirs() }
+                val head = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN)
+                head.put("RIFF".toByteArray()).putInt(36 + pcm.position()).put("WAVEfmt ".toByteArray()).putInt(16)
+                    .putShort(1).putShort(2).putInt(RATE).putInt(RATE * 4).putShort(4).putShort(16).put("data".toByteArray()).putInt(pcm.position())
+                out.outputStream().use { it.write(head.array()); it.write(pcm.array(), 0, pcm.position()) }
+                assertTrue(written > 8 && peak > 0.05f)
+            }
+        }
+    }
+}

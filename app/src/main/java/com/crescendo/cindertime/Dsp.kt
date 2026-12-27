@@ -40,6 +40,11 @@ class Biquad {
         set((1 + c) / 2, -(1 + c), (1 + c) / 2, 1 + al, -2 * c, 1 - al)
     }
 
+    fun peak(hz: Double, q: Double, db: Double) {
+        val a = 10.0.pow(db / 40); val w = 2 * PI * hz / RATE; val c = cos(w); val al = sin(w) / (2 * q)
+        set(1 + al * a, -2 * c, 1 - al * a, 1 + al / a, -2 * c, 1 - al / a)
+    }
+
     fun shelf(hz: Double, db: Double, high: Boolean) {
         val a = 10.0.pow(db / 40); val w = 2 * PI * hz / RATE; val c = cos(w)
         val k = 2 * sqrt(a) * sin(w) / 2 * sqrt(2.0)
@@ -78,11 +83,17 @@ class Levels(val all: Float, val low: Float, val high: Float)
 class Chain(private val rnd: Random = Random(7)) {
     private val bass = Array(2) { Biquad() }
     private val treble = Array(2) { Biquad() }
-    private val roll = Array(2) { Biquad().apply { lowPass(11000.0) } }
-    private val rainHi = Array(2) { Biquad().apply { highPass(900.0) } }
-    private val rainLo = Array(2) { Biquad().apply { lowPass(5200.0) } }
-    private val room = Biquad().apply { lowPass(320.0) }
-    private val clink = Biquad().apply { highPass(1500.0) }
+    private val roll = Array(2) { Biquad().apply { lowPass(9500.0) } }
+    private val box = Array(2) { Biquad().apply { peak(150.0, 0.8, 2.5) } }
+    private val deep = Array(2) { Biquad().apply { highPass(38.0) } }
+    private val drop = Array(2) { Drop() }
+    private var chatter = 0f
+    private var cup = 0.0
+    private var cupLevel = 0f
+    private val rainHi = Array(2) { Biquad().apply { highPass(500.0) } }
+    private val rainLo = Array(2) { Biquad().apply { lowPass(2600.0) } }
+    private val room = Biquad().apply { peak(420.0, 1.2, 9.0) }
+    private val roomTop = Biquad().apply { lowPass(700.0) }
     private val lowTap = Biquad().apply { lowPass(180.0) }
     private val highTap = Biquad().apply { highPass(2500.0) }
     private var tone: Tone? = null
@@ -116,17 +127,21 @@ class Chain(private val rnd: Random = Random(7)) {
             }
             pop *= popDecay
             val hiss = noise() * 0.0035f * t.crackle
+            // the cafe: voices too far off to make out, and now and then a cup set down
             swell += (noise() - swell) * 0.00003f
-            val murmur = room.run(noise()) * t.cafe * (0.22f + abs(swell) * 4f)
-            val tick = if (rnd.nextFloat() < t.cafe * 0.000012f) noise() * 0.25f else 0f
-            val cups = clink.run(tick)
+            chatter += (noise() - chatter) * 0.0006f
+            val murmur = roomTop.run(room.run(noise())) * t.cafe * (0.02f + abs(swell) * 0.9f + abs(chatter) * 0.6f)
+            if (rnd.nextFloat() < t.cafe * 0.000006f) { cup = 0.0; cupLevel = 0.03f + rnd.nextFloat() * 0.04f }
+            cup += 1.0 / RATE
+            cupLevel *= 0.9993f
+            val cups = if (cupLevel > 0.0005f) (sin(2 * PI * 2310 * cup) + 0.6 * sin(2 * PI * 3570 * cup)).toFloat() * cupLevel else 0f
             val fx = extra?.invoke(i) ?: 0f
             var mono = 0f
             for (c in 0..1) {
                 val dry = buf[i * 2 + c]
                 val shaped = treble[c].run(bass[c].run(dry))
-                val warm = roll[c].run(valve(shaped, t.warmth))
-                val rain = rainLo[c].run(rainHi[c].run(noise())) * t.rain * 0.11f
+                val warm = roll[c].run(valve(box[c].run(deep[c].run(shaped)), t.warmth))
+                val rain = (rainLo[c].run(rainHi[c].run(noise())) * 0.07f + drop[c].run(rnd) * 0.5f) * t.rain
                 val out = (warm + (rain + murmur + cups + pop + hiss)) * volume + fx * (0.35f + 0.65f * t.volume)
                 buf[i * 2 + c] = if (abs(out) < 0.9f) out else (if (out > 0) 1f else -1f) * (0.9f + 0.1f * tanh((abs(out) - 0.9f) * 10f))
                 mono += warm * volume * 0.5f
@@ -139,26 +154,46 @@ class Chain(private val rnd: Random = Random(7)) {
     }
 }
 
+/** Single drops on the window: short falling blips, each its own pitch. */
+private class Drop {
+    private var phase = 0.0
+    private var hz = 2000.0
+    private var level = 0f
+    fun run(rnd: Random): Float {
+        if (rnd.nextFloat() < 0.0007f) { hz = 900.0 + rnd.nextDouble() * 2600.0; level = 0.01f + rnd.nextFloat() * rnd.nextFloat() * 0.09f }
+        if (level < 0.0004f) return 0f
+        phase += 2 * PI * hz / RATE
+        hz *= 0.9996
+        level *= 0.995f
+        return sin(phase).toFloat() * level
+    }
+}
+
 /** The small noises of the set: a bakelite key, a knob detent, tuning between stations. */
 object Fx {
-    fun key(seed: Int = 1): FloatArray = make(0.16, seed) { t, n, f ->
-        val body = sin(2 * PI * 95 * t) * exp(-t * 38) * 0.5 + sin(2 * PI * 210 * t) * exp(-t * 60) * 0.2
-        val snap = f.run(n) * exp(-t * 220) * 0.35
-        (body + snap).toFloat()
+    /** A wooden thock: a heavy bakelite key landing in its cabinet. */
+    fun key(seed: Int = 1): FloatArray = make(0.22, seed, 700.0) { t, n ->
+        sin(2 * PI * 78 * t) * exp(-t * 30) * 0.55 + sin(2 * PI * 163 * t) * exp(-t * 46) * 0.25 +
+            sin(2 * PI * 420 * t) * exp(-t * 95) * 0.1 + n * exp(-t * 130) * 0.5
     }
 
-    fun knob(seed: Int = 2): FloatArray = make(0.035, seed) { t, n, f -> (f.run(n) * exp(-t * 300) * 0.22 + sin(2 * PI * 340 * t) * exp(-t * 200) * 0.1).toFloat() }
+    fun knob(seed: Int = 2): FloatArray = make(0.05, seed, 1200.0) { t, n -> n * exp(-t * 260) * 0.35 + sin(2 * PI * 260 * t) * exp(-t * 140) * 0.14 }
 
-    fun tuning(seed: Int = 3): FloatArray = make(0.7, seed) { t, n, f ->
-        val env = sin(PI * (t / 0.7)).pow(2.0)
-        val whistle = sin(2 * PI * (600 * t + 500 * t * t)) * 0.025
-        ((f.run(n) * 0.11 + whistle) * env).toFloat()
+    /** Between stations: soft static that swells, with a faraway whistle sliding through it. */
+    fun tuning(seed: Int = 3): FloatArray = make(0.9, seed, 1500.0) { t, n ->
+        val env = sin(PI * (t / 0.9)).pow(2.0)
+        val whistle = sin(2 * PI * (500 * t + 260 * t * t)) * 0.03 + sin(2 * PI * 57 * t) * 0.04
+        (n * 0.28 * (0.7 + 0.3 * sin(2 * PI * 11 * t)) + whistle) * env
     }
 
-    private fun make(seconds: Double, seed: Int, s: (Double, Float, Biquad) -> Float): FloatArray {
-        val f = Biquad().apply { lowPass(2600.0) }
+    private fun make(seconds: Double, seed: Int, top: Double, s: (Double, Float) -> Double): FloatArray {
+        val soften = Biquad().apply { lowPass(top) }
         val r = Random(seed)
-        return FloatArray((seconds * RATE).toInt()) { val x = s(it.toDouble() / RATE, r.nextFloat() * 2 - 1, f); (tanh(x * 1.6f) / 1.6f) }
+        val frames = (seconds * RATE).toInt()
+        return FloatArray(frames) {
+            val x = s(it.toDouble() / RATE, soften.run(r.nextFloat() * 2 - 1)).toFloat()
+            valve(x, 0.6f) * minOf(1f, (frames - it) / 480f)
+        }
     }
 }
 

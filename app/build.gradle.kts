@@ -17,7 +17,10 @@ android {
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
-    androidResources { noCompress += "m4a" }
+    // the models and instrument sounds are mapped or copied as they are
+    androidResources { noCompress += "sf2" }
+    // one APK for phones and tablets; x86_64 is there for emulators
+    defaultConfig { ndk { abiFilters += listOf("arm64-v8a", "x86_64") } }
     lint { checkReleaseBuilds = false }
 }
 
@@ -28,5 +31,9 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.10.1")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.1")
 
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.32.0")
+
     testImplementation("junit:junit:4.13.2")
+    // the same model runtime for the computer the tests run on
+    testImplementation("com.microsoft.onnxruntime:onnxruntime:1.32.0")
 }

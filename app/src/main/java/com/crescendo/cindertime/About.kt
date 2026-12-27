@@ -1,0 +1,109 @@
+package com.crescendo.cindertime
+
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+// This page alone follows the style of Attendance Time: black, soft cards, the logo and the sponsor card.
+
+private val CardFill = Color(0xFF18181D)
+private val Edge = Color(0xFF292930)
+private val Text1 = Color(0xFFF5F5F8)
+private val Sub = Color(0xFFA5A6B3)
+
+@Composable
+private fun T(text: String, size: TextUnit, color: Color = Text1, weight: FontWeight = FontWeight.Normal, modifier: Modifier = Modifier.fillMaxWidth(), align: TextAlign = TextAlign.Start) =
+    BasicText(text, modifier, TextStyle(color = color, fontSize = size, lineHeight = size * 1.35f, fontWeight = weight, textAlign = align))
+
+@Composable
+fun About(back: () -> Unit) {
+    val context = LocalContext.current
+    val open = { url: String ->
+        try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+        catch (e: ActivityNotFoundException) { Toast.makeText(context, "No app here can open $url", Toast.LENGTH_LONG).show() }
+    }
+    val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName
+    Box(Modifier.fillMaxSize().background(Color.Black), Alignment.TopCenter) {
+        Column(Modifier.widthIn(max = 520.dp).fillMaxWidth().verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding(), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
+            Image(
+                painterResource(R.drawable.logo), "Cinder&Cream Time",
+                Modifier.widthIn(max = 380.dp).fillMaxWidth().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+                    drawContent()
+                    drawRect(Brush.radialGradient(0.62f to Color.Black, 1f to Color.Transparent, center = center, radius = size.width * 0.68f), blendMode = BlendMode.DstIn)
+                },
+                contentScale = ContentScale.FillWidth,
+            )
+            Column(Modifier.padding(horizontal = 18.dp).padding(bottom = 28.dp), Arrangement.spacedBy(12.dp)) {
+                T("Lofi café jazz for late nights", 14.sp, Sub, align = TextAlign.Center)
+                T("Support", 17.sp, weight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
+                val card = RoundedCornerShape(24.dp)
+                Column(Modifier.fillMaxWidth().clip(card).background(CardFill).border(1.dp, Edge, card).padding(16.dp), Arrangement.spacedBy(14.dp)) {
+                    Column {
+                        T("Free to use", 17.sp, weight = FontWeight.SemiBold)
+                        T("If it keeps you company late at night, buy me a coffee. Thank you!", 14.sp, Sub)
+                    }
+                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+                        listOf(
+                            Triple("Ko-fi", R.drawable.logo_kofi, "https://ko-fi.com/coffeetime_with_crescendo"),
+                            Triple("PayPal", R.drawable.logo_paypal, "https://paypal.me/CrescendoCoffeeTime"),
+                            Triple("Reddit", R.drawable.logo_reddit, "https://www.reddit.com/r/CrescendoTime/"),
+                        ).forEach { (name, logo, url) ->
+                            val chip = RoundedCornerShape(20.dp)
+                            Box(Modifier.weight(1f).height(60.dp).clip(chip).background(Color.White).border(1.dp, Color(0xFFD5DBE4), chip).clickable(role = Role.Button) { open(url) }.padding(14.dp), Alignment.Center) {
+                                Image(painterResource(logo), name, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                            }
+                        }
+                    }
+                }
+                T("Made by Crescendo_BLYAT \u00B7 v$version", 13.sp, Sub, modifier = Modifier.fillMaxWidth().padding(top = 8.dp), align = TextAlign.Center)
+            }
+        }
+        Box(Modifier.align(Alignment.TopStart).statusBarsPadding().padding(10.dp).size(48.dp).clip(CircleShape).background(CardFill).clickable(role = Role.Button, onClickLabel = "Back", onClick = back), Alignment.Center) {
+            T("\u2039", 30.sp, modifier = Modifier, align = TextAlign.Center)
+        }
+    }
+}

@@ -132,7 +132,7 @@ fun Deck(onAbout: () -> Unit, send: (String) -> Unit) {
             } else {
                 val short = maxHeight < 660.dp
                 Column(Modifier.widthIn(max = maxHeight * 0.75f).fillMaxSize(), Arrangement.spacedBy(gap)) {
-                    Marquee(onAbout, Modifier.fillMaxWidth().weight(0.08f))
+                    Marquee(onAbout, Modifier.fillMaxWidth().weight(0.08f).padding(horizontal = 22.dp))
                     Dial(art, send, Modifier.fillMaxWidth().weight(if (short) 0.27f else 0.29f))
                     Band(art, Modifier.fillMaxWidth().weight(if (short) 0.045f else 0.05f))
                     Row(Modifier.weight(if (short) 0.17f else 0.2f), Arrangement.spacedBy(gap)) {
@@ -215,7 +215,7 @@ private fun DrawScope.marquetry(art: Art, top: Float) {
 private fun Marquee(onAbout: () -> Unit, modifier: Modifier) {
     BoxWithConstraints(modifier, Alignment.Center) {
         // the three pieces side by side are about 9.3 times as wide as the row is high
-        val h = minOf(maxHeight, maxWidth / 8.6f)
+        val h = minOf(maxHeight, maxWidth / 9.4f)
         val flask = minOf(maxHeight, h * 1.4f)
         Row(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterVertically) {
             Image(painterResource(R.drawable.script), "Cinder&Cream", Modifier.widthIn(max = h * 5.4f).weight(5.4f, false))

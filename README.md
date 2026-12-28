@@ -41,6 +41,9 @@ About page when a newer version is out. A release is tagged `v1.2.3`, carries `C
 `CinderCreamTime-Setup-1.2.3.exe`, and takes its notes from `CHANGELOG.md`. While this repository is private the apps
 cannot see its releases, so no banner appears.
 
+`Release.cmd` builds both files into `dist/<version>` and publishes nothing. It signs the APK with
+`cindercream-time.zip` (the key and its `signing.properties`) from `X:\My Drive\CrescendoTime\GitHub signing keys`.
+
 ## Credits
 
 - Music model: [skytnt/midi-model-tv2o-medium](https://huggingface.co/skytnt/midi-model-tv2o-medium), Apache-2.0

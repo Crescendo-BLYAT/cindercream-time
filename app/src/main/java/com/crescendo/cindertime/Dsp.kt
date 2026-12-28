@@ -125,7 +125,7 @@ class Chain(private val rnd: Random = Random(7)) {
     private fun noise() = rnd.nextFloat() * 2f - 1f
 
     /** [buf] is interleaved stereo in -1..1 and is replaced. [fade] is the sleep timer. */
-    fun process(buf: FloatArray, frames: Int, t: Tone, fade: Float, extra: ((Int) -> Float)? = null) {
+    fun process(buf: FloatArray, frames: Int, t: Tone, fade: Float, record: Boolean = false, extra: ((Int) -> Float)? = null) {
         tune(t)
         var sum = 0f; var lo = 0f; var hi = 0f
         val goal = t.volume * t.volume * 1.4f * fade
@@ -158,16 +158,21 @@ class Chain(private val rnd: Random = Random(7)) {
                 val at = (head - late + 2048f) % 2048f
                 val k = at.toInt()
                 val dry = tape[c][k] + (tape[c][(k + 1) % 2048] - tape[c][k]) * (at - k)
-                val shaped = air[c].run(treble[c].run(bass[c].run(dry)))
-                // two valve stages, then the transformer and the cone
-                val first = valve(box[c].run(deep[c].run(shaped)), t.warmth * 0.7f)
-                played[c] = cone[c].run(roll[c].run(valve(first, t.warmth)))
+                val toned = treble[c].run(bass[c].run(dry))
+                if (record) {
+                    // a finished record is already mixed: one gentle valve, so it arrives as it was made
+                    played[c] = roll[c].run(valve(deep[c].run(toned), t.warmth * 0.3f))
+                } else {
+                    // two valve stages, then the transformer and the cone
+                    val first = valve(box[c].run(deep[c].run(air[c].run(toned))), t.warmth * 0.7f)
+                    played[c] = cone[c].run(roll[c].run(valve(first, t.warmth)))
+                }
                 peak = maxOf(peak, abs(played[c]))
             }
             head = (head + 1) % 2048
             // the sag of a valve supply: loud moments are held back, which glues the band together
             envelope += (peak - envelope) * (if (peak > envelope) 0.0015f else 0.00012f)
-            val glue = 1.55f * (if (envelope > 0.2f) (0.2f / envelope).toDouble().pow(0.3).toFloat() else 1f)
+            val glue = if (record) 1.5f else 1.55f * (if (envelope > 0.2f) (0.2f / envelope).toDouble().pow(0.3).toFloat() else 1f)
             var mono = 0f
             for (c in 0..1) {
                 val warm = played[c] * glue

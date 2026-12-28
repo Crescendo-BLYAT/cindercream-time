@@ -41,6 +41,32 @@ class BandTest {
         }
     }
 
+    @Test fun recordsAreShelvedByStationAndAllPlayedBeforeAnyRepeats() {
+        val files = listOf("trio-back-table.m4a", "bossa-slow-ferry.m4a", "bossa-linen-table.m4a", "bossa-midnight-pour.m4a")
+        val bossa = recordsOf(files, "bossa")
+        assertEquals(3, bossa.size)
+        assertEquals(emptyList<String>(), recordsOf(files, "keys"))
+        assertEquals("Slow Ferry", recordTitle("bossa-slow-ferry.m4a"))
+        val shelf = Shelf(1)
+        var last = ""
+        repeat(5) {
+            val round = List(bossa.size) { shelf.next(bossa) }
+            assertEquals(bossa.toSet(), round.toSet())
+            assertTrue(round.first() != last)
+            last = round.last()
+        }
+    }
+
+    @Test fun fetchedRecordsKeepToTheirNamesAndTheirRoom() {
+        assertTrue(isRecordName("keys-amber-moon-004211.m4a"))
+        for (bad in listOf("../keys-a.m4a", "keys-a.m4a.part", "polka-a.m4a", "keys-A.m4a", "keys.m4a", "keys-a/../b.m4a")) assertTrue(bad, !isRecordName(bad))
+        assertEquals("Amber Moon", recordTitle("keys-amber-moon-004211.m4a"))
+        val kept = listOf(Kept("new", 40, 3), Kept("old", 40, 1), Kept("mid", 40, 2))
+        assertEquals(listOf("old"), toDrop(kept, 100))
+        assertEquals(emptyList<String>(), toDrop(kept, 120))
+        assertEquals(listOf("old", "mid", "new"), toDrop(kept, 0))
+    }
+
     /** Plays the real model and sounds on this computer and leaves a WAV of each station in build/samples. */
     @Test fun samples() {
         assumeTrue("run tools/fetch_models.py first", File(assets, "sounds.sf2").exists() && System.getenv("SAMPLES") != null)

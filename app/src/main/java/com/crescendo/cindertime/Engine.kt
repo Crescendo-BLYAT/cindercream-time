@@ -35,6 +35,12 @@ private class Writer(private val context: Context) {
             var index = 0
             var skip = -1
             while (alive) {
+                // a station with records of its own needs no band
+                if (Engine.pressed(context, Radio.station)) {
+                    bars.clear(); band = null
+                    Thread.sleep(100)
+                    continue
+                }
                 if (band == null || band.finished || station != Radio.station || skip != Radio.skips) {
                     station = Radio.station
                     skip = Radio.skips
@@ -84,6 +90,35 @@ object Engine {
     private var worker: Thread? = null
     private var writer: Writer? = null
     private var font: SoundFont? = null
+    private val shelves = HashMap<String, Shelf>()
+    private var spinning: Recording? = null
+
+    private fun records(context: Context, station: Int) = recordsOf(Library.names(context), Stations[station].first)
+
+    /** Whether [station] plays ready-made records rather than the live band. */
+    fun pressed(context: Context, station: Int) = records(context, station).isNotEmpty()
+
+    /** The next stretch of the record on the turntable, putting on another when there is none. */
+    private fun spin(context: Context, station: Int, out: FloatArray, frames: Int) {
+        var record = spinning
+        if (record == null) {
+            val shelf = shelves.getOrPut(Stations[station].first) { Shelf(System.currentTimeMillis()) }
+            val file = shelf.next(records(context, station))
+            record = try { Recording(context, file) } catch (e: Exception) {
+                // a broken record is thrown out, and the next one tried
+                Log.e("Engine", "cannot play $file", e)
+                Library.drop(context, file)
+                return
+            }
+            spinning = record
+            val name = recordTitle(file)
+            main.post { Radio.record = name }
+            Link.fetch(context) // a good moment to see what is new on the computer
+        }
+        if (!record.read(out, frames)) takeOff()
+    }
+
+    private fun takeOff() { spinning?.close(); spinning = null }
     var onSleep: () -> Unit = {}
 
     fun key(context: Context) = effect(context, keyFx)
@@ -153,10 +188,13 @@ object Engine {
                 if (Radio.station != station || Radio.skips != skipped) {
                     station = Radio.station; skipped = Radio.skips
                     orchestra?.clear(); current = null; nextBarAt = orchestra?.clock ?: 0
+                    takeOff()
                 }
                 buf.fill(0f)
+                val record = pressed(context, station)
                 // the band plays on while the music fades out after a pause
                 if (music || gain > 0.01f) {
+                    if (record) spin(context, station, buf, frames) else {
                     val o = orchestra ?: Orchestra(soundFont(context)).also { orchestra = it }
                     // hand the next bar over half a second before it is due
                     if (o.clock + RATE / 2 >= nextBarAt) {
@@ -173,6 +211,7 @@ object Engine {
                         } else if (bar != null) writer?.bars?.poll()
                     }
                     o.render(buf, frames)
+                    }
                     for (i in 0 until frames) {
                         gain += ((if (music) 1f else 0f) - gain) * 0.0008f
                         buf[i * 2] *= gain; buf[i * 2 + 1] *= gain
@@ -187,7 +226,7 @@ object Engine {
                 }
                 // rain and crackle belong to a playing set; a key press alone stays quiet around it
                 val t = if (music || gain > 0.01f) Radio.tone else Radio.tone.copy(rain = 0f, crackle = 0f, cafe = 0f)
-                chain.process(buf, frames, t, fade) { _ ->
+                chain.process(buf, frames, t, fade, record) { _ ->
                     var s = 0f
                     for ((data, pos) in voices) if (pos[0] < data.size) s += data[pos[0]++]
                     s
@@ -196,7 +235,7 @@ object Engine {
                 track.write(buf, 0, frames * 2, AudioTrack.WRITE_BLOCKING)
                 if (++block % 3 == 0) {
                     val l = chain.levels
-                    val p = current?.let { it.index.toFloat() / it.tune.bars } ?: 0f
+                    val p = if (record) spinning?.progress ?: 0f else current?.let { it.index.toFloat() / it.tune.bars } ?: 0f
                     main.post { Radio.levels = l; Radio.progress = p }
                 }
                 idle = if (!music && gain <= 0.01f && voices.isEmpty() && sounds.isEmpty()) idle + 1 else 0

@@ -26,6 +26,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -59,6 +63,30 @@ private val Sub = Color(0xFFA5A6B3)
 private fun T(text: String, size: TextUnit, color: Color = Text1, weight: FontWeight = FontWeight.Normal, modifier: Modifier = Modifier.fillMaxWidth(), align: TextAlign = TextAlign.Start) =
     BasicText(text, modifier, TextStyle(color = color, fontSize = size, lineHeight = size * 1.35f, fontWeight = weight, textAlign = align))
 
+/** Which computer the records come from, and how many are kept. */
+@Composable
+private fun PairedCard() {
+    val context = LocalContext.current
+    var pairing by remember { mutableStateOf(Link.pairing(context)) }
+    var kept by remember { mutableStateOf(Library.cached(context)) }
+    val card = RoundedCornerShape(24.dp)
+    Column(Modifier.fillMaxWidth().clip(card).background(CardFill).border(1.dp, Edge, card).padding(16.dp), Arrangement.spacedBy(6.dp)) {
+        T("Records from your computer", 17.sp, weight = FontWeight.SemiBold)
+        T(
+            if (pairing == null) "Not paired. Start the companion on your computer and scan its code with the camera."
+            else "Paired. Fresh records arrive over Wi-Fi when the computer is in reach.",
+            14.sp, Sub,
+        )
+        if (kept.isNotEmpty()) T("${kept.size} records kept, ${kept.sumOf { it.size } / 1_000_000} MB of 2000 MB", 14.sp, Sub)
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(20.dp)) {
+            if (pairing != null) T("Unpair", 15.sp, weight = FontWeight.SemiBold, modifier = Modifier.clickable(role = Role.Button) { Link.unpair(context); pairing = null }.padding(vertical = 10.dp))
+            if (kept.isNotEmpty()) T("Clear records", 15.sp, weight = FontWeight.SemiBold, modifier = Modifier.clickable(role = Role.Button) {
+                Library.trim(context, 0); kept = Library.cached(context)
+            }.padding(vertical = 10.dp))
+        }
+    }
+}
+
 @Composable
 fun About(back: () -> Unit) {
     val context = LocalContext.current
@@ -79,6 +107,7 @@ fun About(back: () -> Unit) {
             )
             Column(Modifier.padding(horizontal = 18.dp).padding(bottom = 28.dp), Arrangement.spacedBy(12.dp)) {
                 T("Lofi café jazz for late nights", 14.sp, Sub, align = TextAlign.Center)
+                PairedCard()
                 T("Support", 17.sp, weight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
                 val card = RoundedCornerShape(24.dp)
                 Column(Modifier.fillMaxWidth().clip(card).background(CardFill).border(1.dp, Edge, card).padding(16.dp), Arrangement.spacedBy(14.dp)) {

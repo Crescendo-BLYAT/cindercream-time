@@ -18,7 +18,7 @@ android {
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
     // the models and instrument sounds are mapped or copied as they are
-    androidResources { noCompress += "sf2" }
+    androidResources { noCompress += listOf("sf2", "m4a") }
     // one APK for phones and tablets; x86_64 is there for emulators
     defaultConfig { ndk { abiFilters += listOf("arm64-v8a", "x86_64") } }
     lint { checkReleaseBuilds = false }

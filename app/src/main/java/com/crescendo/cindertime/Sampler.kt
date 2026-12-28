@@ -138,9 +138,11 @@ class SoundFont(file: ByteBuffer) {
                 val level = 10.0.pow(-(gen(48) * 0.4) / 200.0).toFloat() * (velocity / 127f).pow(1.8f)
                 val pan = (gen(17) / 1000f + 0.5f).coerceIn(0f, 1f)
                 val fc = 8.176 * 2.0.pow(gen(8, 13500) / 1200.0)
-                val cutoff = (1.0 - kotlin.math.exp(-2 * PI * fc / RATE)).toFloat().coerceIn(0.02f, 1f)
-                val mode = gen(54) and 3
                 val drum = bank == 128
+                // played softly is darker as well as quieter
+                val soft = if (drum) fc else minOf(fc, 1200.0 + 9000.0 * (velocity / 127.0).pow(2.0))
+                val cutoff = (1.0 - kotlin.math.exp(-2 * PI * soft / RATE)).toFloat().coerceIn(0.02f, 1f)
+                val mode = gen(54) and 3
                 out.add(
                     Voice(
                         samples, start.toDouble(), end, loopStart, loopEnd, (mode == 1 || mode == 3) && loopEnd > loopStart + 1,
@@ -165,12 +167,17 @@ class Orchestra(private val font: SoundFont) {
     private val waiting = java.util.PriorityQueue<Waiting>(64) { a, b -> a.start.compareTo(b.start) }
     private val sounding = ArrayList<Sounding>()
     private val reverb = Reverb()
+    private val feel = kotlin.random.Random(3)
     var clock = 0L; private set
 
     val quiet get() = waiting.isEmpty() && sounding.isEmpty()
 
     /** [start] is in frames on this orchestra's clock. */
-    fun schedule(start: Long, note: Note, style: Style, frames: Int) { waiting.add(Waiting(start, note, style, frames)) }
+    fun schedule(start: Long, note: Note, style: Style, frames: Int) {
+        // nobody lands exactly on the grid: a few milliseconds either way, the drums tighter than the rest
+        val loose = if (note.channel == DRUMS) RATE / 400 else RATE / 110
+        waiting.add(Waiting(maxOf(0, start + feel.nextInt(-loose, loose + 1)), note, style, frames))
+    }
 
     fun clear() { waiting.clear(); sounding.clear() }
 
@@ -180,11 +187,11 @@ class Orchestra(private val font: SoundFont) {
         val program = when (n.channel) { PIANO -> s.piano; BASS -> s.bass; LEAD -> s.lead; COMP -> s.comp; else -> s.kit }
         // how loud, where it sits and how much of the room it gets
         val (level, pan, room) = when (n.channel) {
-            PIANO -> Triple(0.85f, -0.22f, 0.24f)
+            PIANO -> Triple(0.85f, -0.22f, 0.3f)
             BASS -> Triple(1.05f, 0.02f, 0.06f)
-            LEAD -> Triple(0.9f, 0.24f, 0.34f)
-            COMP -> Triple(0.55f, -0.06f, 0.26f)
-            else -> Triple(0.75f, 0.1f, 0.18f)
+            LEAD -> Triple(0.95f, 0.2f, 0.45f)
+            COMP -> Triple(0.62f, -0.2f, 0.36f)
+            else -> Triple(0.6f, 0.12f, 0.2f)
         }
         for (v in font.voices(if (n.channel == DRUMS) 128 else 0, program, n.pitch, n.velocity, w.frames)) {
             sounding.add(Sounding(v, level * (v.left * (1f - pan)), level * (v.right * (1f + pan)), room))

@@ -2,8 +2,9 @@ package com.crescendo.cindertime
 
 import kotlin.random.Random
 
-// The band. A small AI model (SkyTNT midi-model, Apache-2.0) writes the piano and the lead, note by note,
-// on the phone; a few lines of code keep the bass and drums on the same chords. Pure Kotlin.
+// The band. A small AI model (SkyTNT midi-model, Apache-2.0) writes the tune, note by note, on the phone;
+// code gives it a shape (phrases that leave room and come round again) and plays the chords, bass and
+// drums underneath. Pure Kotlin.
 
 /** One note. [at] and [length] are in sixteenths of a beat. */
 data class Note(val at: Int, val channel: Int, val pitch: Int, val velocity: Int, val length: Int)
@@ -57,6 +58,19 @@ class Tune(val style: Style, seed: Long, val bars: Int = 32) {
 
     fun chord(bar: Int): Chord = if (bar >= bars - 1) maj7(0) else form[bar % form.size]
 
+    /** Where the last chord was voiced, so the next one moves as little as a pianist's hand would. */
+    private var hand = 60.0
+
+    /** Third, fifth or seventh, and ninth, each in the octave nearest to where the hand already is. */
+    private fun voice(root: Int, c: Chord): List<Int> {
+        val pitches = intArrayOf(c.tones[1], c.tones[3], 14, c.tones[2]).map { semis ->
+            val pc = (root + semis) % 12
+            (48..74).filter { it % 12 == pc }.minBy { kotlin.math.abs(it - hand) }
+        }.distinct().sorted()
+        hand = (pitches.average() * 0.7 + 60 * 0.3)
+        return pitches
+    }
+
     /** Bass, drums and the soft chords under one bar. The last bar holds and lets the record end. */
     fun rhythm(bar: Int): List<Note> {
         val out = ArrayList<Note>()
@@ -67,13 +81,10 @@ class Tune(val style: Style, seed: Long, val bars: Int = 32) {
             out.add(Note((at + off).coerceAtLeast(0), ch, pitch, (vel + rnd.nextInt(-5, 6)).coerceIn(1, 127), len))
         }
         fun bass(off: Int, semis: Int, vel: Int, len: Int) = add(off, BASS, 36 + (root + semis) % 12, vel, len)
+        val chord = voice(root, c)
         fun voicing(off: Int, vel: Int, len: Int) {
-            // rootless: third, seventh and ninth around middle C
-            for ((i, semis) in intArrayOf(c.tones[1], c.tones[3], 14).withIndex()) {
-                var p = 48 + (root + semis) % 12
-                if (p < 53) p += 12
-                add(off + i, COMP, p, vel, len)
-            }
+            // rolled from the bottom, the top note a touch louder
+            for ((i, p) in chord.withIndex()) add(off + i, COMP, p, if (i == chord.lastIndex) vel + 6 else vel - 3, len)
         }
         if (bar == bars - 1) {
             bass(0, 0, 70, 120)
@@ -166,14 +177,21 @@ fun pick(scores: FloatArray, allowed: IntArray, temperature: Float, topK: Int, r
     return best.last()
 }
 
-/** Plays a [tune]: asks the [brain] for the piano and lead, and hands out the whole band bar by bar. */
+/** A note of the tune, placed inside a four-bar phrase. */
+private class Sung(val at: Int, val pitch: Int, val velocity: Int, val length: Int)
+
+/**
+ * Plays a [tune]. The record opens on the rhythm section alone, then goes round in four-bar phrases,
+ * A A B A: the [brain] writes each of the two phrases once, and they come back bent to fit the chords.
+ */
 class Band(private val tune: Tune, private val brain: Brain, seed: Long = 1) {
     private val rnd = Random(seed)
     private var bar = 0
-    /** Where the model has got to, in sixteenths. */
-    private var clock = 0
-    private var written = ArrayList<Note>()
     private var started = false
+    /** The model's own clock and its last note, in sixteenths of a beat. */
+    private var clock = 0
+    private var last = 67
+    private val phrases = HashMap<Char, List<Sung>>()
 
     val finished get() = bar >= tune.bars
 
@@ -183,70 +201,100 @@ class Band(private val tune: Tune, private val brain: Brain, seed: Long = 1) {
             Tokens.start(), Tokens.timeSignature(), Tokens.tempo(tune.bpm),
             Tokens.patch(1, PIANO, tune.style.piano), Tokens.patch(2, LEAD, tune.style.lead),
         )
-        // two bars written by hand so the model hears the key, the chords and the feel
+        // two bars written by hand so the model hears the key, the chords and an unhurried feel
         var beat = 0
         for (b in 0..1) {
             val c = tune.chord(b)
             val root = (tune.key + c.root) % 12
             val notes = ArrayList<Note>()
-            for (i in 0..2) notes.add(Note(b * 64 + i, PIANO, 52 + (root + c.tones[i + 1] - 52 % 12 + 12) % 12, 50, 28))
-            val motif = if (b == 0) listOf(16 to 2, 26 to 1, 32 to 3, 52 to 2) else listOf(8 to 1, 20 to 0, 32 to 1)
-            for ((off, tone) in motif) notes.add(Note(b * 64 + off, LEAD, 67 + (root + c.tones[tone] - 67 % 12 + 24) % 12, 66, 10))
+            for (i in 1..3) notes.add(Note(b * 64, PIANO, 52 + (root + c.tones[i] - 52 % 12 + 12) % 12, 46, 56))
+            val motif = if (b == 0) listOf(0 to 2, 24 to 1, 32 to 3) else listOf(8 to 2, 16 to 1, 32 to 0)
+            for ((off, tone) in motif) notes.add(Note(b * 64 + off, LEAD, 67 + (root + c.tones[tone] - 67 % 12 + 24) % 12, 66, 16))
             for (n in notes.sortedBy { it.at }) {
                 rows.add(Tokens.note(n.at / 16 - beat, n.at % 16, n.channel, n.pitch, n.velocity, n.length))
                 beat = n.at / 16
-                written.add(n)
+                clock = n.at
+                if (n.channel == LEAD) last = n.pitch
             }
-            clock = (b + 1) * 64 - 16
         }
         brain.begin(rows)
     }
 
-    private fun allowed(step: Int, row: IntArray): IntArray {
+    /** Nothing but single notes, on the eighths, near the note before, and in the chord on the strong beats. */
+    private fun allowed(step: Int, row: IntArray, origin: Int, phraseBar: Int): IntArray {
         fun range(base: Int, from: Int, to: Int) = IntArray(to - from + 1) { base + from + it }
+        val beat = clock / 16
         return when (step) {
             0 -> intArrayOf(Tokens.NOTE_EVENT)
-            1 -> range(Tokens.TIME1, 0, 1)
-            2 -> range(Tokens.TIME2, 0, 15)
-            3 -> range(Tokens.TRACK, 1, 2)
-            4 -> intArrayOf(Tokens.CHANNEL + PIANO, Tokens.CHANNEL + LEAD)
+            1 -> (0..2).filter { (beat + it) * 16 + 8 > clock }.map { Tokens.TIME1 + it }.toIntArray()
+            2 -> intArrayOf(0, 8).filter { (beat + row[1] - Tokens.TIME1) * 16 + it > clock }.map { Tokens.TIME2 + it }.toIntArray()
+            3 -> intArrayOf(Tokens.TRACK + 2)
+            4 -> intArrayOf(Tokens.CHANNEL + LEAD)
             5 -> {
-                // only notes of the chord's scale, and only chord tones on the strong beats
-                val at = time(row)
-                val c = tune.chord(at / 64)
-                val set = if (at % 32 < 4) c.tones else c.scale
-                val lead = row[4] == Tokens.CHANNEL + LEAD
-                val range = if (lead) 62..84 else 50..76
-                range.filter { p -> set.any { (tune.key + c.root + it) % 12 == p % 12 } }.map { Tokens.PITCH + it }.toIntArray()
+                val at = time(row) - origin
+                val c = tune.chord(phraseBar + (at / 64).coerceIn(0, 3))
+                val set = if (at % 32 < 8) c.tones else c.scale
+                fun fits(p: Int) = set.any { (tune.key + c.root + it) % 12 == p % 12 }
+                val near = (maxOf(64, last - 5)..minOf(81, last + 5)).filter { fits(it) && it != last }
+                near.ifEmpty { (64..81).filter(::fits) }.map { Tokens.PITCH + it }.toIntArray()
             }
-            6 -> if (row[4] == Tokens.CHANNEL + LEAD) range(Tokens.VELOCITY, 52, 90) else range(Tokens.VELOCITY, 34, 66)
-            7 -> range(Tokens.DURATION, 3, 40)
+            6 -> range(Tokens.VELOCITY, 54, 80)
+            7 -> range(Tokens.DURATION, 8, 40)
             else -> intArrayOf(Tokens.PAD)
         }
     }
 
-    private fun time(row: IntArray) = ((clock / 16) + (row[1] - Tokens.TIME1)) * 16 + (row[2] - Tokens.TIME2)
+    private fun time(row: IntArray) = (clock / 16 + (row[1] - Tokens.TIME1)) * 16 + (row[2] - Tokens.TIME2)
+
+    /** Four bars of tune: it sings for about three and breathes. */
+    private fun write(phraseBar: Int): List<Sung> {
+        val origin = (clock / 64 + 1) * 64
+        clock = origin - 8
+        val out = ArrayList<Sung>()
+        while (out.size < 11) {
+            val row = brain.next { step, row, scores -> pick(scores, allowed(step, row, origin, phraseBar), 0.85f, 8, rnd) }
+            val at = time(row)
+            clock = at
+            if (at - origin >= 3 * 64 + 16) break
+            last = row[5] - Tokens.PITCH
+            out.add(Sung(at - origin, last, row[6] - Tokens.VELOCITY, row[7] - Tokens.DURATION))
+        }
+        return out
+    }
+
+    /** [pitch] moved, if it has to be, to the nearest note that sits well on the chord. */
+    private fun fit(pitch: Int, c: Chord, strong: Boolean): Int {
+        val set = if (strong) c.tones else c.scale
+        return intArrayOf(0, -1, 1, -2, 2, -3, 3).map { pitch + it }.first { p -> set.any { (tune.key + c.root + it) % 12 == p % 12 } }
+    }
+
+    private fun melody(bar: Int): List<Note> {
+        // the last bar answers on the key note and lets it ring
+        if (bar == tune.bars - 1) return listOf(Note(bar * 64 + 2, LEAD, 67 + (tune.key - 7 + 12) % 12, 56, 120))
+        if (bar < 4) return emptyList()
+        val unit = bar / 4 - 1
+        val name = if (unit % 4 == 2) 'B' else 'A'
+        val phrase = phrases.getOrPut(name) { write(bar - bar % 4) }
+        val inPhrase = bar % 4
+        return phrase.mapIndexedNotNull { i, n ->
+            if (n.at / 64 != inPhrase) return@mapIndexedNotNull null
+            val at = bar * 64 + n.at % 64
+            // no note outstays the next one
+            val room = (phrase.getOrNull(i + 1)?.at ?: (n.at + n.length)) - n.at
+            val length = minOf(n.length, room + 2)
+            Note(at, LEAD, fit(n.pitch, tune.chord(bar), n.at % 32 < 8), (n.velocity + rnd.nextInt(-6, 7)).coerceIn(1, 127), length)
+        }
+    }
 
     /** The notes that start in the next bar, or null when the record is over. */
     fun nextBar(): List<Note>? {
         if (finished) return null
         if (!started) start()
-        val end = (bar + 1) * 64
-        // the last bar is a held chord: the soloist stops before it
-        var budget = 48
-        while (bar < tune.bars - 1 && clock < end && budget-- > 0) {
-            val row = brain.next { step, row, scores ->
-                pick(scores, allowed(step, row), 0.95f, 12, rnd)
-            }
-            val at = maxOf(time(row), clock - clock % 16)
-            clock = maxOf(clock, at)
-            written.add(Note(at, row[4] - Tokens.CHANNEL, row[5] - Tokens.PITCH, row[6] - Tokens.VELOCITY, row[7] - Tokens.DURATION))
-        }
-        // a model that keeps stacking notes on one beat is moved along
-        if (budget < 0) clock = end
-        val due = written.filter { it.at < end } + tune.rhythm(bar)
-        written = ArrayList(written.filter { it.at >= end })
+        val due = melody(bar) + tune.rhythm(bar)
         bar++
-        return due.sortedBy { it.at }
+        // the lazy off-beat that makes it swing; a bossa is played straight
+        return due.map { n ->
+            if (tune.style.groove != Groove.Bossa && n.at % 16 == 8) n.copy(at = n.at + 2) else n
+        }.sortedBy { it.at }
     }
 }

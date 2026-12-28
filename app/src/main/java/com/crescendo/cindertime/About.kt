@@ -29,6 +29,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.PlaceholderVerticalAlign
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.foundation.text.appendInlineContent
+import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -78,10 +83,20 @@ private fun PairedCard(changed: Int, onScanned: (String) -> Unit) {
     val card = RoundedCornerShape(24.dp)
     Column(Modifier.fillMaxWidth().clip(card).background(CardFill).border(1.dp, Edge, card).padding(16.dp), Arrangement.spacedBy(6.dp)) {
         T("Records from your computer", 17.sp, weight = FontWeight.SemiBold)
-        T(
-            if (pairing == null) "Not paired. Open Cinder&Cream Time on your computer, go to About, press Start then Pair a phone, and scan the code."
-            else "Paired. Fresh records arrive over Wi-Fi when the computer is in reach.",
-            14.sp, Sub,
+        if (pairing != null) T("Paired. Fresh records arrive over Wi-Fi when the computer is in reach.", 14.sp, Sub)
+        else BasicText(
+            // the flask of the title stands for the button that opens About on the computer
+            buildAnnotatedString {
+                append("Not paired. Open Cinder&Cream Time on your computer, go to ")
+                appendInlineContent("flask", "About")
+                append(", press Start then Pair a phone, and scan the code.")
+            },
+            Modifier.fillMaxWidth(), TextStyle(color = Sub, fontSize = 14.sp, lineHeight = 23.sp),
+            inlineContent = mapOf(
+                "flask" to InlineTextContent(Placeholder(13.sp, 23.sp, PlaceholderVerticalAlign.Center)) {
+                    Image(painterResource(R.drawable.flask), "About", Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                },
+            ),
         )
         if (kept.isNotEmpty()) T("${kept.size} records kept, ${kept.sumOf { it.size } / 1_000_000} MB of ${CACHE_LIMIT / 1_000_000} MB", 14.sp, Sub)
         Box(

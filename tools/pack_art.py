@@ -76,6 +76,9 @@ save("cloth", load("cloth").convert("RGB").resize((768, 768), Image.LANCZOS), 88
 save("frame", trim(load("frame"), 1))
 for n in ("sprig", "crest", "wings", "badge", "dialframe", "grille", "plate", "lever", "key", "key_down", "script", "time"):
     save(n, trim(load(n)))
+# the corner mounts are not trimmed: the corner of the picture is the corner of the cabinet
+for n in ("corner_tl", "corner_tr", "corner_bl", "corner_br"):
+    save(n, load(n).resize((384, 384), Image.LANCZOS))
 for n in ("valve_cold", "valve_hot"):
     save(n, load(n).convert("RGB"), 90)
 for n in ("sprig", "crest", "wings", "badge", "dialframe", "grille", "frame", "plate", "lever", "key", "script", "time"):

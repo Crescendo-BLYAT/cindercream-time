@@ -1,8 +1,6 @@
 package com.crescendo.cindertime
 
 import android.os.SystemClock
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -83,6 +81,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.platform.LocalLayoutDirection
 import kotlin.math.min
 
 /** Where the frequency window's oval ended up, so the inlays in the veneer can be laid around it. */
@@ -92,12 +92,18 @@ private var window by mutableStateOf(Rect.Zero)
 @Composable
 fun Deck(onAbout: () -> Unit, send: (String) -> Unit) {
     val art = rememberArt()
-    val above = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    Box(Modifier.fillMaxSize().drawBehind { cabinet(art, above.toPx()) }) {
-        BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(14.dp), Alignment.Center) {
+    val safe = WindowInsets.safeDrawing
+    val density = LocalDensity.current
+    val way = LocalLayoutDirection.current
+    // the part of the glass the system's bars leave to us: the frame and its mounts stay inside it
+    fun DrawScope.open() = Rect(
+        safe.getLeft(density, way).toFloat(), safe.getTop(density).toFloat(),
+        size.width - safe.getRight(density, way), size.height - safe.getBottom(density),
+    )
+    Box(Modifier.fillMaxSize().drawBehind { cabinet(art, open()) }.drawWithContent { drawContent(); mounts(art, open()) }) {
+        BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(start = 22.dp, top = 20.dp, end = 22.dp, bottom = 30.dp), Alignment.Center) {
             val wide = maxWidth > maxHeight
             // lettering grows with the set, so a tablet's labels are not a phone's
-            val density = LocalDensity.current
             val grow = (min(maxWidth.value, maxHeight.value) / 400f).coerceIn(1f, 1.7f)
             CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * grow)) {
             val gap = if (min(maxWidth.value, maxHeight.value) > 500f) 18.dp else 10.dp
@@ -149,33 +155,49 @@ fun Deck(onAbout: () -> Unit, send: (String) -> Unit) {
 }
 
 /** Lacquered veneer to the very edges, rounded over where the cabinet turns away. */
-private fun DrawScope.cabinet(art: Art, top: Float) {
+private fun DrawScope.cabinet(art: Art, open: Rect) {
     cover(art.wood)
     drawRect(Brush.radialGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.55f)), center, size.maxDimension * 0.72f))
     // one lamp over the set: warm where it falls, falling away into the lower corners
     val lamp = Offset(size.width * 0.3f, size.height * 0.12f)
     drawRect(Brush.radialGradient(0f to Color(0x33FFD9A0), 0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.55f), center = lamp, radius = size.maxDimension * 0.95f))
-    marquetry(art, top)
+    marquetry(art, open)
     val band = 7.dp.toPx()
-    for (x in listOf(7.dp.toPx(), size.width - 7.dp.toPx() - band)) {
-        clipRect(x, 0f, x + band, size.height) {
-            var y = 0f
+    for (x in listOf(open.left + 7.dp.toPx(), open.right - 7.dp.toPx() - band)) {
+        clipRect(x, open.top + 20.dp.toPx(), x + band, open.bottom - 20.dp.toPx()) {
+            var y = open.top
             val step = band * art.inlay.height / art.inlay.width
-            while (y < size.height) { picture(art.inlay, Offset(x, y), Size(band, step), alpha = 0.85f); y += step }
+            while (y < open.bottom) { picture(art.inlay, Offset(x, y), Size(band, step), alpha = 0.85f); y += step }
         }
-        drawRect(Color.Black.copy(alpha = 0.45f), Offset(x, 0f), Size(band, size.height), style = Stroke(1.dp.toPx()))
+        drawRect(Color.Black.copy(alpha = 0.45f), Offset(x, open.top + 20.dp.toPx()), Size(band, open.height - 40.dp.toPx()), style = Stroke(1.dp.toPx()))
     }
+    // the rounded edge of the cabinet, clear of the system's bars
     val edge = 5.dp.toPx()
     val r = CornerRadius(22.dp.toPx())
-    drawRoundRect(Color.Black.copy(alpha = 0.6f), Offset(edge / 2, edge / 2), Size(size.width - edge, size.height - edge), r, style = Stroke(edge))
-    drawRoundRect(Brush.linearGradient(listOf(Color(0x66FFD9B0), Color(0x05FFD9B0), Color(0x33FFD9B0))), Offset(edge, edge), Size(size.width - 2 * edge, size.height - 2 * edge), r, style = Stroke(1.5.dp.toPx()))
+    drawRoundRect(Color.Black.copy(alpha = 0.6f), open.topLeft + Offset(edge / 2, edge / 2), Size(open.width - edge, open.height - edge), r, style = Stroke(edge))
+    drawRoundRect(Brush.linearGradient(listOf(Color(0x66FFD9B0), Color(0x05FFD9B0), Color(0x33FFD9B0))), open.topLeft + Offset(edge, edge), Size(open.width - 2 * edge, open.height - 2 * edge), r, style = Stroke(1.5.dp.toPx()))
+}
+
+/** A cast brass mount in each rounded corner, standing proud of the veneer. */
+private fun DrawScope.mounts(art: Art, open: Rect) {
+    val side = (minOf(open.width, open.height) * 0.22f).coerceAtMost(116.dp.toPx())
+    val inset = 4.dp.toPx()
+    val box = Size(side, side)
+    val places = listOf(
+        Offset(open.left + inset, open.top + inset), Offset(open.right - inset - side, open.top + inset),
+        Offset(open.left + inset, open.bottom - inset - side), Offset(open.right - inset - side, open.bottom - inset - side),
+    )
+    for ((image, at) in art.corners.zip(places)) {
+        cast(image, at, box, 4.dp.toPx())
+        picture(image, at, box)
+    }
 }
 
 /**
  * What keeps the veneer from being a bare board: a sunburst of book-matched slices behind the window, a coffee
  * branch in gilt wire either side of it, a half sunburst over the lettering, and a double pinstripe round the edge.
  */
-private fun DrawScope.marquetry(art: Art, top: Float) {
+private fun DrawScope.marquetry(art: Art, open: Rect) {
     val hub = window.center
     if (window.width > 0f) {
         val reach = size.maxDimension * 1.2f
@@ -191,7 +213,7 @@ private fun DrawScope.marquetry(art: Art, top: Float) {
         val tall = window.height * 1.12f
         val wide = tall * art.sprig.width / art.sprig.height
         // in the open beside the window where there is room, tucked behind its shoulder where there is not
-        val left = maxOf(window.left - wide * 1.08f, 13.dp.toPx())
+        val left = maxOf(window.left - wide * 1.08f, open.left + 13.dp.toPx())
         val at = Offset(left, window.center.y - tall / 2)
         cast(art.sprig, at, Size(wide, tall), 3.dp.toPx())
         picture(art.sprig, at, Size(wide, tall))
@@ -202,11 +224,11 @@ private fun DrawScope.marquetry(art: Art, top: Float) {
     }
     val wide = 90.dp.toPx()
     val tall = wide * art.crest.height / art.crest.width
-    val x = (size.width - wide) / 2
-    scale(-1f, -1f, Offset(size.width / 2, top + tall / 2)) { picture(art.crest, Offset(x, top), Size(wide, tall)) }
+    val x = open.center.x - wide / 2
+    scale(-1f, -1f, Offset(open.center.x, open.top + tall / 2)) { picture(art.crest, Offset(x, open.top), Size(wide, tall)) }
     for ((inset, alpha) in listOf(19.dp to 0.6f, 23.dp to 0.3f)) {
         val d = inset.toPx()
-        drawRoundRect(Color(0xFFD9A441).copy(alpha = alpha), Offset(d, d), Size(size.width - 2 * d, size.height - 2 * d), CornerRadius(14.dp.toPx()), style = Stroke(1.dp.toPx()))
+        drawRoundRect(Color(0xFFD9A441).copy(alpha = alpha), open.topLeft + Offset(d, d), Size(open.width - 2 * d, open.height - 2 * d), CornerRadius(14.dp.toPx()), style = Stroke(1.dp.toPx()))
     }
 }
 

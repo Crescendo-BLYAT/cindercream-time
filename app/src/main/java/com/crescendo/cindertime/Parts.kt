@@ -42,6 +42,8 @@ class Art(
     val lever: ImageBitmap, val key: ImageBitmap, val keyDown: ImageBitmap,
     val cold: ImageBitmap, val hot: ImageBitmap,
     val dial: ImageBitmap, val sprig: ImageBitmap, val crest: ImageBitmap, val wings: ImageBitmap, val badge: ImageBitmap, val grille: ImageBitmap, val card: ImageBitmap, val inlay: ImageBitmap,
+    /** Top left, top right, bottom left, bottom right. */
+    val corners: List<ImageBitmap>,
 )
 
 @Composable
@@ -63,7 +65,8 @@ fun rememberArt(): Art {
     val wings = ImageBitmap.imageResource(R.drawable.wings)
     val badge = ImageBitmap.imageResource(R.drawable.badge)
     val inlay = ImageBitmap.imageResource(R.drawable.inlay)
-    return remember { Art(wood, cloth, frame, plate, lever, key, keyDown, cold, hot, dial, sprig, crest, wings, badge, grille, card, inlay) }
+    val corners = listOf(R.drawable.corner_tl, R.drawable.corner_tr, R.drawable.corner_bl, R.drawable.corner_br).map { ImageBitmap.imageResource(it) }
+    return remember { Art(wood, cloth, frame, plate, lever, key, keyDown, cold, hot, dial, sprig, crest, wings, badge, grille, card, inlay, corners) }
 }
 
 /** Draws [image] into the given box. */

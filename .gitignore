@@ -21,3 +21,6 @@ signing.properties
 
 # AI models and instrument sounds: fetched by tools/fetch_models.py, too large for git
 app/src/main/assets/model/
+windows/build/
+windows/.gradle/
+windows/.kotlin/

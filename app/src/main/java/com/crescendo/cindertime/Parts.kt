@@ -16,9 +16,7 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -48,24 +46,24 @@ class Art(
 
 @Composable
 fun rememberArt(): Art {
-    val wood = ImageBitmap.imageResource(R.drawable.wood)
-    val cloth = ImageBitmap.imageResource(R.drawable.cloth)
-    val frame = ImageBitmap.imageResource(R.drawable.frame)
-    val plate = ImageBitmap.imageResource(R.drawable.plate)
-    val lever = ImageBitmap.imageResource(R.drawable.lever)
-    val key = ImageBitmap.imageResource(R.drawable.key)
-    val keyDown = ImageBitmap.imageResource(R.drawable.key_down)
-    val cold = ImageBitmap.imageResource(R.drawable.valve_cold)
-    val hot = ImageBitmap.imageResource(R.drawable.valve_hot)
-    val dial = ImageBitmap.imageResource(R.drawable.dialframe)
-    val grille = ImageBitmap.imageResource(R.drawable.grille)
-    val card = ImageBitmap.imageResource(R.drawable.card)
-    val sprig = ImageBitmap.imageResource(R.drawable.sprig)
-    val crest = ImageBitmap.imageResource(R.drawable.crest)
-    val wings = ImageBitmap.imageResource(R.drawable.wings)
-    val badge = ImageBitmap.imageResource(R.drawable.badge)
-    val inlay = ImageBitmap.imageResource(R.drawable.inlay)
-    val corners = listOf(R.drawable.corner_tl, R.drawable.corner_tr, R.drawable.corner_bl, R.drawable.corner_br).map { ImageBitmap.imageResource(it) }
+    val wood = loadPicture("wood")
+    val cloth = loadPicture("cloth")
+    val frame = loadPicture("frame")
+    val plate = loadPicture("plate")
+    val lever = loadPicture("lever")
+    val key = loadPicture("key")
+    val keyDown = loadPicture("key_down")
+    val cold = loadPicture("valve_cold")
+    val hot = loadPicture("valve_hot")
+    val dial = loadPicture("dialframe")
+    val grille = loadPicture("grille")
+    val card = loadPicture("card")
+    val sprig = loadPicture("sprig")
+    val crest = loadPicture("crest")
+    val wings = loadPicture("wings")
+    val badge = loadPicture("badge")
+    val inlay = loadPicture("inlay")
+    val corners = listOf("corner_tl", "corner_tr", "corner_bl", "corner_br").map { loadPicture(it) }
     return remember { Art(wood, cloth, frame, plate, lever, key, keyDown, cold, hot, dial, sprig, crest, wings, badge, grille, card, inlay, corners) }
 }
 
@@ -127,12 +125,6 @@ fun DrawScope.cast(image: ImageBitmap, at: Offset, size: Size, depth: Float) {
         )
     }
 }
-
-@Composable
-fun limelight() = FontFamily(Font(R.font.limelight))
-
-@Composable
-fun yellowtail() = FontFamily(Font(R.font.yellowtail))
 
 /** One line that shrinks to fit. */
 @Composable

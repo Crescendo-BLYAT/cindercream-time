@@ -11,7 +11,7 @@ import android.widget.RemoteViews
 /** A small copy of the deck on the home screen: station, play/pause and next. */
 class RadioWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        Radio.load(context)
+        Radio.load(context.radioStore())
         ids.forEach { manager.updateAppWidget(it, views(context)) }
     }
 }

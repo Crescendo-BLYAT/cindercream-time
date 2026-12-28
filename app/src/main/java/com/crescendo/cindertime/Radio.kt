@@ -1,8 +1,5 @@
 package com.crescendo.cindertime
 
-import android.content.Context
-import android.content.SharedPreferences
-import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -11,6 +8,12 @@ import androidx.compose.runtime.setValue
 val Stations = listOf("rain" to "Rainy Ballad", "bossa" to "Midnight Bossa", "keys" to "Warm Keys", "trio" to "Late Trio")
 
 val SleepSteps = listOf(0, 15, 30, 45, 60)
+
+/** Where the knobs and the dial are remembered. */
+interface Store {
+    fun get(name: String, otherwise: Float): Float
+    fun put(values: Map<String, Float>)
+}
 
 /** Everything on the front of the radio, shared by the screen, the service and the widget. */
 object Radio {
@@ -24,32 +27,35 @@ object Radio {
     var progress by mutableStateOf(0f)
     var levels by mutableStateOf(Levels(0f, 0f, 0f))
     var sleepMinutes by mutableStateOf(0)
-    /** elapsedRealtime at which the sleep timer stops the music, 0 when off. */
+    /** The [now] at which the sleep timer stops the music, 0 when off. */
     var sleepAt by mutableStateOf(0L)
 
-    private var prefs: SharedPreferences? = null
+    private var store: Store? = null
 
-    fun load(context: Context) {
-        if (prefs != null) return
-        val p = context.applicationContext.getSharedPreferences("radio", Context.MODE_PRIVATE)
-        prefs = p
+    fun load(from: Store) {
+        if (store != null) return
+        store = from
         val d = Tone()
         tone = Tone(
-            p.getFloat("volume", d.volume), p.getFloat("bass", d.bass), p.getFloat("treble", d.treble), p.getFloat("warmth", d.warmth),
-            p.getFloat("rain", d.rain), p.getFloat("crackle", d.crackle), p.getFloat("cafe", d.cafe),
+            from.get("volume", d.volume), from.get("bass", d.bass), from.get("treble", d.treble), from.get("warmth", d.warmth),
+            from.get("rain", d.rain), from.get("crackle", d.crackle), from.get("cafe", d.cafe),
         )
-        station = p.getInt("station", 0).coerceIn(Stations.indices)
+        station = from.get("station", 0f).toInt().coerceIn(Stations.indices)
     }
 
     fun save() {
         val t = tone
-        prefs?.edit()?.putFloat("volume", t.volume)?.putFloat("bass", t.bass)?.putFloat("treble", t.treble)?.putFloat("warmth", t.warmth)
-            ?.putFloat("rain", t.rain)?.putFloat("crackle", t.crackle)?.putFloat("cafe", t.cafe)?.putInt("station", station)?.apply()
+        store?.put(
+            mapOf(
+                "volume" to t.volume, "bass" to t.bass, "treble" to t.treble, "warmth" to t.warmth,
+                "rain" to t.rain, "crackle" to t.crackle, "cafe" to t.cafe, "station" to station.toFloat(),
+            ),
+        )
     }
 
     fun nextSleep() {
         sleepMinutes = SleepSteps[(SleepSteps.indexOf(sleepMinutes) + 1) % SleepSteps.size]
-        sleepAt = if (sleepMinutes == 0) 0L else SystemClock.elapsedRealtime() + sleepMinutes * 60_000L
+        sleepAt = if (sleepMinutes == 0) 0L else now() + sleepMinutes * 60_000L
     }
 
     fun clearSleep() { sleepMinutes = 0; sleepAt = 0L }

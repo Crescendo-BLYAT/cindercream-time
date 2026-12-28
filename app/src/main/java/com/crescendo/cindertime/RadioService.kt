@@ -50,7 +50,7 @@ class RadioService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        Radio.load(this)
+        Radio.load(radioStore())
         session = MediaSession(this, "cindertime")
         session.setCallback(object : MediaSession.Callback() {
             override fun onPlay() = play()

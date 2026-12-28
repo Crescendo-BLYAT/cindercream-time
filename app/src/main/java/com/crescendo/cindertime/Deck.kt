@@ -1,6 +1,10 @@
 package com.crescendo.cindertime
 
-import android.os.SystemClock
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -66,12 +70,8 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -240,15 +240,15 @@ private fun Marquee(onAbout: () -> Unit, modifier: Modifier) {
         val h = minOf(maxHeight, maxWidth / 9.4f)
         val flask = minOf(maxHeight, h * 1.4f)
         Row(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterVertically) {
-            Image(painterResource(R.drawable.script), "Cinder&Cream", Modifier.widthIn(max = h * 5.4f).weight(5.4f, false))
+            Image(loadPicture("script"), "Cinder&Cream", Modifier.widthIn(max = h * 5.4f).weight(5.4f, false))
             Box(
                 // the flask's own shape, so none of it is cut off
                 Modifier.padding(horizontal = h * 0.1f).height(flask).aspectRatio(250f / 475f, matchHeightConstraintsFirst = true)
                     .drawBehind { drawCircle(Brush.radialGradient(listOf(Amber.copy(alpha = 0.35f), Color.Transparent), center, size.maxDimension * 0.7f), size.maxDimension * 0.7f) }
                     .clickable(role = Role.Button, onClickLabel = "About this app", onClick = onAbout),
                 Alignment.Center,
-            ) { Image(painterResource(R.drawable.flask), "About Cinder&Cream Time", Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
-            Image(painterResource(R.drawable.time), "Time", Modifier.widthIn(max = h * 2.1f).weight(2.1f, false).padding(vertical = h * 0.06f))
+            ) { Image(loadPicture("flask"), "About Cinder&Cream Time", Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
+            Image(loadPicture("time"), "Time", Modifier.widthIn(max = h * 2.1f).weight(2.1f, false).padding(vertical = h * 0.06f))
         }
     }
 }
@@ -274,16 +274,17 @@ private val Bearings = listOf(210f, 245f, 295f, 330f)
  */
 @Composable
 private fun Dial(art: Art, send: (String) -> Unit, modifier: Modifier) {
-    val context = LocalContext.current
+    val hands = rememberHands()
     val station = Radio.station
     val needle by animateFloatAsState(Bearings[station], spring(dampingRatio = 0.55f, stiffness = 70f), label = "needle")
     val lamp by animateFloatAsState(if (Radio.playing) 1f else 0.55f, spring(stiffness = 9f), label = "lamp")
     val breath by animateFloatAsState((Radio.levels.all * 6f).coerceIn(0f, 1f), spring(stiffness = 60f), label = "breath")
-    val serif = remember { android.graphics.Typeface.create(android.graphics.Typeface.SERIF, android.graphics.Typeface.BOLD) }
-    val script = remember { androidx.core.content.res.ResourcesCompat.getFont(context, R.font.yellowtail) }
+    val serif = FontFamily.Serif
+    val script = yellowtail()
+    val measurer = rememberTextMeasurer(64)
     val pick = { it: Int ->
         if (it != Radio.station) {
-            Radio.station = it; Radio.save(); Engine.tuning(context); refreshWidgets(context)
+            Radio.station = it; Radio.save(); hands.tune()
             if (Radio.playing) send(SHOW)
         }
     }
@@ -339,22 +340,23 @@ private fun Dial(art: Art, send: (String) -> Unit, modifier: Modifier) {
                 val b = 196f + 2f * t
                 drawLine(ink.copy(alpha = 0.8f), on(b, if (t % 5 == 0) 0.87f else 0.9f), on(b, 1f), if (t % 5 == 0) hair * 1.4f else hair * 0.7f)
             }
-            val paint = android.graphics.Paint().apply { isAntiAlias = true; textAlign = android.graphics.Paint.Align.CENTER; typeface = serif; color = ink.toArgb() }
-            fun text(words: String, where: Offset) = drawContext.canvas.nativeCanvas.drawText(words, where.x, where.y + paint.textSize * 0.35f, paint)
-            paint.textSize = h * 0.043f
-            listOf("530", "600", "700", "850", "1000", "1200", "1400", "1600").forEachIndexed { i, n -> text(n, on(206f + 18.3f * i, 1.11f)) }
-            listOf("88", "92", "96", "100", "104", "108").forEachIndexed { i, n -> text(n, on(212f + 23.2f * i, 0.31f)) }
-            paint.textSize = minOf(h * 0.056f, w * 0.039f)
-            Stations.forEachIndexed { i, (_, name) ->
-                paint.color = (if (i == station) Color(0xFF9A1C08) else ink).toArgb()
-                val where = on(Bearings[i], 0.66f)
-                name.uppercase().split(" ").forEachIndexed { line, word -> text(word, where + Offset(0f, (line - 0.5f) * paint.textSize * 1.1f)) }
+            // lettering sized in pixels of the card, centred a little above [where]'s baseline as print sits
+            fun text(words: String, where: Offset, tall: Float, color: Color = ink, family: FontFamily = serif, spacing: Float = 0f) {
+                val bold = if (family == serif) FontWeight.Bold else FontWeight.Normal
+                val laid = measurer.measure(words, TextStyle(color = color, fontFamily = family, fontWeight = bold, fontSize = tall.toSp(), letterSpacing = (tall * spacing).toSp()))
+                drawText(laid, topLeft = Offset(where.x - laid.size.width / 2f, where.y + tall * 0.35f - laid.firstBaseline))
             }
-            paint.color = ink.toArgb()
-            paint.typeface = script; paint.textSize = h * 0.105f
-            text("Cinder&Cream", Offset(hub.x, at.y + h * 0.815f))
-            paint.typeface = serif; paint.textSize = h * 0.032f; paint.letterSpacing = 0.3f
-            text("LOFI \u00B7 CAF\u00C9 \u00B7 JAZZ", Offset(hub.x, at.y + h * 0.885f))
+            val figures = h * 0.043f
+            listOf("530", "600", "700", "850", "1000", "1200", "1400", "1600").forEachIndexed { i, n -> text(n, on(206f + 18.3f * i, 1.11f), figures) }
+            listOf("88", "92", "96", "100", "104", "108").forEachIndexed { i, n -> text(n, on(212f + 23.2f * i, 0.31f), figures) }
+            val names = minOf(h * 0.056f, w * 0.039f)
+            Stations.forEachIndexed { i, (_, name) ->
+                val color = if (i == station) Color(0xFF9A1C08) else ink
+                val where = on(Bearings[i], 0.66f)
+                name.uppercase().split(" ").forEachIndexed { line, word -> text(word, where + Offset(0f, (line - 0.5f) * names * 1.1f), names, color) }
+            }
+            text("Cinder&Cream", Offset(hub.x, at.y + h * 0.815f), h * 0.105f, family = script)
+            text("LOFI \u00B7 CAF\u00C9 \u00B7 JAZZ", Offset(hub.x, at.y + h * 0.885f), h * 0.032f, spacing = 0.3f)
 
             val tip = on(needle, 0.97f)
             val shade = Offset(w * 0.012f, h * 0.018f)
@@ -402,9 +404,10 @@ private fun Speaker(art: Art, modifier: Modifier) {
                 .drawBehind { picture(art.plate, Offset.Zero, size) },
             Alignment.Center,
         ) {
-            Column(Modifier.fillMaxWidth(0.78f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Label(if (Radio.playing) "NOW PLAYING" else "THE SET IS RESTING", 10.sp, Ink.copy(alpha = 0.75f), spacing = 1.5.sp)
-                Label(Radio.record.ifEmpty { "Press play" }, 24.sp, Ink, family = yellowtail(), bold = false)
+            // shared out by height as well as width, so the lettering never climbs off the plate
+            Column(Modifier.fillMaxWidth(0.78f).fillMaxHeight(0.84f), horizontalAlignment = Alignment.CenterHorizontally) {
+                Label(if (Radio.playing) "NOW PLAYING" else "THE SET IS RESTING", 10.sp, Ink.copy(alpha = 0.75f), Modifier.weight(0.34f), spacing = 1.5.sp)
+                Label(Radio.record.ifEmpty { "Press play" }, 24.sp, Ink, Modifier.weight(0.66f), family = yellowtail(), bold = false)
             }
         }
     }
@@ -462,11 +465,11 @@ private fun Valve(art: Art, modifier: Modifier) {
 /** Play, next and the sleep timer, on ivory piano keys. */
 @Composable
 private fun Keys(art: Art, send: (String) -> Unit, modifier: Modifier) {
-    val context = LocalContext.current
-    var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
+    val hands = rememberHands()
+    var now by remember { mutableLongStateOf(now()) }
     LaunchedEffect(Radio.playing, Radio.sleepAt) {
         while (Radio.sleepAt != 0L) {
-            now = SystemClock.elapsedRealtime()
+            now = now()
             // a timer that runs out while the set is paused has nothing left to stop
             if (!Radio.playing && now >= Radio.sleepAt) Radio.clearSleep()
             kotlinx.coroutines.delay(500)
@@ -480,9 +483,9 @@ private fun Keys(art: Art, send: (String) -> Unit, modifier: Modifier) {
         }.padding(5.dp),
         Arrangement.spacedBy(3.dp),
     ) {
-        Key(art, if (Radio.playing) "Pause" else "Play", Radio.playing) { Engine.key(context); send(TOGGLE) }
-        Key(art, "Next", false) { Engine.key(context); send(NEXT) }
-        Key(art, if (left == 0L) "Sleep" else "%d:%02d".format(left / 60_000, left / 1000 % 60), Radio.sleepAt != 0L) { Engine.key(context); Radio.nextSleep() }
+        Key(art, if (Radio.playing) "Pause" else "Play", Radio.playing) { hands.key(); send(TOGGLE) }
+        Key(art, "Next", false) { hands.key(); send(NEXT) }
+        Key(art, if (left == 0L) "Sleep" else "%d:%02d".format(left / 60_000, left / 1000 % 60), Radio.sleepAt != 0L) { hands.key(); Radio.nextSleep() }
     }
 }
 
@@ -513,7 +516,7 @@ private class Setting(val label: String, val value: Float, val set: (Float) -> T
  */
 @Composable
 private fun Console(art: Art, wide: Boolean, modifier: Modifier) {
-    val context = LocalContext.current
+    val hands = rememberHands()
     val t = Radio.tone
     var room by rememberSaveable { mutableStateOf(false) }
     val volume = Setting("Volume", t.volume) { Radio.tone.copy(volume = it) }
@@ -539,13 +542,13 @@ private fun Console(art: Art, wide: Boolean, modifier: Modifier) {
         Arrangement.spacedBy(if (low) 3.dp else 6.dp),
     ) {
         if (!wide) Row(Modifier.fillMaxWidth().height(if (low) 30.dp else 38.dp), Arrangement.spacedBy(3.dp)) {
-            Tab(art, "Sound", !room) { if (room) { Engine.key(context); room = false } }
-            Tab(art, "Room", room) { if (!room) { Engine.key(context); room = true } }
+            Tab(art, "Sound", !room) { if (room) { hands.key(); room = false } }
+            Tab(art, "Room", room) { if (!room) { hands.key(); room = true } }
         }
         Row(Modifier.fillMaxWidth().weight(1f)) {
             val shown = listOf(volume) + if (wide) tone + around else if (room) around else tone
             for (k in shown) key(k.label) {
-                Lever(art, k.label, k.value, { Radio.tone = k.set(it) }, { Engine.knob(context) }, Modifier.weight(1f).fillMaxHeight())
+                Lever(art, k.label, k.value, { Radio.tone = k.set(it) }, { hands.knob() }, Modifier.weight(1f).fillMaxHeight())
             }
         }
     }

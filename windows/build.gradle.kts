@@ -39,7 +39,7 @@ compose.desktop {
             targetFormats(TargetFormat.Exe)
             packageName = "CinderCreamTime"
             packageVersion = "1.0.0"
-            modules("java.desktop", "java.logging")
+            modules("java.desktop", "java.logging", "jdk.crypto.ec", "jdk.unsupported")
             windows { iconFile.set(project.file("icon.ico")) }
         }
     }

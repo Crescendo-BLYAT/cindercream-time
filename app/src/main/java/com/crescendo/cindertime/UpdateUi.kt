@@ -112,7 +112,7 @@ fun UpdatePage(
                         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
                             Image(sign, "Cinder&Cream Time", Modifier.size(62.dp).clip(RoundedCornerShape(18.dp)))
                             Column {
-                                T(top?.let { "Version ${it.version}" } ?: if (releases == null) "Looking..." else "You're up to date", 18.sp, weight = FontWeight.SemiBold)
+                                T(top?.let { "Version ${it.version}" } ?: if (failed) "Version unknown" else if (releases == null) "Looking..." else "You're up to date", 18.sp, weight = FontWeight.SemiBold)
                                 val weight = top?.takeIf { it.size > 0 }?.let { " \u00B7 ${maxOf(1L, (it.size + 500_000) / 1_000_000)} MB" }.orEmpty()
                                 T("You have $current$weight", 14.sp, Faint)
                             }

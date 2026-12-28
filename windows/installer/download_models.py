@@ -28,6 +28,17 @@ model, checkpoints = os.path.join(data, "model"), os.path.join(data, "checkpoint
 midi_now = [0]
 
 
+def patiently(do):
+    """A dropped connection is common enough on the way down; try again before giving up."""
+    for wait in (2, 5, 10, 20):
+        try:
+            return do()
+        except Exception as e:
+            print("trying again:", e, flush=True)
+            time.sleep(wait)
+    return do()
+
+
 def size(url):
     with urllib.request.urlopen(urllib.request.Request(url, method="HEAD")) as answer:
         return int(answer.headers["Content-Length"])
@@ -46,10 +57,10 @@ def on_disk(folder):
     return total
 
 
-files = HfApi().model_info(REPO, files_metadata=True).siblings
+files = patiently(lambda: HfApi().model_info(REPO, files_metadata=True)).siblings
 composer = sum(f.size for f in files if any(fnmatch.fnmatch(f.rfilename, p) for p in WANTED))
 # what the band's model weighs on the way down (it is made smaller once here)
-midi = {n: size(MIDI + n) for n, out in (("model_base.onnx", "midi_base.onnx"), ("model_token.onnx", "midi_token.onnx"))
+midi = {n: patiently(lambda: size(MIDI + n)) for n, out in (("model_base.onnx", "midi_base.onnx"), ("model_token.onnx", "midi_token.onnx"))
         if not os.path.exists(os.path.join(model, out))}
 total = composer + sum(midi.values())
 done = threading.Event()
@@ -79,14 +90,8 @@ def counted(url, target):
 threading.Thread(target=watch, daemon=True).start()
 urllib.request.urlretrieve = counted
 sys.argv = ["fetch_models", model]
-runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fetch_models.py"), run_name="__main__")
-for attempt in range(3):
-    try:
-        snapshot_download(REPO, local_dir=checkpoints, allow_patterns=WANTED)
-        break
-    except Exception:
-        if attempt == 2:
-            raise
-        time.sleep(5)
+fetcher = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fetch_models.py")
+patiently(lambda: runpy.run_path(fetcher, run_name="__main__"))
+patiently(lambda: snapshot_download(REPO, local_dir=checkpoints, allow_patterns=WANTED))
 done.set()
 report()

@@ -40,9 +40,9 @@ private val rising = listOf(maj7(0), m7(2), m7(4), dom(9), m7(2), dom(7), m7(4),
 
 val Styles = mapOf(
     "rain" to Style(64..72, Groove.Brushes, 0, 59, 4, 32, 40, listOf(turnaround, minorish, drifting)),
-    "bossa" to Style(92..108, Groove.Bossa, 0, 73, 24, 32, 0, listOf(turnaround, rising, drifting)),
+    "bossa" to Style(92..104, Groove.Bossa, 0, 66, 24, 32, 0, listOf(turnaround, rising, drifting)),
     "keys" to Style(72..80, Groove.Lofi, 4, 11, 4, 33, 8, listOf(drifting, rising, turnaround)),
-    "trio" to Style(92..108, Groove.Swing, 0, 0, 0, 32, 40, listOf(turnaround, minorish, rising)),
+    "trio" to Style(88..104, Groove.Swing, 0, 0, 0, 32, 40, listOf(turnaround, minorish, rising)),
 )
 
 private val Adjectives = listOf("Amber", "Velvet", "Quiet", "Midnight", "Smoky", "Honey", "Copper", "Sleepy", "Slow", "Walnut", "Cinnamon", "Rainy", "Late", "Warm")
@@ -103,11 +103,16 @@ class Tune(val style: Style, seed: Long, val bars: Int = 32) {
                 for (b in 0..3) add(b * 16, DRUMS, 51, 34, 8)
             }
             Groove.Bossa -> {
-                for (half in 0..1) { bass(half * 32, 0, 70, 20); bass(half * 32 + 24, c.tones[2], 54, 7) }
-                for (off in intArrayOf(0, 12, 24, 40, 52)) voicing(off + 1, 46, 10)
-                for (off in 0 until 64 step 8) add(off, DRUMS, 70, if (off % 16 == 0) 34 else 22, 4)
-                for (off in intArrayOf(0, 12, 24, 40, 52)) add(off, DRUMS, 37, 34, 4)
-                for (half in 0..1) { add(half * 32, DRUMS, 36, 40, 6); add(half * 32 + 24, DRUMS, 36, 30, 4) }
+                // the upright bass: a long one, the fifth picked up just before the half bar
+                bass(0, 0, 72, 22); bass(24, c.tones[2], 48, 6); bass(32, c.tones[2], 66, 22); bass(56, 0, 46, 6)
+                // the guitarist's thumb keeps the beat low down, the fingers push against it over two bars
+                for (b in 0..3) add(b * 16, COMP, 40 + (root - 4 + 12 + if (b % 2 == 1) c.tones[2] else 0) % 12, if (b % 2 == 0) 52 else 44, 12)
+                val fingers = if (bar % 2 == 0) intArrayOf(0, 12, 24, 40, 52) else intArrayOf(8, 20, 32, 44, 56)
+                for (off in fingers) voicing(off, 58, 9)
+                // shaker and rim click, well behind the guitar
+                for (off in 0 until 64 step 4) add(off, DRUMS, 70, if (off % 16 == 12) 30 else if (off % 8 == 0) 22 else 14, 3)
+                for (off in if (bar % 2 == 0) intArrayOf(0, 12, 24, 40, 52) else intArrayOf(8, 20, 40, 52)) add(off, DRUMS, 37, 26, 4)
+                for (half in 0..1) { add(half * 32, DRUMS, 36, 30, 6); add(half * 32 + 24, DRUMS, 36, 20, 4) }
             }
             Groove.Lofi -> {
                 bass(0, 0, 74, 22); bass(26, 0, 52, 5); bass(40, c.tones[2], 58, 18)
@@ -118,10 +123,19 @@ class Tune(val style: Style, seed: Long, val bars: Int = 32) {
                 for (b in 0..3) { add(b * 16, DRUMS, 42, 32, 3); add(b * 16 + 10, DRUMS, 42, 22, 3) }
             }
             Groove.Swing -> {
-                bass(0, 0, 72, 14); bass(16, c.tones[1], 62, 14); bass(32, c.tones[2], 66, 14); bass(48, approach, 62, 14)
-                if (bar % 2 == 0) { voicing(1, 40, 20); voicing(43, 34, 12) } else voicing(27, 40, 18)
-                for (b in 0..3) add(b * 16, DRUMS, 51, 40, 8)
-                for (b in listOf(1, 3)) { add(b * 16 + 11, DRUMS, 51, 30, 5); add(b * 16, DRUMS, 44, 36, 4) }
+                // a walking bass: the root, a step, a chord tone, then a half step into the next chord
+                val step = c.scale[1 + rnd.nextInt(2)]
+                val third = if (rnd.nextBoolean()) c.tones[1] else c.tones[2]
+                bass(0, 0, 76, 15); bass(16, step, 64, 15); bass(32, third, 70, 15); bass(48, approach, 66, 15)
+                if (rnd.nextInt(4) == 0) bass(56, approach, 40, 6)
+                // the pianist's left hand never says it the same way twice running
+                val comping = listOf(listOf(0 to 20, 24 to 8), listOf(8 to 24), listOf(16 to 8, 40 to 20), listOf(24 to 10, 56 to 8), listOf(0 to 40))
+                for ((off, len) in comping[(bar + rnd.nextInt(3)) % comping.size]) voicing(off, 46, len)
+                // ding, ding-a-ding on the ride; the hat closes on two and four
+                for (b in 0..3) add(b * 16, DRUMS, 51, if (b % 2 == 1) 54 else 44, 10)
+                for (b in listOf(1, 3)) { add(b * 16 + 8, DRUMS, 51, 34, 6); add(b * 16, DRUMS, 44, 46, 4) }
+                for (b in 0..3) add(b * 16, DRUMS, 36, 18, 6)
+                if (rnd.nextInt(3) == 0) add(if (rnd.nextBoolean()) 40 else 56, DRUMS, 38, 28, 6)
             }
         }
         return out
@@ -278,7 +292,8 @@ class Band(private val tune: Tune, private val brain: Brain, seed: Long = 1) {
         val inPhrase = bar % 4
         return phrase.mapIndexedNotNull { i, n ->
             if (n.at / 64 != inPhrase) return@mapIndexedNotNull null
-            val at = bar * 64 + n.at % 64
+            val push = if (tune.style.groove == Groove.Bossa && i % 2 == 1 && n.at % 16 == 0 && n.at % 64 != 0) 4 else 0
+            val at = bar * 64 + n.at % 64 - push
             // no note outstays the next one
             val room = (phrase.getOrNull(i + 1)?.at ?: (n.at + n.length)) - n.at
             val length = minOf(n.length, room + 2)

@@ -186,6 +186,8 @@ class Orchestra(private val font: SoundFont) {
         val s = w.style
         val program = when (n.channel) { PIANO -> s.piano; BASS -> s.bass; LEAD -> s.lead; COMP -> s.comp; else -> s.kit }
         // how loud, where it sits and how much of the room it gets
+        // in a bossa the guitar is the band, and the horn sits back a little
+        val lift = if (s.groove != Groove.Bossa) 1f else if (n.channel == COMP) 1.25f else if (n.channel == LEAD) 0.75f else 1f
         val (level, pan, room) = when (n.channel) {
             PIANO -> Triple(0.85f, -0.22f, 0.3f)
             BASS -> Triple(1.05f, 0.02f, 0.06f)
@@ -194,7 +196,7 @@ class Orchestra(private val font: SoundFont) {
             else -> Triple(0.6f, 0.12f, 0.2f)
         }
         for (v in font.voices(if (n.channel == DRUMS) 128 else 0, program, n.pitch, n.velocity, w.frames)) {
-            sounding.add(Sounding(v, level * (v.left * (1f - pan)), level * (v.right * (1f + pan)), room))
+            sounding.add(Sounding(v, lift * level * (v.left * (1f - pan)), lift * level * (v.right * (1f + pan)), room))
         }
         // never more than the phone can mix
         while (sounding.size > 56) sounding.removeAt(0)

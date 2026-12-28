@@ -48,7 +48,7 @@ class BandTest {
         val font = SoundFont(file.channel.map(FileChannel.MapMode.READ_ONLY, 0, file.length()))
         OrtBrain(File(assets, "midi_base.onnx").path, File(assets, "midi_token.onnx").path).use { brain ->
             for ((id, name) in Stations) {
-                val tune = Tune(Styles.getValue(id), 11, bars = 12)
+                val tune = Tune(Styles.getValue(id), 11, bars = 20)
                 val band = Band(tune, brain, 11)
                 val orchestra = Orchestra(font)
                 val perTick = RATE * 60.0 / tune.bpm / 16

@@ -86,12 +86,13 @@ class Chain(private val rnd: Random = Random(7)) {
     private val roll = Array(2) { Biquad() }
     private val box = Array(2) { Biquad().apply { peak(180.0, 0.7, 3.0) } }
     // the output transformer and a paper cone: a presence dip where small speakers turn harsh
-    private val cone = Array(2) { Biquad().apply { peak(3300.0, 0.9, -3.0) } }
+    private val cone = Array(2) { Biquad().apply { peak(3300.0, 0.9, -1.0) } }
     private val tape = Array(2) { FloatArray(2048) }
     private var head = 0
     private var wow = 0.0
     private var flutter = 0.0
     private var envelope = 0f
+    private val air = Array(2) { Biquad().apply { shelf(4500.0, 11.0, true) } }
     private val played = FloatArray(2)
     private val deep = Array(2) { Biquad().apply { highPass(38.0) } }
     private val drop = Array(2) { Drop() }
@@ -118,7 +119,7 @@ class Chain(private val rnd: Random = Random(7)) {
         tone = t
         bass.forEach { it.shelf(220.0, (t.bass - 0.5) * 18, false) }
         treble.forEach { it.shelf(3200.0, (t.treble - 0.5) * 18, true) }
-        roll.forEach { it.lowPass(10500.0 - 4500.0 * t.warmth) }
+        roll.forEach { it.lowPass(17000.0 - 4000.0 * t.warmth) }
     }
 
     private fun noise() = rnd.nextFloat() * 2f - 1f
@@ -157,7 +158,7 @@ class Chain(private val rnd: Random = Random(7)) {
                 val at = (head - late + 2048f) % 2048f
                 val k = at.toInt()
                 val dry = tape[c][k] + (tape[c][(k + 1) % 2048] - tape[c][k]) * (at - k)
-                val shaped = treble[c].run(bass[c].run(dry))
+                val shaped = air[c].run(treble[c].run(bass[c].run(dry)))
                 // two valve stages, then the transformer and the cone
                 val first = valve(box[c].run(deep[c].run(shaped)), t.warmth * 0.7f)
                 played[c] = cone[c].run(roll[c].run(valve(first, t.warmth)))
@@ -166,7 +167,7 @@ class Chain(private val rnd: Random = Random(7)) {
             head = (head + 1) % 2048
             // the sag of a valve supply: loud moments are held back, which glues the band together
             envelope += (peak - envelope) * (if (peak > envelope) 0.0015f else 0.00012f)
-            val glue = 1.8f * (if (envelope > 0.14f) (0.14f / envelope).toDouble().pow(0.6).toFloat() else 1f)
+            val glue = 1.55f * (if (envelope > 0.2f) (0.2f / envelope).toDouble().pow(0.3).toFloat() else 1f)
             var mono = 0f
             for (c in 0..1) {
                 val warm = played[c] * glue

@@ -40,7 +40,7 @@ private val rising = listOf(maj7(0), m7(2), m7(4), dom(9), m7(2), dom(7), m7(4),
 
 val Styles = mapOf(
     "rain" to Style(64..72, Groove.Brushes, 0, 59, 4, 32, 40, listOf(turnaround, minorish, drifting)),
-    "bossa" to Style(84..94, Groove.Bossa, 0, 73, 24, 32, 0, listOf(turnaround, rising, drifting)),
+    "bossa" to Style(92..108, Groove.Bossa, 0, 73, 24, 32, 0, listOf(turnaround, rising, drifting)),
     "keys" to Style(72..80, Groove.Lofi, 4, 11, 4, 33, 8, listOf(drifting, rising, turnaround)),
     "trio" to Style(92..108, Groove.Swing, 0, 0, 0, 32, 40, listOf(turnaround, minorish, rising)),
 )

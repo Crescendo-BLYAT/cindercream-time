@@ -140,7 +140,7 @@ class SoundFont(file: ByteBuffer) {
                 val fc = 8.176 * 2.0.pow(gen(8, 13500) / 1200.0)
                 val drum = bank == 128
                 // played softly is darker as well as quieter
-                val soft = if (drum) fc else minOf(fc, 1200.0 + 9000.0 * (velocity / 127.0).pow(2.0))
+                val soft = if (drum) fc else minOf(fc, 4500.0 + 14000.0 * (velocity / 127.0).pow(2.0))
                 val cutoff = (1.0 - kotlin.math.exp(-2 * PI * soft / RATE)).toFloat().coerceIn(0.02f, 1f)
                 val mode = gen(54) and 3
                 out.add(
@@ -217,8 +217,11 @@ class Orchestra(private val font: SoundFont) {
                 if (s.voice.alive) j++ else sounding.removeAt(j)
             }
             reverb.run(send)
-            out[i * 2] = (l + reverb.left) * 1.7f
-            out[i * 2 + 1] = (r + reverb.right) * 1.7f
+            // a narrow stage, as the café records have it
+            val mid = (l + reverb.left + r + reverb.right) * 0.5f
+            val side = (l + reverb.left - r - reverb.right) * 0.5f * 0.4f
+            out[i * 2] = (mid + side) * 1.7f
+            out[i * 2 + 1] = (mid - side) * 1.7f
             clock++
         }
     }

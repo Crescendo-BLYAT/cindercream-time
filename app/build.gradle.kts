@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -19,8 +21,17 @@ android {
     buildFeatures { compose = true }
     // the models and instrument sounds are mapped or copied as they are
     androidResources { noCompress += listOf("sf2", "m4a") }
-    // one APK for phones and tablets; x86_64 is there for emulators
-    defaultConfig { ndk { abiFilters += listOf("arm64-v8a", "x86_64") } }
+    // one APK for phones and tablets; x86_64 is there for emulators, and -PphoneOnly leaves it out
+    defaultConfig { ndk { abiFilters += if (hasProperty("phoneOnly")) listOf("arm64-v8a") else listOf("arm64-v8a", "x86_64") } }
+    // the release key is named in signing.properties, which stays out of git; without one, this computer's debug key signs
+    val key = rootProject.file("signing.properties").takeIf { it.exists() }?.let { file -> Properties().apply { file.inputStream().use { load(it) } } }
+    if (key != null) signingConfigs.create("release") {
+        storeFile = rootProject.file(key.getProperty("storeFile"))
+        storePassword = key.getProperty("storePassword")
+        keyAlias = key.getProperty("keyAlias")
+        keyPassword = key.getProperty("keyPassword")
+    }
+    buildTypes.getByName("release").signingConfig = signingConfigs.getByName(if (key != null) "release" else "debug")
     lint { checkReleaseBuilds = false }
 }
 

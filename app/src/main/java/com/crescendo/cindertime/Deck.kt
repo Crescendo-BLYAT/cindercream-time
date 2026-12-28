@@ -1,6 +1,12 @@
 package com.crescendo.cindertime
 
 import android.os.SystemClock
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
@@ -79,11 +85,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.min
 
+/** Where the frequency window's oval ended up, so the inlays in the veneer can be laid around it. */
+private var window by mutableStateOf(Rect.Zero)
+
 /** The whole set on one screen. It never scrolls: every part takes a share of what there is. */
 @Composable
 fun Deck(onAbout: () -> Unit, send: (String) -> Unit) {
     val art = rememberArt()
-    Box(Modifier.fillMaxSize().drawBehind { cabinet(art) }) {
+    val above = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    Box(Modifier.fillMaxSize().drawBehind { cabinet(art, above.toPx()) }) {
         BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(14.dp), Alignment.Center) {
             val wide = maxWidth > maxHeight
             // lettering grows with the set, so a tablet's labels are not a phone's
@@ -139,12 +149,13 @@ fun Deck(onAbout: () -> Unit, send: (String) -> Unit) {
 }
 
 /** Lacquered veneer to the very edges, rounded over where the cabinet turns away. */
-private fun DrawScope.cabinet(art: Art) {
+private fun DrawScope.cabinet(art: Art, top: Float) {
     cover(art.wood)
     drawRect(Brush.radialGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.55f)), center, size.maxDimension * 0.72f))
     // one lamp over the set: warm where it falls, falling away into the lower corners
     val lamp = Offset(size.width * 0.3f, size.height * 0.12f)
     drawRect(Brush.radialGradient(0f to Color(0x33FFD9A0), 0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.55f), center = lamp, radius = size.maxDimension * 0.95f))
+    marquetry(art, top)
     val band = 7.dp.toPx()
     for (x in listOf(7.dp.toPx(), size.width - 7.dp.toPx() - band)) {
         clipRect(x, 0f, x + band, size.height) {
@@ -158,6 +169,45 @@ private fun DrawScope.cabinet(art: Art) {
     val r = CornerRadius(22.dp.toPx())
     drawRoundRect(Color.Black.copy(alpha = 0.6f), Offset(edge / 2, edge / 2), Size(size.width - edge, size.height - edge), r, style = Stroke(edge))
     drawRoundRect(Brush.linearGradient(listOf(Color(0x66FFD9B0), Color(0x05FFD9B0), Color(0x33FFD9B0))), Offset(edge, edge), Size(size.width - 2 * edge, size.height - 2 * edge), r, style = Stroke(1.5.dp.toPx()))
+}
+
+/**
+ * What keeps the veneer from being a bare board: a sunburst of book-matched slices behind the window, a coffee
+ * branch in gilt wire either side of it, a half sunburst over the lettering, and a double pinstripe round the edge.
+ */
+private fun DrawScope.marquetry(art: Art, top: Float) {
+    val hub = window.center
+    if (window.width > 0f) {
+        val reach = size.maxDimension * 1.2f
+        val gilt = Color(0xFFD9A441)
+        for (i in 0 until 28) {
+            val from = i * 360f / 28
+            if (i % 2 == 0) drawArc(Color(0xFFFFC274).copy(alpha = 0.085f), from, 360f / 28, true, hub - Offset(reach, reach), Size(2 * reach, 2 * reach))
+            else drawArc(Color.Black.copy(alpha = 0.13f), from, 360f / 28, true, hub - Offset(reach, reach), Size(2 * reach, 2 * reach))
+            val a = Math.toRadians(from.toDouble())
+            val way = Offset(kotlin.math.cos(a).toFloat(), kotlin.math.sin(a).toFloat())
+            drawLine(Brush.radialGradient(listOf(gilt.copy(alpha = 0.55f), gilt.copy(alpha = 0.08f)), hub, size.maxDimension * 0.6f), hub, hub + way * reach, 0.8.dp.toPx())
+        }
+        val tall = window.height * 1.12f
+        val wide = tall * art.sprig.width / art.sprig.height
+        // in the open beside the window where there is room, tucked behind its shoulder where there is not
+        val left = maxOf(window.left - wide * 1.08f, 13.dp.toPx())
+        val at = Offset(left, window.center.y - tall / 2)
+        cast(art.sprig, at, Size(wide, tall), 3.dp.toPx())
+        picture(art.sprig, at, Size(wide, tall))
+        scale(-1f, 1f, window.center) {
+            cast(art.sprig, at, Size(wide, tall), 3.dp.toPx())
+            picture(art.sprig, at, Size(wide, tall))
+        }
+    }
+    val wide = 90.dp.toPx()
+    val tall = wide * art.crest.height / art.crest.width
+    val x = (size.width - wide) / 2
+    scale(-1f, -1f, Offset(size.width / 2, top + tall / 2)) { picture(art.crest, Offset(x, top), Size(wide, tall)) }
+    for ((inset, alpha) in listOf(19.dp to 0.6f, 23.dp to 0.3f)) {
+        val d = inset.toPx()
+        drawRoundRect(Color(0xFFD9A441).copy(alpha = alpha), Offset(d, d), Size(size.width - 2 * d, size.height - 2 * d), CornerRadius(14.dp.toPx()), style = Stroke(1.dp.toPx()))
+    }
 }
 
 /** "Cinder&Cream [flask] TIME" in raised brass. The flask opens the about page. */
@@ -226,6 +276,11 @@ private fun Dial(art: Art, send: (String) -> Unit, modifier: Modifier) {
     }
     Canvas(
         modifier
+            .onGloballyPositioned {
+                val b = it.boundsInRoot()
+                val w = minOf(b.width, b.height * DialShape)
+                window = Rect(b.center - Offset(w / 2, w / DialShape / 2), Size(w, w / DialShape))
+            }
             .semantics { contentDescription = "Station ${Stations[station].second}"; onClick("Next station") { pick((station + 1) % Stations.size); true } }
             .pointerInput(station) { detectTapGestures { pick(nearest(it, size)) } }
             .pointerInput(station) { detectHorizontalDragGestures { change, _ -> change.consume(); pick(nearest(change.position, size)) } },
@@ -456,7 +511,7 @@ private fun Console(art: Art, wide: Boolean, modifier: Modifier) {
         Modifier.fillMaxSize().drawBehind {
             val corner = min(size.height * 0.2f, 26.dp.toPx())
             recess(corner, 6.dp.toPx())
-            drawRoundRect(Color(0xB3120803), cornerRadius = CornerRadius(corner))
+            drawRoundRect(Color(0xF2140904), cornerRadius = CornerRadius(corner))
             bezel(art, corner)
         }.padding(horizontal = 8.dp, vertical = if (low) 9.dp else 12.dp),
         Arrangement.spacedBy(if (low) 3.dp else 6.dp),

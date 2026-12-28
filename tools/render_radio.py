@@ -614,6 +614,65 @@ def badge():
     render("badge")
 
 
+def sprig():
+    """A coffee branch inlaid in gilt wire: pointed leaves, veins and ripe beans."""
+    reset(320, 720, 128)
+    sun(2.6)
+    area((-3, 3, 5), 140, 3)
+    studio(0.8)
+    gilt = brass(0.18)
+    cherry = aged(material("cherry", (0.42, 0.07, 0.035), 0.16, coat=1.0), 0.25)
+
+    def line(pts, r):
+        tube_path([(x, y, z) for x, y, z in pts], r, gilt, cyclic=False)
+
+    def stem(t):
+        return Vector((0.35 * math.sin(t * 3.6) - 0.1 + 0.25 * t, -3.4 + 6.7 * t, 0.0))
+
+    line([stem(i / 60) for i in range(61)], 0.055)
+
+    def leaf(at, angle, long):
+        d = Vector((math.cos(angle), math.sin(angle), 0))
+        n = Vector((-d.y, d.x, 0))
+        for side in (-1, 1):
+            line([at + d * long * u / 24 + n * side * long * 0.27 * math.sin(math.pi * (u / 24) ** 0.8) for u in range(25)], 0.04)
+        line([at + d * long * u / 24 for u in range(23)], 0.028)
+        for u in (0.25, 0.45, 0.64):
+            for side in (-1, 1):
+                root = at + d * long * u
+                line([root, root + d * long * 0.17 + n * side * long * 0.19], 0.018)
+
+    for k, t in enumerate((0.08, 0.24, 0.42, 0.6, 0.76)):
+        side = 1 if k % 2 else -1
+        leaf(stem(t), math.pi / 2 - side * 0.82, 1.35 - 0.07 * k)
+        for j, (dx, dy) in enumerate(((0.2, -0.05), (0.42, 0.12), (0.22, 0.26))):
+            p = stem(t + 0.05)
+            sphere(0.13, (p.x - side * dx, p.y + dy, 0.08), cherry)
+    leaf(stem(1.0) + Vector((0, -0.05, 0)), math.pi / 2 - 0.15, 0.55)
+    render("sprig")
+
+
+def crest():
+    """A half sunburst in gilt, for the head and foot of the cabinet."""
+    reset(720, 250, 128)
+    sun(2.6)
+    area((-4, 3, 5), 180, 3)
+    studio(0.8)
+    gilt = brass(0.18)
+    base = -1.1
+    for k in range(13):
+        a = math.radians(9 + k * 13.5)
+        reach = 3.4 if k % 2 == 0 else 2.6
+        c, sn = math.cos(a), math.sin(a)
+        end = min(reach, 2.15 / sn)
+        tube_path([(0.75 * c, base + 0.75 * sn, 0), (end * c, base + end * sn, 0)], 0.05 if k % 2 == 0 else 0.03, gilt, cyclic=False)
+    for r in (0.5, 0.75):
+        tube_path(arc(0, base, r, 0, 180), 0.055, gilt, cyclic=False)
+    sphere(0.3, (0, base, 0.05), gilt, (1, 1, 0.6))
+    tube_path([(-3.5, base, 0), (3.5, base, 0)], 0.045, gilt, cyclic=False)
+    render("crest")
+
+
 def valve(hot):
     """One valve standing in its alcove, cold or alight."""
     reset(480, 800, 160, transparent=False)
@@ -723,7 +782,7 @@ def words(name, text, font, size, w, h, extrude):
 
 
 PARTS = {
-    "wood": wood, "cloth": cloth, "frame": frame, "plate": plate, "lever": lever, "wings": wings, "badge": badge, "dialframe": dialframe, "grille": grille,
+    "wood": wood, "cloth": cloth, "frame": frame, "plate": plate, "lever": lever, "sprig": sprig, "crest": crest, "wings": wings, "badge": badge, "dialframe": dialframe, "grille": grille,
     "key": lambda: key(False), "key_down": lambda: key(True),
     "valve_cold": lambda: valve(False), "valve_hot": lambda: valve(True), "bean": bean,
     "script": lambda: words("script", "Cinder&Cream", "yellowtail.ttf", 2.0, 1200, 330, 0.09),

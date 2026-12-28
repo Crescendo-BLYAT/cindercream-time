@@ -40,7 +40,7 @@ private val rising = listOf(maj7(0), m7(2), m7(4), dom(9), m7(2), dom(7), m7(4),
 
 val Styles = mapOf(
     "rain" to Style(64..72, Groove.Brushes, 0, 59, 4, 32, 40, listOf(turnaround, minorish, drifting)),
-    "bossa" to Style(92..104, Groove.Bossa, 0, 66, 24, 32, 0, listOf(turnaround, rising, drifting)),
+    "bossa" to Style(92..104, Groove.Bossa, 0, 73, 24, 32, 0, listOf(turnaround, rising, drifting)),
     "keys" to Style(72..80, Groove.Lofi, 4, 11, 4, 33, 8, listOf(drifting, rising, turnaround)),
     "trio" to Style(88..104, Groove.Swing, 0, 0, 0, 32, 40, listOf(turnaround, minorish, rising)),
 )
@@ -106,9 +106,9 @@ class Tune(val style: Style, seed: Long, val bars: Int = 32) {
                 // the upright bass: a long one, the fifth picked up just before the half bar
                 bass(0, 0, 72, 22); bass(24, c.tones[2], 48, 6); bass(32, c.tones[2], 66, 22); bass(56, 0, 46, 6)
                 // the guitarist's thumb keeps the beat low down, the fingers push against it over two bars
-                for (b in 0..3) add(b * 16, COMP, 40 + (root - 4 + 12 + if (b % 2 == 1) c.tones[2] else 0) % 12, if (b % 2 == 0) 52 else 44, 12)
+                for (b in 0..3) add(b * 16, COMP, 40 + (root - 4 + 12 + if (b % 2 == 1) c.tones[2] else 0) % 12, if (b % 2 == 0) 42 else 34, 12)
                 val fingers = if (bar % 2 == 0) intArrayOf(0, 12, 24, 40, 52) else intArrayOf(8, 20, 32, 44, 56)
-                for (off in fingers) voicing(off, 58, 9)
+                for (off in fingers) voicing(off, 42, 8)
                 // shaker and rim click, well behind the guitar
                 for (off in 0 until 64 step 4) add(off, DRUMS, 70, if (off % 16 == 12) 30 else if (off % 8 == 0) 22 else 14, 3)
                 for (off in if (bar % 2 == 0) intArrayOf(0, 12, 24, 40, 52) else intArrayOf(8, 20, 40, 52)) add(off, DRUMS, 37, 26, 4)

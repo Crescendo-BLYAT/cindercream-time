@@ -186,8 +186,8 @@ class Orchestra(private val font: SoundFont) {
         val s = w.style
         val program = when (n.channel) { PIANO -> s.piano; BASS -> s.bass; LEAD -> s.lead; COMP -> s.comp; else -> s.kit }
         // how loud, where it sits and how much of the room it gets
-        // in a bossa the guitar is the band, and the horn sits back a little
-        val lift = if (s.groove != Groove.Bossa) 1f else if (n.channel == COMP) 1.25f else if (n.channel == LEAD) 0.75f else 1f
+        // in a bossa the guitar and flute stay soft, under the bass and the room
+        val lift = if (s.groove != Groove.Bossa) 1f else if (n.channel == COMP) 0.7f else if (n.channel == LEAD) 0.65f else 1f
         val (level, pan, room) = when (n.channel) {
             PIANO -> Triple(0.85f, -0.22f, 0.3f)
             BASS -> Triple(1.05f, 0.02f, 0.06f)

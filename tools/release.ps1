@@ -45,7 +45,7 @@ if (-not $ApkOnly) {
         $env:JAVA_HOME = $before
     }
     # the composer's Python packages and source sit beside the repository; see README
-    Invoke-Step 'Gather the installer files' { python -B windows\installer\stage.py ..\music-gen\venv-rocm ..\music-gen\src 'C:\Program Files\FFmpeg\bin' }
+    Invoke-Step 'Gather the installer files' { & ..\music-gen\venv-rocm\Scripts\python.exe -B windows\installer\stage.py ..\music-gen\venv-rocm ..\music-gen\src 'C:\Program Files\FFmpeg\bin' }
     Invoke-Step 'Installer' { & $iscc /Q windows\installer\setup.iss }
     Copy-Item "windows\build\installer\CinderCreamTime-Setup-$version.exe" $out -Force
 }

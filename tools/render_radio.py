@@ -244,8 +244,52 @@ def textured(name, asset, scale, rough=None, coat=0.0, tint=(1, 1, 1), relief=0.
     return m
 
 
-def brass(rough=0.1):
-    return bumpy(material("brass", (0.95, 0.62, 0.19), rough, 1.0), 60, 0.012)
+def aged(m, wear=1.0):
+    """Decades on a shelf: tarnish gathers in the hollows and in blotches, the high points stay bright."""
+    n, link = m.node_tree.nodes, m.node_tree.links.new
+    b = n["Principled BSDF"]
+    base = tuple(b.inputs["Base Color"].default_value)
+    geo = n.new("ShaderNodeNewGeometry")
+
+    def noise(scale, detail):
+        t = n.new("ShaderNodeTexNoise")
+        t.inputs["Scale"].default_value, t.inputs["Detail"].default_value = scale, detail
+        link(geo.outputs["Position"], t.inputs["Vector"])
+        return t.outputs["Fac"]
+
+    def remap(source, lo, hi, a, z):
+        r = n.new("ShaderNodeMapRange")
+        r.inputs["From Min"].default_value, r.inputs["From Max"].default_value = lo, hi
+        r.inputs["To Min"].default_value, r.inputs["To Max"].default_value = a, z
+        link(source, r.inputs["Value"])
+        return r.outputs["Result"]
+
+    def math_(op, x, y):
+        k = n.new("ShaderNodeMath")
+        k.operation, k.use_clamp = op, True
+        link(x, k.inputs[0])
+        link(y, k.inputs[1])
+        return k.outputs[0]
+
+    ao = n.new("ShaderNodeAmbientOcclusion")
+    ao.inputs["Distance"].default_value = 0.22
+    hollows = remap(ao.outputs["AO"], 0.45, 0.95, 0.9 * wear, 0.0)
+    blotch = remap(noise(1.7, 8.0), 0.48, 0.66, 0.0, 0.7 * wear)
+    speck = remap(noise(11.0, 3.0), 0.62, 0.72, 0.0, 0.6 * wear)
+    grime = math_("ADD", hollows, math_("ADD", blotch, speck))
+    mix = n.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    link(grime, mix.inputs["Factor"])
+    mix.inputs["A"].default_value = base
+    mix.inputs["B"].default_value = (0.10, 0.055, 0.022, 1)
+    link(mix.outputs["Result"], b.inputs["Base Color"])
+    rough = b.inputs["Roughness"].default_value
+    link(remap(grime, 0.0, 1.0, rough, min(rough + 0.35, 0.8)), b.inputs["Roughness"])
+    return m
+
+
+def brass(rough=0.16):
+    return aged(bumpy(material("brass", (0.70, 0.47, 0.19), rough, 1.0), 60, 0.03))
 
 
 def bakelite(color=(0.045, 0.016, 0.008)):
@@ -381,7 +425,7 @@ def frame():
     sun()
     area((-3, 4, 5), 120, 2)
     studio()
-    m = brass(0.09)
+    m = brass(0.17)
     size, radius = 4.36, 0.72
     ring = [(x, y, 0.0) for x, y in rounded_outline(size, size, radius, 48)]
     tube_path(ring, 0.15, m)
@@ -396,8 +440,9 @@ def plate():
     sun()
     area((-4, 3, 5), 150, 3)
     studio(0.8)
-    m = material("brushed", (0.96, 0.66, 0.24), 0.17, 1.0)
-    curved(m, 2.0, 0.14, 0.9, 0.07, 1.1)
+    m = material("brushed", (0.85, 0.60, 0.25), 0.24, 1.0)
+    curved(m, 2.0, 0.09, 0.9, 0.05, 1.1)
+    aged(m, 0.55)
     slab(9.3, 1.7, 0.3, -0.2, 0.0, m, bevel=0.09)
     for x, a in ((-4.25, 0.5), (4.25, -0.9)):
         cylinder(0.17, 0.08, (x, 0, 0.03), brass(0.08))
@@ -407,17 +452,76 @@ def plate():
 
 
 def lever():
-    """The handle of a slide lever: a polished brass grip with a ridged bakelite waist."""
-    reset(420, 220, 128)
+    """The handle of a slide lever: an old ivory knob on a brass collar, seen from above."""
+    reset(320, 320, 128)
     sun(2.4)
     area((-3, 3, 5), 110, 2)
-    studio()
-    slab(3.9, 1.85, 0.6, -0.5, 0.0, brass(0.1), bevel=0.22)
-    slab(3.3, 1.25, 0.3, 0.0, 0.18, bakelite((0.05, 0.018, 0.009)), bevel=0.1)
-    for y in (-0.34, 0.34):
-        tube_path([(-1.4, y, 0.2), (1.4, y, 0.2)], 0.07, brass(0.12), cyclic=False)
-    tube_path([(-1.5, 0.0, 0.22), (1.5, 0.0, 0.22)], 0.085, material("mark", (1.0, 0.82, 0.5), 0.1, 1.0), cyclic=False)
+    studio(0.8)
+    lathe([(1.52, -0.3), (1.55, 0.0), (1.46, 0.2), (1.25, 0.24), (1.2, 0.1)], brass(0.16))
+    ivory = aged(bumpy(material("ivory", (0.80, 0.62, 0.35), 0.2, coat=0.6), 14, 0.03), 0.35)
+    lathe([(1.22, 0.0), (1.2, 0.5), (1.05, 0.82), (0.72, 1.02), (0.36, 1.1), (0.0, 1.12)], ivory)
     render("lever")
+
+
+def arc(cx, cy, r, a0, a1, n=64, z=0.0):
+    return [(cx + r * math.cos(math.radians(a0 + (a1 - a0) * i / n)), cy + r * math.sin(math.radians(a0 + (a1 - a0) * i / n)), z) for i in range(n + 1)]
+
+
+def dialframe():
+    """The bronze surround of the frequency window, a long oval with a hinge on top."""
+    reset(1000, 720, 128)
+    sun()
+    area((-5, 4, 5), 260, 3)
+    studio()
+    m = brass(0.17)
+
+    def oval(w, h, z, rad, mat):
+        tube_path([(x, y - 0.12, z) for x, y in rounded_outline(w, h, h * 0.47, 48)], rad, mat)
+
+    oval(9.5, 6.55, 0.0, 0.2, m)
+    oval(9.06, 6.11, -0.04, 0.07, m)
+    oval(9.82, 6.87, -0.14, 0.05, m)
+    for x in (-0.55, 0.55):
+        cylinder(0.2, 0.75, (x, 3.2, 0.12), m, (0, math.radians(90), 0), 32)
+    slab(1.7, 0.42, 0.12, -0.1, 0.16, m, bevel=0.08, loc=(0, 3.16))
+    cylinder(0.11, 0.1, (0, 3.16, 0.2), brass(0.1))
+    for a in (35, 145, 215, 325):
+        sphere(0.13, (4.5 * math.cos(math.radians(a)), 2.95 * math.sin(math.radians(a)) - 0.12, 0.17), m, (1, 1, 0.7))
+    render("dialframe")
+
+
+def grille():
+    """Carved bronze fretwork for the speaker: a fan rising between two stems."""
+    reset(720, 720, 128)
+    bpy.context.scene.camera.data.ortho_scale = 6.6
+    sun(2.8)
+    area((-4, 4, 5), 220, 3)
+    studio(0.8)
+    m = brass(0.24)
+
+    def line(pts, r=0.1, cyclic=False):
+        tube_path(pts, r, m, cyclic=cyclic)
+
+    base = -3.2
+    for a in (30, 50, 70, 90, 110, 130, 150):
+        c, sn = math.cos(math.radians(a)), math.sin(math.radians(a))
+        reach = min(6.35 / sn, 3.25 / abs(c) if abs(c) > 1e-6 else 99)
+        line([(0.9 * c, base + 0.9 * sn, 0.02), (reach * c, base + reach * sn, 0.02)], 0.075)
+    for r in (0.9, 2.3, 4.2):
+        pts = [p for p in arc(0, base, r, 0, 180) if abs(p[0]) <= 3.35]
+        line(pts, 0.09)
+    for side in (-1, 1):
+        stem = [(side * (0.34 + 0.5 * math.sin(t / 40 * math.pi) ** 2 * (t / 40)), base + 6.4 * t / 40, 0.1) for t in range(41)]
+        line(stem, 0.085)
+        # curls where the stems open out, and a flower head on each side
+        curl = [(side * (1.75 + (0.62 - 0.5 * t / 60) * math.cos(t / 60 * 9.0)), 1.55 + (0.62 - 0.5 * t / 60) * math.sin(t / 60 * 9.0), 0.14) for t in range(61)]
+        line(curl, 0.08)
+        for k in range(5):
+            a = math.radians(k * 72 + 90)
+            sphere(0.17, (side * 2.3 + 0.24 * math.cos(a), -1.25 + 0.24 * math.sin(a), 0.12), m, (1, 1, 0.55))
+        sphere(0.13, (side * 2.3, -1.25, 0.2), m)
+    lathe([(0.75, 0.0), (0.72, 0.18), (0.5, 0.28), (0.0, 0.3)], m, loc=(0, base + 0.05, 0))
+    render("grille")
 
 
 def key(down):
@@ -523,7 +627,7 @@ def words(name, text, font, size, w, h, extrude):
     # one solid piece of brass: overlapping letters are welded, then rounded off
     me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
     bpy.data.objects.remove(o)
-    o = add(bpy.data.objects.new(name, me), curved(material("letters", (1.0, 0.66, 0.20), 0.11, 1.0), 4.2, 0.40, 2.3, 0.18))
+    o = add(bpy.data.objects.new(name, me), aged(curved(material("letters", (0.95, 0.66, 0.24), 0.16, 1.0), 4.2, 0.22, 2.3, 0.10), 0.5))
     weld = o.modifiers.new("weld", "REMESH")
     weld.mode, weld.voxel_size, weld.use_smooth_shade = "VOXEL", 0.012, True
     soft = o.modifiers.new("soft", "SMOOTH")
@@ -540,7 +644,7 @@ def words(name, text, font, size, w, h, extrude):
 
 
 PARTS = {
-    "wood": wood, "cloth": cloth, "frame": frame, "plate": plate, "lever": lever,
+    "wood": wood, "cloth": cloth, "frame": frame, "plate": plate, "lever": lever, "dialframe": dialframe, "grille": grille,
     "key": lambda: key(False), "key_down": lambda: key(True),
     "valve_cold": lambda: valve(False), "valve_hot": lambda: valve(True), "bean": bean,
     "script": lambda: words("script", "Cinder&Cream", "yellowtail.ttf", 2.0, 1200, 330, 0.09),

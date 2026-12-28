@@ -40,7 +40,8 @@ val Needle = Color(0xFFB8200F)
 class Art(
     val wood: ImageBitmap, val cloth: ImageBitmap, val frame: ImageBitmap, val plate: ImageBitmap,
     val lever: ImageBitmap, val key: ImageBitmap, val keyDown: ImageBitmap,
-    val cold: ImageBitmap, val hot: ImageBitmap, val bean: ImageBitmap,
+    val cold: ImageBitmap, val hot: ImageBitmap,
+    val dial: ImageBitmap, val grille: ImageBitmap, val card: ImageBitmap, val inlay: ImageBitmap,
 )
 
 @Composable
@@ -54,8 +55,11 @@ fun rememberArt(): Art {
     val keyDown = ImageBitmap.imageResource(R.drawable.key_down)
     val cold = ImageBitmap.imageResource(R.drawable.valve_cold)
     val hot = ImageBitmap.imageResource(R.drawable.valve_hot)
-    val bean = ImageBitmap.imageResource(R.drawable.bean)
-    return remember { Art(wood, cloth, frame, plate, lever, key, keyDown, cold, hot, bean) }
+    val dial = ImageBitmap.imageResource(R.drawable.dialframe)
+    val grille = ImageBitmap.imageResource(R.drawable.grille)
+    val card = ImageBitmap.imageResource(R.drawable.card)
+    val inlay = ImageBitmap.imageResource(R.drawable.inlay)
+    return remember { Art(wood, cloth, frame, plate, lever, key, keyDown, cold, hot, dial, grille, card, inlay) }
 }
 
 /** Draws [image] into the given box. */

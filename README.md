@@ -3,11 +3,11 @@
 A vintage, coffee-house radio for Android that plays cozy lofi café jazz, fully offline (no internet permission).
 
 - A wooden radio cabinet that fits phones and tablets in either orientation without scrolling
-- Tuning dial with four stations: Rainy Ballad, Midnight Bossa, Warm Keys, Late Trio
+- A glowing oval frequency window on an aged walnut cabinet, with four stations: Rainy Ballad, Midnight Bossa, Warm Keys, Late Trio. Tap or sweep across it to tune
 - Music made on the phone while it plays: an AI model writes the piano and lead, code plays bass, drums and comping
 - A valve tube window that glows with the music
 - Ivory keys for play, next and a sleep timer (15, 30, 45 or 60 minutes)
-- Big brass slide levers for volume, bass, treble and valve warmth, and for the room: rain, vinyl crackle and café
+- Ivory-handled slide levers for volume, bass, treble and valve warmth, and for the room: rain, vinyl crackle and café
 - Home screen widget and lock screen controls
 
 ## Build

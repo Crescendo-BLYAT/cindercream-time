@@ -64,7 +64,7 @@ fun main() {
         Window(
             onCloseRequest = { Radio.save(); Server.stop(); exitApplication() },
             title = "Cinder&Cream Time",
-            icon = BitmapPainter(loadPicture("flask")),
+            icon = BitmapPainter(remember { org.jetbrains.skia.Image.makeFromEncoded(packed("icon.png")).toComposeImageBitmap() }),
             state = rememberWindowState(size = DpSize(1000.dp, 760.dp)),
             onPreviewKeyEvent = {
                 if (it.type == KeyEventType.KeyDown && it.key == Key.Spacebar) { send(TOGGLE); true } else false

@@ -15,6 +15,9 @@ val DialMarks = listOf(540, 600, 700, 800, 1000, 1200, 1400, 1600)
 private const val FirstMark = 206f
 private const val MarkGap = 18.3f
 
+/** How the dial writes a number, 600Hz, 1kHz, 1.2kHz. */
+fun dialLabel(number: Int) = if (number < 1000) "${number}Hz" else "${(number / 1000f).toString().removeSuffix(".0")}kHz"
+
 /** Where [kHz] lies on the scale, in degrees clockwise from three o'clock. */
 fun bearingOf(kHz: Float): Float {
     val i = (DialMarks.indexOfLast { it <= kHz }).coerceIn(0, DialMarks.size - 2)

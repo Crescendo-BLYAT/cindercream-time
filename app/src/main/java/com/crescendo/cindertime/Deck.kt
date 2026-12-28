@@ -313,7 +313,7 @@ private fun Dial(art: Art, send: (String) -> Unit, modifier: Modifier) {
                 val w = minOf(b.width, b.height * DialShape)
                 window = Rect(b.center - Offset(w / 2, w / DialShape / 2), Size(w, w / DialShape))
             }
-            .semantics { contentDescription = "Station ${Stations[station].second}, ${Frequencies[station]} kilohertz"; onClick("Next station") { pick((station + 1) % Stations.size); true } }
+            .semantics { contentDescription = "Station ${Stations[station].second}, ${dialLabel(Frequencies[station])}"; onClick("Next station") { pick((station + 1) % Stations.size); true } }
             .pointerInput(Unit) { detectTapGestures { pick(reception(toward(it, size)).first) } }
             .pointerInput(Unit) {
                 detectDragGestures(onDragStart = { hold(toward(it, size)) }, onDragEnd = { letGo() }, onDragCancel = { letGo() }) { change, _ ->
@@ -364,8 +364,7 @@ private fun Dial(art: Art, send: (String) -> Unit, modifier: Modifier) {
                 drawText(laid, topLeft = Offset(where.x - laid.size.width / 2f, where.y + tall * 0.35f - laid.firstBaseline))
             }
             val figures = h * 0.043f
-            DialMarks.forEach { text("$it", on(bearingOf(it.toFloat()), 1.11f), figures) }
-            text("kHz", on(270f, 1.11f), figures * 0.9f, spacing = 0.1f)
+            DialMarks.forEach { text(dialLabel(it), on(bearingOf(it.toFloat()), 1.11f), figures) }
             val names = minOf(h * 0.052f, w * 0.037f)
             Stations.forEachIndexed { i, (_, name) ->
                 val color = if (i == station) Color(0xFF9A1C08) else ink
@@ -373,7 +372,7 @@ private fun Dial(art: Art, send: (String) -> Unit, modifier: Modifier) {
                 // a red pip on the scale where the station comes in, and its name and number beneath
                 drawCircle(Needle, w * 0.007f, on(bearing, 0.95f))
                 val where = on(bearing, 0.66f)
-                (name.uppercase().split(" ") + "${Frequencies[i]}").forEachIndexed { line, word ->
+                (name.uppercase().split(" ") + dialLabel(Frequencies[i])).forEachIndexed { line, word ->
                     text(word, where + Offset(0f, (line - 0.9f) * names * 1.08f), names, color)
                 }
             }

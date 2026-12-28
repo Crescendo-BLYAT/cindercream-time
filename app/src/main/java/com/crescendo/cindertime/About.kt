@@ -56,6 +56,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.TextUnit
@@ -73,6 +75,14 @@ private val Sub = Color(0xFFA5A6B3)
 private fun T(text: String, size: TextUnit, color: Color = Text1, weight: FontWeight = FontWeight.Normal, modifier: Modifier = Modifier.fillMaxWidth(), align: TextAlign = TextAlign.Start) =
     BasicText(text, modifier, TextStyle(color = color, fontSize = size, lineHeight = size * 1.35f, fontWeight = weight, textAlign = align))
 
+@Composable
+private fun Tagline() =
+    BasicText("Lofi café jazz for late nights", Modifier.fillMaxWidth(), TextStyle(color = Color(0xFFD9B56C), fontFamily = FontFamily(Font(R.font.yellowtail)), fontSize = 22.sp, textAlign = TextAlign.Center))
+
+@Composable
+private fun Heading(text: String) =
+    BasicText(text, Modifier.fillMaxWidth().semantics { heading() }, TextStyle(color = Color(0xFFF0CF86), fontFamily = FontFamily(Font(R.font.yellowtail)), fontSize = 24.sp))
+
 /** Which computer the records come from, and how many are kept. */
 @Composable
 private fun PairedCard(changed: Int, onScanned: (String) -> Unit) {
@@ -82,14 +92,14 @@ private fun PairedCard(changed: Int, onScanned: (String) -> Unit) {
     var kept by remember { mutableStateOf(Library.cached(context)) }
     val card = RoundedCornerShape(24.dp)
     Column(Modifier.fillMaxWidth().clip(card).background(CardFill).border(1.dp, Edge, card).padding(16.dp), Arrangement.spacedBy(6.dp)) {
-        T("Records from your computer", 17.sp, weight = FontWeight.SemiBold)
-        if (pairing != null) T("Paired. Fresh records arrive over Wi-Fi when the computer is in reach.", 14.sp, Sub)
+        Heading("Records from your computer")
+        if (pairing != null) T("Your table's set. Fresh records drift over whenever your computer is nearby. Each one takes a few minutes to brew, so sip slowly.", 14.sp, Sub)
         else BasicText(
             // the flask of the title stands for the button that opens About on the computer
             buildAnnotatedString {
-                append("Not paired. Open Cinder&Cream Time on your computer, go to ")
+                append("No table booked yet. Open Cinder&Cream Time on your computer, go to ")
                 appendInlineContent("flask", "About")
-                append(", press Start then Pair a phone, and scan the code.")
+                append(", press Start then Pair a phone, and scan the code from here.")
             },
             Modifier.fillMaxWidth(), TextStyle(color = Sub, fontSize = 14.sp, lineHeight = 23.sp),
             inlineContent = mapOf(
@@ -98,6 +108,7 @@ private fun PairedCard(changed: Int, onScanned: (String) -> Unit) {
                 },
             ),
         )
+        if (pairing == null) T("Fresh records take a little while to brew, so give the first cup a few minutes.", 14.sp, Sub)
         if (kept.isNotEmpty()) T("${kept.size} records kept, ${kept.sumOf { it.size } / 1_000_000} MB of ${CACHE_LIMIT / 1_000_000} MB", 14.sp, Sub)
         Box(
             Modifier.fillMaxWidth().padding(top = 6.dp).height(52.dp).clip(CircleShape)
@@ -136,15 +147,14 @@ fun About(back: () -> Unit, onUpdate: () -> Unit, pairings: Int, onScanned: (Str
     }
     val cards = @Composable { wide: Boolean ->
         Column(Modifier.padding(horizontal = 18.dp).padding(bottom = 28.dp), Arrangement.spacedBy(12.dp)) {
-            if (!wide) T("Lofi café jazz for late nights", 14.sp, Sub, align = TextAlign.Center)
+            if (!wide) Tagline()
             UpdateBanner(version, onUpdate)
             PairedCard(pairings, onScanned)
-            T("Support", 17.sp, weight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
             val card = RoundedCornerShape(24.dp)
             Column(Modifier.fillMaxWidth().clip(card).background(CardFill).border(1.dp, Edge, card).padding(16.dp), Arrangement.spacedBy(14.dp)) {
                 Column {
-                    T("Free to use", 17.sp, weight = FontWeight.SemiBold)
-                    T("If it keeps you company late at night, buy me a coffee. Thank you!", 14.sp, Sub)
+                    Heading("On the house")
+                    T("Free to use. If it keeps you company late at night, buy me a coffee. Thank you!", 14.sp, Sub)
                 }
                 Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
                     listOf(
@@ -168,7 +178,7 @@ fun About(back: () -> Unit, onUpdate: () -> Unit, pairings: Int, onScanned: (Str
             Row(Modifier.widthIn(max = 1000.dp).fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
                 Column(Modifier.weight(0.45f).fillMaxHeight(), Arrangement.Center, Alignment.CenterHorizontally) {
                     Box(Modifier.weight(1f, false)) { logo() }
-                    T("Lofi café jazz for late nights", 14.sp, Sub, align = TextAlign.Center)
+                    Tagline()
                 }
                 Column(Modifier.weight(0.55f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(top = 16.dp)) { cards(true) }
             }

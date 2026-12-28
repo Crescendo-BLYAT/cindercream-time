@@ -27,7 +27,8 @@ with tempfile.TemporaryDirectory() as tmp:
         source = os.path.join(tmp, name)
         print("downloading", name)
         urllib.request.urlretrieve(MODEL + name, source)
-        quantize_dynamic(source, target, weight_type=QuantType.QInt8, per_channel=True, op_types_to_quantize=["MatMul", "Gather"])
+        quantize_dynamic(source, target + ".part", weight_type=QuantType.QInt8, per_channel=True, op_types_to_quantize=["MatMul", "Gather"])
+        os.replace(target + ".part", target)
 if len(sys.argv) == 1 and not os.path.exists(os.path.join(OUT, "sounds.sf2")):
     print("downloading sounds")
     urllib.request.urlretrieve(SOUNDS, os.path.join(OUT, "sounds.sf2"))

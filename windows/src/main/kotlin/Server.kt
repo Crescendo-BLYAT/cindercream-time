@@ -16,7 +16,7 @@ object Server {
 
     val missing: String? get() = when {
         !Places.python.exists() || !Places.companion.exists() -> "The composing tools are not installed."
-        !File(Places.data, "checkpoints/acestep-v15-turbo").exists() -> "The composing model has not been downloaded. Run \"Get the music models\" from the Start menu."
+        !File(Places.data, "checkpoints/acestep-v15-turbo").exists() -> "The band's instruments aren't all here yet. Close the window and open it again to finish fetching them."
         else -> null
     }
 

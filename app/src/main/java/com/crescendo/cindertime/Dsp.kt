@@ -108,6 +108,10 @@ class Chain(private val rnd: Random = Random(7)) {
     private val treble = Array(2) { Biquad() }
     private val roll = Array(2) { Biquad() }
     private val box = Array(2) { Biquad().apply { peak(180.0, 0.7, 3.0) } }
+    // the body of an old cabinet: a full low middle and a touch of its honk
+    private val body = Array(2) { Biquad().apply { peak(260.0, 0.6, 4.5) } }
+    private val honk = Array(2) { Biquad().apply { peak(750.0, 0.8, 2.0) } }
+    private val room = Room()
     // the output transformer and a paper cone: a presence dip where small speakers turn harsh
     private val cone = Array(2) { Biquad().apply { peak(3300.0, 0.9, -1.0) } }
     private val tape = Array(2) { FloatArray(2048) }
@@ -115,24 +119,16 @@ class Chain(private val rnd: Random = Random(7)) {
     private var wow = 0.0
     private var flutter = 0.0
     private var envelope = 0f
-    private val air = Array(2) { Biquad().apply { shelf(4500.0, 11.0, true) } }
+    private val air = Array(2) { Biquad().apply { shelf(4500.0, 7.0, true) } }
     private val played = FloatArray(2)
     private val deep = Array(2) { Biquad().apply { highPass(38.0) } }
     private val drop = Array(2) { Drop() }
-    private val talkers = Array(5) { Talker(it) }
     private val tick = Array(2) { Biquad().apply { lowPass(4200.0) } }
-    private var chatter = 0f
-    private var cup = 0.0
-    private var cupLevel = 0f
     private val rainHi = Array(2) { Biquad().apply { highPass(500.0) } }
     private val rainLo = Array(2) { Biquad().apply { lowPass(2600.0) } }
-    private val roomTop = Biquad().apply { lowPass(1100.0) }
     private val lowTap = Biquad().apply { lowPass(180.0) }
     private val highTap = Biquad().apply { highPass(2500.0) }
     private var tone: Tone? = null
-    private var pop = 0f
-    private var popDecay = 0.9f
-    private var swell = 0f
     private var volume = 0f
 
     var levels = Levels(0f, 0f, 0f); private set
@@ -142,7 +138,7 @@ class Chain(private val rnd: Random = Random(7)) {
         tone = t
         bass.forEach { it.shelf(220.0, (t.bass - 0.5) * 18, false) }
         treble.forEach { it.shelf(3200.0, (t.treble - 0.5) * 18, true) }
-        roll.forEach { it.lowPass(17000.0 - 4000.0 * t.warmth) }
+        roll.forEach { it.lowPass(12000.0 - 7500.0 * t.warmth) }
     }
 
     private fun noise() = rnd.nextFloat() * 2f - 1f
@@ -151,25 +147,10 @@ class Chain(private val rnd: Random = Random(7)) {
     fun process(buf: FloatArray, frames: Int, t: Tone, fade: Float, record: Boolean = false, extra: ((Int) -> Float)? = null) {
         tune(t)
         var sum = 0f; var lo = 0f; var hi = 0f
-        val goal = t.volume * t.volume * 1.4f * fade
+        val goal = t.volume * t.volume * 1.12f * fade
         for (i in 0 until frames) {
             volume += (goal - volume) * 0.002f
-            // crackle: little ticks of the needle, now and then a duller pop
-            if (rnd.nextFloat() < t.crackle * 0.00035f) {
-                val big = rnd.nextFloat() < 0.04f
-                pop = noise() * (if (big) 0.22f else 0.02f + rnd.nextFloat() * rnd.nextFloat() * 0.12f) * (0.4f + t.crackle)
-                popDecay = if (big) 0.985f else 0.5f + rnd.nextFloat() * 0.4f
-            }
-            pop *= popDecay
-            val hiss = noise() * 0.0025f * t.crackle
-            // the cafe: a few talkers too far off to make out, and now and then a cup set down on its saucer
-            var babble = 0f
-            for (v in talkers) babble += v.run(rnd)
-            val murmur = roomTop.run(babble) * t.cafe
-            if (rnd.nextFloat() < t.cafe * 0.000004f) { cup = 0.0; cupLevel = 0.012f + rnd.nextFloat() * 0.02f }
-            cup += 1.0 / RATE
-            cupLevel *= 0.9988f
-            val cups = if (cupLevel > 0.0003f) (sin(2 * PI * 1870 * cup) + 0.7 * sin(2 * PI * 2930 * cup) + 0.4 * sin(2 * PI * 4610 * cup)).toFloat() * cupLevel else 0f
+            room.step(rnd, t)
             val fx = extra?.invoke(i) ?: 0f
             // the turntable is never perfectly steady
             wow += 2 * PI * 0.55 / RATE
@@ -184,10 +165,10 @@ class Chain(private val rnd: Random = Random(7)) {
                 val toned = treble[c].run(bass[c].run(dry))
                 if (record) {
                     // a finished record is already mixed: one gentle valve, so it arrives as it was made
-                    played[c] = roll[c].run(valve(deep[c].run(toned), t.warmth * 0.3f))
+                    played[c] = roll[c].run(valve(honk[c].run(body[c].run(deep[c].run(toned))) * 0.8f, t.warmth * 0.75f))
                 } else {
                     // two valve stages, then the transformer and the cone
-                    val first = valve(box[c].run(deep[c].run(air[c].run(toned))), t.warmth * 0.7f)
+                    val first = valve(honk[c].run(body[c].run(box[c].run(deep[c].run(air[c].run(toned))))) * 0.75f, t.warmth * 0.85f)
                     played[c] = cone[c].run(roll[c].run(valve(first, t.warmth)))
                 }
                 peak = maxOf(peak, abs(played[c]))
@@ -199,8 +180,8 @@ class Chain(private val rnd: Random = Random(7)) {
             var mono = 0f
             for (c in 0..1) {
                 val warm = played[c] * glue
-                val rain = (rainLo[c].run(rainHi[c].run(noise())) * 0.06f + drop[c].run(rnd)) * t.rain
-                val out = (warm + (rain + murmur + cups + tick[c].run(pop) + hiss)) * volume + fx * (0.35f + 0.65f * t.volume)
+                val rain = (rainLo[c].run(rainHi[c].run(noise())) * 0.06f * room.gust + drop[c].run(rnd) * (2f - room.gust)) * t.rain
+                val out = (warm + (rain + room.thunder[c] * t.rain + room.cafe[c] * t.cafe + tick[c].run(room.pop) + room.hiss)) * volume + fx * (0.35f + 0.65f * t.volume)
                 buf[i * 2 + c] = if (abs(out) < 0.9f) out else (if (out > 0) 1f else -1f) * (0.9f + 0.1f * tanh((abs(out) - 0.9f) * 10f))
                 mono += warm * volume * 0.5f
             }
@@ -209,6 +190,92 @@ class Chain(private val rnd: Random = Random(7)) {
             val h = highTap.run(mono); hi += h * h
         }
         levels = Levels(sqrt(sum / frames), sqrt(lo / frames), sqrt(hi / frames))
+    }
+}
+
+/** Café, thunder and the worn record, each with more than one voice. */
+private class Room {
+    val cafe = FloatArray(2)
+    val thunder = FloatArray(2)
+    var pop = 0f
+    var hiss = 0f
+    var gust = 1f
+    private var n = 0L
+    private var popDecay = 0.9f
+    private var scratchLeft = 0
+    private var scratchAt = 0L
+    private var scratchSize = 0f
+    private val talkers = Array(8) { Talker(it) }
+    private val top = Array(2) { Biquad().apply { lowPass(1700.0) } }
+    private class Ring { var t = 0.0; var level = 0f; var f = 1800.0; var pan = 0.5f }
+    private val rings = Array(8) { Ring() }
+    private var stir = 0
+    private var stirAt = 0L
+    private var stirF = 2600.0
+    private var steam = 0f
+    private var steamGoal = 0f
+    private val steamHi = Biquad().apply { highPass(2500.0) }
+    private val rumble = Array(2) { Biquad().apply { lowPass(140.0) } }
+    private val rumble2 = Array(2) { Biquad().apply { lowPass(260.0) } }
+    private var boom = -1L
+    private var nextBoom = 0L
+    private var roll = 0f
+    private var rollGoal = 0f
+
+    private fun ring(f: Double, level: Float, pan: Float) {
+        var r = rings[0]
+        for (x in rings) if (x.level < r.level) r = x
+        r.t = 0.0; r.level = level; r.f = f; r.pan = pan
+    }
+
+    fun step(rnd: Random, t: Tone) {
+        n++
+        // record: fine dust, soft thumps, and now and then a scratch that comes round with the turntable
+        if (rnd.nextFloat() < t.crackle * 0.0006f) {
+            val kind = rnd.nextFloat()
+            pop = (rnd.nextFloat() * 2 - 1) * (if (kind < 0.03f) 0.24f else if (kind < 0.2f) 0.09f else 0.015f + rnd.nextFloat() * 0.04f) * (0.4f + t.crackle)
+            popDecay = if (kind < 0.03f) 0.988f else if (kind < 0.2f) 0.9f else 0.4f + rnd.nextFloat() * 0.4f
+        }
+        if (scratchLeft == 0 && rnd.nextFloat() < 0.0000012f) { scratchLeft = 4; scratchAt = n; scratchSize = 0.1f + rnd.nextFloat() * 0.08f }
+        if (scratchLeft > 0 && n >= scratchAt) { pop = scratchSize * t.crackle * 1.6f; popDecay = 0.975f; scratchAt = n + (RATE * 1.8).toLong(); scratchLeft-- }
+        pop *= popDecay
+        hiss = (rnd.nextFloat() * 2 - 1) * 0.003f * t.crackle * (1f + 0.5f * sin(2 * PI * n / (RATE * 1.8)).toFloat())
+        // café: a roomful of far voices, cups, a spoon stirring, the espresso machine
+        var l = 0f
+        var r = 0f
+        for (i in talkers.indices) { val s = talkers[i].run(rnd); val pan = i / 7f; l += s * (1f - pan); r += s * pan }
+        cafe[0] = top[0].run(l) * 9f
+        cafe[1] = top[1].run(r) * 9f
+        if (rnd.nextFloat() < 0.0000045f) ring(1500.0 + rnd.nextDouble() * 900, 0.05f + rnd.nextFloat() * 0.06f, rnd.nextFloat())
+        if (stir == 0 && rnd.nextFloat() < 0.0000016f) { stir = 7; stirAt = n; stirF = 2400.0 + rnd.nextDouble() * 700 }
+        if (stir > 0 && n >= stirAt) { ring(stirF + rnd.nextDouble() * 120, 0.022f, 0.3f); stirAt = n + RATE / 6 + rnd.nextInt(RATE / 12); stir-- }
+        for (x in rings) {
+            if (x.level < 0.0003f) continue
+            x.t += 1.0 / RATE
+            x.level *= 0.99955f
+            val s = (sin(2 * PI * x.f * x.t) + 0.6 * sin(2 * PI * x.f * 1.57 * x.t) + 0.3 * sin(2 * PI * x.f * 2.47 * x.t)).toFloat() * x.level
+            cafe[0] += s * (1f - x.pan)
+            cafe[1] += s * x.pan
+        }
+        if (n % (RATE / 2) == 0L) steamGoal = if (rnd.nextFloat() < 0.04f) 1f else 0f
+        steam += (steamGoal - steam) * 0.00006f
+        val st = steamHi.run(rnd.nextFloat() * 2 - 1) * steam * 0.035f
+        cafe[0] += st * 0.4f
+        cafe[1] += st
+        // rain comes in gusts
+        gust = 1f + 0.35f * sin(2 * PI * n / (RATE * 11.0)).toFloat() + 0.2f * sin(2 * PI * n / (RATE * 4.3)).toFloat()
+        // thunder, a long way off
+        if (nextBoom == 0L) nextBoom = RATE * (15L + rnd.nextInt(45))
+        if (n >= nextBoom) { boom = 0; nextBoom = n + RATE * (35L + rnd.nextInt(60)) }
+        var env = 0f
+        if (boom >= 0) {
+            val s = boom.toFloat() / RATE
+            env = minOf(1f, s / 1.2f) * exp(-maxOf(0f, s - 1.2f) / 2.2f)
+            if (boom % (RATE / 7) == 0L) rollGoal = 0.35f + rnd.nextFloat() * 0.65f
+            roll += (rollGoal - roll) * 0.0004f
+            if (++boom > RATE * 9L) boom = -1
+        }
+        for (c in 0..1) thunder[c] = rumble2[c].run(rumble[c].run(rnd.nextFloat() * 2 - 1)) * env * roll * 0.55f
     }
 }
 

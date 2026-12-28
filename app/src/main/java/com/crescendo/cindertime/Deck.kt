@@ -19,7 +19,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -87,6 +86,8 @@ import kotlin.math.min
 
 /** Where the frequency window's oval ended up, so the inlays in the veneer can be laid around it. */
 private var window by mutableStateOf(Rect.Zero)
+// held outside the layouts, so turning the set keeps the chosen bank of levers
+private var room by mutableStateOf(false)
 
 /** The whole set on one screen. It never scrolls: every part takes a share of what there is. */
 @Composable
@@ -539,7 +540,6 @@ private class Setting(val label: String, val value: Float, val set: (Float) -> T
 private fun Console(art: Art, wide: Boolean, modifier: Modifier) {
     val hands = rememberHands()
     val t = Radio.tone
-    var room by rememberSaveable { mutableStateOf(false) }
     val volume = Setting("Volume", t.volume) { Radio.tone.copy(volume = it) }
     val tone = listOf(
         Setting("Bass", t.bass) { Radio.tone.copy(bass = it) },

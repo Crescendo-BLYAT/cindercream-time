@@ -54,6 +54,12 @@ private fun T(text: String, size: TextUnit, color: Color = Text1, weight: FontWe
     BasicText(text, modifier, TextStyle(color = color, fontSize = size, fontWeight = weight))
 
 @Composable
+private fun Heading(text: String) = BasicText(text, style = TextStyle(color = Color(0xFFF0CF86), fontFamily = yellowtail(), fontSize = 26.sp))
+
+@Composable
+private fun Tagline() = BasicText("Lofi caf\u00E9 jazz for late nights", style = TextStyle(color = Color(0xFFD9B56C), fontFamily = yellowtail(), fontSize = 24.sp))
+
+@Composable
 private fun Press(text: String, onClick: () -> Unit) =
     T(text, 15.sp, weight = FontWeight.SemiBold, modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Color(0xFF2A2A33)).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp))
 
@@ -87,14 +93,15 @@ private fun ServerCard() {
         Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Card).padding(18.dp),
         Arrangement.spacedBy(10.dp),
     ) {
-        T("Serve your phone", 18.sp, weight = FontWeight.SemiBold)
+        Heading("Pour one for your phone")
         val missing = Server.missing
         T(
-            missing ?: if (Server.running) "Serving. Each launch composes 12 new records and hands each to your phone as it is finished."
-            else "Composes new records on this computer and hands them to a paired phone over your network or Tailscale.",
+            missing ?: if (Server.running) "Brewing and pouring. Each launch brews 12 fresh records and pours each one to your phone as soon as it's ready."
+            else "Your computer is the roaster here. It brews fresh records and pours them to your phone over your own Wi-Fi or Tailscale.",
             14.sp, Text2,
         )
-        T("$records records composed here", 14.sp, Text2)
+        if (missing == null) T("A good brew takes a few minutes a record, so let it simmer.", 14.sp, Text2)
+        T("$records records brewed so far", 14.sp, Text2)
         if (Server.running) T(Server.lastLine, 12.sp, Text2)
         if (missing == null) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (Server.running) {
@@ -116,8 +123,8 @@ fun About(back: () -> Unit, onUpdate: () -> Unit) {
         UpdateBanner(Version, onUpdate)
         ServerCard()
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Card).padding(18.dp), Arrangement.spacedBy(8.dp)) {
-            T("Free to use", 18.sp, weight = FontWeight.SemiBold)
-            T("If it keeps you company late at night, buy me a coffee. Thank you!", 14.sp, Text2)
+            Heading("On the house")
+            T("Free to use. If it keeps you company late at night, buy me a coffee. Thank you!", 14.sp, Text2)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 for ((logo, url) in listOf(
                     "logo_kofi.png" to "https://ko-fi.com/coffeetime_with_crescendo",
@@ -137,16 +144,16 @@ fun About(back: () -> Unit, onUpdate: () -> Unit) {
             // the sign keeps the left half, and what can be done stands beside it
             Row(Modifier.align(Alignment.TopCenter).widthIn(max = 1100.dp).fillMaxSize().padding(20.dp), Arrangement.spacedBy(24.dp)) {
                 Column(Modifier.weight(0.45f).fillMaxHeight(), Arrangement.spacedBy(16.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
-                    Picture("logo.jpg", "Cinder&Cream Time", Modifier.weight(1f, false))
-                    T("Lofi caf\u00E9 jazz for late nights", 15.sp, Text2)
+                    Picture("logo.jpg", "Cinder&Cream Time", Modifier.weight(1f, false).clip(RoundedCornerShape(28.dp)))
+                    Tagline()
                 }
                 Column(Modifier.weight(0.55f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(top = 48.dp), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) { cards() }
             }
         } else {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) {
                 Column(Modifier.widthIn(max = 520.dp).fillMaxWidth(), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) {
-                    Picture("logo.jpg", "Cinder&Cream Time", Modifier.padding(top = 36.dp).height(300.dp))
-                    T("Lofi caf\u00E9 jazz for late nights", 15.sp, Text2)
+                    Picture("logo.jpg", "Cinder&Cream Time", Modifier.padding(top = 36.dp).height(300.dp).clip(RoundedCornerShape(28.dp)))
+                    Tagline()
                     cards()
                 }
             }

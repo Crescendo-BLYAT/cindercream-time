@@ -55,22 +55,26 @@ private fun loadSign() = remember { org.jetbrains.skia.Image.makeFromEncoded(pac
 
 fun main() {
     Radio.load(FileStore)
-    Runtime.getRuntime().addShutdownHook(Thread { Server.stop() })
+    Runtime.getRuntime().addShutdownHook(Thread { Setup.stop(); Server.stop() })
     application {
         var about by remember { mutableStateOf(false) }
         var updating by remember { mutableStateOf(false) }
         // once a day, and the answer is remembered in between
         LaunchedEffect(Unit) { while (true) { withContext(Dispatchers.IO) { lookForUpdate() }; delay(60 * 60 * 1000L) } }
+        var welcome by remember { mutableStateOf(Setup.needed) }
+        LaunchedEffect(Unit) { if (welcome) Setup.start() }
         Window(
-            onCloseRequest = { Radio.save(); Server.stop(); exitApplication() },
+            onCloseRequest = { Radio.save(); Setup.stop(); Server.stop(); exitApplication() },
             title = "Cinder&Cream Time",
             icon = BitmapPainter(remember { org.jetbrains.skia.Image.makeFromEncoded(packed("icon.png")).toComposeImageBitmap() }),
             state = rememberWindowState(size = DpSize(1000.dp, 760.dp)),
             onPreviewKeyEvent = {
-                if (it.type == KeyEventType.KeyDown && it.key == Key.Spacebar) { send(TOGGLE); true } else false
+                // nothing behind the welcome can be reached, by keyboard either
+                if (welcome) true else if (it.type == KeyEventType.KeyDown && it.key == Key.Spacebar) { send(TOGGLE); true } else false
             },
         ) {
             if (updating) Update { updating = false } else if (about) About({ about = false }, { updating = true }) else Deck(onAbout = { Engine.key(); about = true }, send = ::send)
+            if (welcome) Welcome { welcome = false }
         }
     }
 }

@@ -96,7 +96,8 @@ fun Deck(onAbout: () -> Unit, send: (String) -> Unit) {
                 Row(Modifier.fillMaxSize(), Arrangement.spacedBy(gap)) {
                     Column(Modifier.weight(0.6f).fillMaxHeight(), Arrangement.spacedBy(gap)) {
                         Marquee(onAbout, Modifier.fillMaxWidth().weight(0.16f))
-                        Row(Modifier.weight(0.65f), Arrangement.spacedBy(gap)) {
+                        Band(art, Modifier.fillMaxWidth().weight(0.07f))
+                        Row(Modifier.weight(0.59f), Arrangement.spacedBy(gap)) {
                             Dial(art, send, Modifier.weight(0.68f).fillMaxHeight())
                             Valve(art, Modifier.weight(0.32f).fillMaxHeight())
                         }
@@ -107,7 +108,8 @@ fun Deck(onAbout: () -> Unit, send: (String) -> Unit) {
             } else if (wide) {
                 Column(Modifier.widthIn(max = maxHeight * 2.3f).fillMaxSize(), Arrangement.spacedBy(gap)) {
                     Marquee(onAbout, Modifier.fillMaxWidth().weight(0.16f))
-                    Row(Modifier.weight(0.56f), Arrangement.spacedBy(gap)) {
+                    Band(art, Modifier.fillMaxWidth().weight(0.06f))
+                    Row(Modifier.weight(0.5f), Arrangement.spacedBy(gap)) {
                         Speaker(art, Modifier.weight(0.31f).fillMaxHeight())
                         Column(Modifier.weight(0.46f).fillMaxHeight(), Arrangement.spacedBy(gap)) {
                             Dial(art, send, Modifier.fillMaxWidth().weight(0.78f))
@@ -121,13 +123,14 @@ fun Deck(onAbout: () -> Unit, send: (String) -> Unit) {
                 val short = maxHeight < 660.dp
                 Column(Modifier.widthIn(max = maxHeight * 0.75f).fillMaxSize(), Arrangement.spacedBy(gap)) {
                     Marquee(onAbout, Modifier.fillMaxWidth().weight(0.08f))
-                    Dial(art, send, Modifier.fillMaxWidth().weight(if (short) 0.28f else 0.31f))
-                    Row(Modifier.weight(if (short) 0.19f else 0.23f), Arrangement.spacedBy(gap)) {
+                    Dial(art, send, Modifier.fillMaxWidth().weight(if (short) 0.27f else 0.29f))
+                    Band(art, Modifier.fillMaxWidth().weight(if (short) 0.045f else 0.05f))
+                    Row(Modifier.weight(if (short) 0.17f else 0.2f), Arrangement.spacedBy(gap)) {
                         Speaker(art, Modifier.weight(0.58f).fillMaxHeight())
                         Valve(art, Modifier.weight(0.42f).fillMaxHeight())
                     }
                     Keys(art, send, Modifier.fillMaxWidth().weight(0.085f))
-                    Console(art, false, Modifier.fillMaxWidth().weight(if (short) 0.36f else 0.29f))
+                    Console(art, false, Modifier.fillMaxWidth().weight(if (short) 0.35f else 0.29f))
                 }
             }
             }
@@ -139,6 +142,9 @@ fun Deck(onAbout: () -> Unit, send: (String) -> Unit) {
 private fun DrawScope.cabinet(art: Art) {
     cover(art.wood)
     drawRect(Brush.radialGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.55f)), center, size.maxDimension * 0.72f))
+    // one lamp over the set: warm where it falls, falling away into the lower corners
+    val lamp = Offset(size.width * 0.3f, size.height * 0.12f)
+    drawRect(Brush.radialGradient(0f to Color(0x33FFD9A0), 0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.55f), center = lamp, radius = size.maxDimension * 0.95f))
     val band = 7.dp.toPx()
     for (x in listOf(7.dp.toPx(), size.width - 7.dp.toPx() - band)) {
         clipRect(x, 0f, x + band, size.height) {
@@ -173,6 +179,18 @@ private fun Marquee(onAbout: () -> Unit, modifier: Modifier) {
             Image(painterResource(R.drawable.time), "Time", Modifier.widthIn(max = h * 2.1f).weight(2.1f, false).padding(vertical = h * 0.06f))
         }
     }
+}
+
+/** The fluted mint band and its badge, straight off a 1950s set. */
+@Composable
+private fun Band(art: Art, modifier: Modifier) = Canvas(modifier) {
+    val ribs = minOf(size.height * 0.86f, 34.dp.toPx())
+    cast(art.wings, Offset(0f, (size.height - ribs) / 2), Size(size.width, ribs), 5.dp.toPx())
+    picture(art.wings, Offset(0f, (size.height - ribs) / 2), Size(size.width, ribs))
+    val tall = minOf(size.height, 46.dp.toPx())
+    val wide = tall * art.badge.width / art.badge.height
+    cast(art.badge, Offset((size.width - wide) / 2, (size.height - tall) / 2), Size(wide, tall), 8.dp.toPx())
+    picture(art.badge, Offset((size.width - wide) / 2, (size.height - tall) / 2), Size(wide, tall))
 }
 
 /** Where each station sits on the upper arc, in degrees clockwise from three o'clock. */
@@ -227,6 +245,7 @@ private fun Dial(art: Art, send: (String) -> Unit, modifier: Modifier) {
         }
         // the light it throws on the veneer
         drawCircle(Brush.radialGradient(listOf(Amber.copy(alpha = (lamp - 0.5f) * (0.34f + 0.16f * breath)), Color.Transparent), center, w * 0.68f), w * 0.68f, blendMode = BlendMode.Plus)
+        cast(art.dial, at, Size(w, h), 10.dp.toPx())
         clipPath(oval) {
             cover(art.card, corner, glass)
             // unlit, the card sits in shadow; lit, a bulb glows warm behind its middle
@@ -267,6 +286,11 @@ private fun Dial(art: Art, send: (String) -> Unit, modifier: Modifier) {
             drawCircle(Brush.radialGradient(listOf(Color(0xFFFFE9AE), Color(0xFFA87426), Color(0xFF3E2607)), hub - Offset(w * 0.01f, w * 0.01f), w * 0.05f), w * 0.036f, hub)
             drawCircle(Color(0xFF2A1804), w * 0.008f, hub)
             drawRect(Glass, corner, glass)
+            // the domed pane catches the window across its upper left
+            drawOval(
+                Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.18f), Color.Transparent), corner.y, corner.y + glass.height * 0.55f),
+                Offset(corner.x + glass.width * 0.06f, corner.y + glass.height * 0.03f), Size(glass.width * 0.6f, glass.height * 0.5f),
+            )
         }
         picture(art.dial, at, Size(w, h))
     }
@@ -379,14 +403,14 @@ private fun Keys(art: Art, send: (String) -> Unit, modifier: Modifier) {
         }.padding(5.dp),
         Arrangement.spacedBy(3.dp),
     ) {
-        Key(art, if (Radio.playing) "PAUSE" else "PLAY", if (Radio.playing) "\u275A\u275A" else "\u25B6\uFE0E", Radio.playing) { Engine.key(context); send(TOGGLE) }
-        Key(art, "NEXT", "\u25B6\uFE0E\u2759", false) { Engine.key(context); send(NEXT) }
-        Key(art, if (left == 0L) "SLEEP" else "%d:%02d".format(left / 60_000, left / 1000 % 60), "\u263E", Radio.sleepAt != 0L) { Engine.key(context); Radio.nextSleep() }
+        Key(art, if (Radio.playing) "Pause" else "Play", Radio.playing) { Engine.key(context); send(TOGGLE) }
+        Key(art, "Next", false) { Engine.key(context); send(NEXT) }
+        Key(art, if (left == 0L) "Sleep" else "%d:%02d".format(left / 60_000, left / 1000 % 60), Radio.sleepAt != 0L) { Engine.key(context); Radio.nextSleep() }
     }
 }
 
 @Composable
-private fun RowScope.Key(art: Art, label: String, mark: String, latched: Boolean, onClick: () -> Unit) {
+private fun RowScope.Key(art: Art, label: String, latched: Boolean, onClick: () -> Unit) {
     val touch = remember { MutableInteractionSource() }
     val pressed by touch.collectIsPressedAsState()
     val down = pressed || latched
@@ -397,10 +421,10 @@ private fun RowScope.Key(art: Art, label: String, mark: String, latched: Boolean
             .semantics { contentDescription = label },
         Alignment.Center,
     ) {
-        Column(Modifier.padding(horizontal = 6.dp, vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Label(mark, 13.sp, if (latched) Needle else Ink)
-            Label(label, 14.sp, Ink, family = limelight(), bold = false, spacing = 1.sp)
-        }
+        Label(
+            label, 25.sp, if (latched) Needle else Ink, Modifier.padding(horizontal = 12.dp, vertical = 5.dp), family = yellowtail(), bold = false,
+            shadow = androidx.compose.ui.graphics.Shadow(Color.White.copy(alpha = 0.6f), Offset(0f, 2f), 0f),
+        )
     }
 }
 
@@ -415,16 +439,16 @@ private fun Console(art: Art, wide: Boolean, modifier: Modifier) {
     val context = LocalContext.current
     val t = Radio.tone
     var room by rememberSaveable { mutableStateOf(false) }
-    val volume = Setting("VOLUME", t.volume) { Radio.tone.copy(volume = it) }
+    val volume = Setting("Volume", t.volume) { Radio.tone.copy(volume = it) }
     val tone = listOf(
-        Setting("BASS", t.bass) { Radio.tone.copy(bass = it) },
-        Setting("TREBLE", t.treble) { Radio.tone.copy(treble = it) },
-        Setting("WARMTH", t.warmth) { Radio.tone.copy(warmth = it) },
+        Setting("Bass", t.bass) { Radio.tone.copy(bass = it) },
+        Setting("Treble", t.treble) { Radio.tone.copy(treble = it) },
+        Setting("Warmth", t.warmth) { Radio.tone.copy(warmth = it) },
     )
     val around = listOf(
-        Setting("RAIN", t.rain) { Radio.tone.copy(rain = it) },
-        Setting("CRACKLE", t.crackle) { Radio.tone.copy(crackle = it) },
-        Setting("CAF\u00C9", t.cafe) { Radio.tone.copy(cafe = it) },
+        Setting("Rain", t.rain) { Radio.tone.copy(rain = it) },
+        Setting("Crackle", t.crackle) { Radio.tone.copy(crackle = it) },
+        Setting("Caf\u00E9", t.cafe) { Radio.tone.copy(cafe = it) },
     )
     BoxWithConstraints(modifier) {
     val low = maxHeight < 240.dp
@@ -438,8 +462,8 @@ private fun Console(art: Art, wide: Boolean, modifier: Modifier) {
         Arrangement.spacedBy(if (low) 3.dp else 6.dp),
     ) {
         if (!wide) Row(Modifier.fillMaxWidth().height(if (low) 30.dp else 38.dp), Arrangement.spacedBy(3.dp)) {
-            Tab(art, "SOUND", !room) { if (room) { Engine.key(context); room = false } }
-            Tab(art, "ROOM", room) { if (!room) { Engine.key(context); room = true } }
+            Tab(art, "Sound", !room) { if (room) { Engine.key(context); room = false } }
+            Tab(art, "Room", room) { if (!room) { Engine.key(context); room = true } }
         }
         Row(Modifier.fillMaxWidth().weight(1f)) {
             val shown = listOf(volume) + if (wide) tone + around else if (room) around else tone
@@ -459,7 +483,7 @@ private fun RowScope.Tab(art: Art, label: String, on: Boolean, onClick: () -> Un
             .selectable(on, remember { MutableInteractionSource() }, null, role = Role.Tab, onClick = onClick)
             .drawBehind { nine(if (on) art.keyDown else art.key, 70, minOf(size.height * 0.3f, 16.dp.toPx())) },
         Alignment.Center,
-    ) { Label(label, 13.sp, if (on) Needle else Ink, family = limelight(), bold = false, spacing = 2.sp) }
+    ) { Label(label, 19.sp, if (on) Needle else Ink, Modifier.padding(horizontal = 10.dp), family = yellowtail(), bold = false) }
 }
 
 /** A brass lever in a slot. Drag it, or tap the slot to send it there; the whole column answers. */
@@ -515,7 +539,7 @@ private fun Lever(art: Art, label: String, value: Float, onMove: (Float) -> Unit
             drawOval(Brush.radialGradient(listOf(Color.Black.copy(alpha = 0.7f), Color.Transparent), shadow, grip.width * 0.6f), shadow - Offset(grip.width * 0.6f, grip.height * 0.6f), Size(grip.width * 1.2f, grip.height * 1.2f))
             picture(art.lever, Offset(x - grip.width / 2, y - grip.height / 2), grip)
         }
-        Label(label, 11.sp, BrassLight, Modifier.fillMaxWidth().padding(top = 4.dp, start = 2.dp, end = 2.dp), family = limelight(), bold = false, spacing = 0.5.sp, shadow = Shadow(Color.Black, Offset(0f, 2f), 3f))
+        Label(label, 17.sp, BrassLight, Modifier.fillMaxWidth().padding(top = 4.dp, start = 2.dp, end = 2.dp), family = yellowtail(), bold = false, shadow = Shadow(Color.Black, Offset(0f, 2f), 3f))
     }
 }
 

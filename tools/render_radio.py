@@ -524,15 +524,94 @@ def grille():
     render("grille")
 
 
+def ivorywork(down):
+    """Old piano ivory: cream with fine lengthwise grain, yellowed where the light never reached."""
+    m = material("ivory", (0.84, 0.72, 0.49) if not down else (0.72, 0.55, 0.31), 0.13, coat=1.0)
+    n, link = m.node_tree.nodes, m.node_tree.links.new
+    b = n["Principled BSDF"]
+    base = tuple(b.inputs["Base Color"].default_value)
+    geo = n.new("ShaderNodeNewGeometry")
+    stretch = n.new("ShaderNodeMapping")
+    stretch.inputs["Scale"].default_value = (0.5, 9.0, 1.0)
+    link(geo.outputs["Position"], stretch.inputs["Vector"])
+    grain = n.new("ShaderNodeTexNoise")
+    grain.inputs["Scale"].default_value, grain.inputs["Detail"].default_value = 1.6, 4.0
+    link(stretch.outputs["Vector"], grain.inputs["Vector"])
+    ramp = n.new("ShaderNodeMapRange")
+    ramp.inputs["From Min"].default_value, ramp.inputs["From Max"].default_value = 0.42, 0.62
+    link(grain.outputs["Fac"], ramp.inputs["Value"])
+    mix = n.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    link(ramp.outputs["Result"], mix.inputs["Factor"])
+    mix.inputs["A"].default_value = base
+    mix.inputs["B"].default_value = (base[0] * 0.93, base[1] * 0.90, base[2] * 0.83, 1)
+    link(mix.outputs["Result"], b.inputs["Base Color"])
+    return m
+
+
 def key(down):
-    reset(360, 260, 96)
-    sun(2.5, (-34, -26, 0))
+    """An ivory piano key in a moulded gilt surround."""
+    reset(360, 260, 128)
+    sun(2.4, (-34, -26, 0))
     area((-3, 3, 5), 90, 2)
-    z = -0.18 if down else 0.12
-    slab(3.4, 2.4, 0.3, -0.6, -0.25, bakelite(), bevel=0.08)
-    ivory = bumpy(material("ivory", (0.82, 0.69, 0.47) if not down else (0.72, 0.55, 0.32), 0.24, coat=0.5), 14, 0.02)
-    slab(3.05, 2.05, 0.24, -0.3, z + 0.35, ivory, bevel=0.2)
+    studio(0.6)
+    z = -0.12 if down else 0.14
+
+    def ring(w, h, r, height, rad, mat):
+        tube_path([(x, y, height) for x, y in rounded_outline(w, h, r, 24)], rad, mat)
+
+    studio(0.4)
+    slab(3.4, 2.4, 0.5, -0.6, -0.25, bakelite(), bevel=0.08)
+    ring(3.26, 2.26, 0.48, -0.16, 0.12, brass(0.14))
+    slab(2.9, 1.92, 0.38, -0.3, z + 0.3, curved(ivorywork(down), 2.6, 0.16, 0.9, 0.05, 0.6), bevel=0.3)
+    ring(2.34, 1.36, 0.22, z + 0.3, 0.022, brass(0.12))
     render("key_down" if down else "key")
+
+
+def wings():
+    """The fluted mint band of a 1950s set: ribs drawn in at the middle, flaring to the sides."""
+    reset(1000, 180, 128)
+    sun(2.6)
+    area((-5, 4, 5), 240, 3)
+    studio(0.7)
+    mint = aged(material("mint", (0.33, 0.62, 0.45), 0.18, coat=0.6), 0.3)
+    gilt = brass(0.14)
+
+    def run(y0, rad, mat, z=0.0):
+        pts = [(-5.2 + 10.4 * t / 80, y0 * (0.30 + 0.70 * min(abs(-5.2 + 10.4 * t / 80) / 5, 1) ** 1.6), z) for t in range(81)]
+        tube_path(pts, rad, mat, cyclic=False)
+
+    bed = aged(material("bed", (0.20, 0.44, 0.31), 0.22, coat=0.6), 0.5)
+    for i in range(23):
+        run(-0.66 + 0.06 * i, 0.07, bed, -0.1)
+    for i in range(6):
+        run(-0.56 + 0.224 * i, 0.105 - 0.008 * abs(i - 2.5), mint, 0.04)
+    for y in (-0.78, 0.78):
+        run(y, 0.075, gilt, 0.05)
+    render("wings")
+
+
+def badge():
+    """The maker's badge that pins the ribs together."""
+    reset(300, 180, 160)
+    sun(2.6)
+    area((-3, 3, 5), 100, 2)
+    studio()
+
+    def ring(w, h, r, z, rad, mat):
+        tube_path([(x, y, z) for x, y in rounded_outline(w, h, r, 32)], rad, mat)
+
+    slab(2.7, 1.5, 0.6, -0.3, 0.05, bakelite((0.09, 0.015, 0.008)), bevel=0.08)
+    ring(2.7, 1.5, 0.6, 0.08, 0.11, brass(0.14))
+    ring(2.34, 1.16, 0.45, 0.08, 0.03, brass(0.12))
+    cu = bpy.data.curves.new("mark", "FONT")
+    cu.body = "C&C"
+    cu.font = bpy.data.fonts.load(os.path.join(FONTS, "yellowtail.ttf"))
+    cu.size, cu.align_x, cu.align_y = 1.05, "CENTER", "CENTER"
+    cu.extrude, cu.offset, cu.bevel_depth = 0.05, 0.008, 0.012
+    o = add(bpy.data.objects.new("mark", cu), brass(0.1))
+    o.location = (0, 0.02, 0.12)
+    render("badge")
 
 
 def valve(hot):
@@ -644,7 +723,7 @@ def words(name, text, font, size, w, h, extrude):
 
 
 PARTS = {
-    "wood": wood, "cloth": cloth, "frame": frame, "plate": plate, "lever": lever, "dialframe": dialframe, "grille": grille,
+    "wood": wood, "cloth": cloth, "frame": frame, "plate": plate, "lever": lever, "wings": wings, "badge": badge, "dialframe": dialframe, "grille": grille,
     "key": lambda: key(False), "key_down": lambda: key(True),
     "valve_cold": lambda: valve(False), "valve_hot": lambda: valve(True), "bean": bean,
     "script": lambda: words("script", "Cinder&Cream", "yellowtail.ttf", 2.0, 1200, 330, 0.09),

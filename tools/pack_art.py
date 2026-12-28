@@ -74,11 +74,11 @@ def inlay(w=64, h=512):
 save("inlay", inlay(), 90)
 save("cloth", load("cloth").convert("RGB").resize((768, 768), Image.LANCZOS), 88)
 save("frame", trim(load("frame"), 1))
-for n in ("dialframe", "grille", "plate", "lever", "key", "key_down", "script", "time"):
+for n in ("wings", "badge", "dialframe", "grille", "plate", "lever", "key", "key_down", "script", "time"):
     save(n, trim(load(n)))
 for n in ("valve_cold", "valve_hot"):
     save(n, load(n).convert("RGB"), 90)
-for n in ("dialframe", "grille", "frame", "plate", "lever", "key", "script", "time"):
+for n in ("wings", "badge", "dialframe", "grille", "frame", "plate", "lever", "key", "script", "time"):
     print(n, Image.open(os.path.join(dst, n + ".webp")).size)
 
 # ---------- the home screen widget's pieces, put together from the same renders ----------

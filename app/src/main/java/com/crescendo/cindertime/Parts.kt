@@ -41,7 +41,7 @@ class Art(
     val wood: ImageBitmap, val cloth: ImageBitmap, val frame: ImageBitmap, val plate: ImageBitmap,
     val lever: ImageBitmap, val key: ImageBitmap, val keyDown: ImageBitmap,
     val cold: ImageBitmap, val hot: ImageBitmap,
-    val dial: ImageBitmap, val grille: ImageBitmap, val card: ImageBitmap, val inlay: ImageBitmap,
+    val dial: ImageBitmap, val wings: ImageBitmap, val badge: ImageBitmap, val grille: ImageBitmap, val card: ImageBitmap, val inlay: ImageBitmap,
 )
 
 @Composable
@@ -58,8 +58,10 @@ fun rememberArt(): Art {
     val dial = ImageBitmap.imageResource(R.drawable.dialframe)
     val grille = ImageBitmap.imageResource(R.drawable.grille)
     val card = ImageBitmap.imageResource(R.drawable.card)
+    val wings = ImageBitmap.imageResource(R.drawable.wings)
+    val badge = ImageBitmap.imageResource(R.drawable.badge)
     val inlay = ImageBitmap.imageResource(R.drawable.inlay)
-    return remember { Art(wood, cloth, frame, plate, lever, key, keyDown, cold, hot, dial, grille, card, inlay) }
+    return remember { Art(wood, cloth, frame, plate, lever, key, keyDown, cold, hot, dial, wings, badge, grille, card, inlay) }
 }
 
 /** Draws [image] into the given box. */
@@ -108,6 +110,18 @@ fun DrawScope.recess(corner: Float, spread: Float) {
 
 /** A sheen lying across glass. */
 val Glass = Brush.linearGradient(0f to Color.White.copy(alpha = 0.20f), 0.28f to Color.White.copy(alpha = 0.04f), 0.5f to Color.Transparent, 1f to Color.White.copy(alpha = 0.07f))
+
+/** The soft shadow a part standing proud of the cabinet throws, lamp above and a little to the left. */
+fun DrawScope.cast(image: ImageBitmap, at: Offset, size: Size, depth: Float) {
+    val dark = androidx.compose.ui.graphics.ColorFilter.tint(Color.Black.copy(alpha = 0.13f))
+    for (i in 1..5) {
+        val d = depth * i / 5
+        drawImage(
+            image, dstOffset = androidx.compose.ui.unit.IntOffset((at.x + d * 0.5f).toInt(), (at.y + d).toInt()),
+            dstSize = androidx.compose.ui.unit.IntSize(size.width.toInt(), size.height.toInt()), colorFilter = dark,
+        )
+    }
+}
 
 @Composable
 fun limelight() = FontFamily(Font(R.font.limelight))

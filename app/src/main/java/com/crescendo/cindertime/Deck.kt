@@ -350,9 +350,12 @@ private fun Dial(art: Art, send: (String) -> Unit, modifier: Modifier) {
             val hair = 1.dp.toPx()
             fun arc(f: Float, width: Float) = drawArc(ink.copy(alpha = 0.8f), 196f, 148f, false, Offset(hub.x - rx * f, hub.y - ry * f), Size(2 * rx * f, 2 * ry * f), style = Stroke(width))
             arc(1f, hair); arc(0.9f, hair); arc(0.42f, hair)
-            for (t in 0..74) {
-                val b = 196f + 2f * t
-                drawLine(ink.copy(alpha = 0.8f), on(b, if (t % 5 == 0) 0.87f else 0.9f), on(b, 1f), if (t % 5 == 0) hair * 1.4f else hair * 0.7f)
+            // a tick every 20 kHz, so the needle can be read against them: longer at each hundred, heaviest at a number
+            for (kHz in DialMarks.first()..DialMarks.last() step 20) {
+                val b = bearingOf(kHz.toFloat())
+                val major = kHz in DialMarks
+                val long = major || kHz % 100 == 0
+                drawLine(ink.copy(alpha = 0.8f), on(b, if (long) 0.87f else 0.9f), on(b, 1f), if (major) hair * 1.8f else hair * 0.7f)
             }
             // lettering sized in pixels of the card, centred a little above [where]'s baseline as print sits
             fun text(words: String, where: Offset, tall: Float, color: Color = ink, family: FontFamily = serif, spacing: Float = 0f) {

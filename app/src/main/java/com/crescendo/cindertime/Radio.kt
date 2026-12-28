@@ -8,10 +8,10 @@ import androidx.compose.runtime.setValue
 val Stations = listOf("rain" to "Rainy Ballad", "bossa" to "Midnight Bossa", "keys" to "Warm Keys", "trio" to "Late Trio")
 
 /** Where each station is found on the dial, in kHz. */
-val Frequencies = listOf(560, 740, 1170, 1520)
+val Frequencies = listOf(600, 800, 1200, 1600)
 
-/** The numbers printed on the dial; they stand evenly apart, so the scale opens out at the low end as real ones do. */
-val DialMarks = listOf(530, 600, 700, 850, 1000, 1200, 1400, 1600)
+/** The numbers printed on an AM dial, each station on one of them; they stand evenly apart, so the scale opens out at the low end as real ones do. */
+val DialMarks = listOf(540, 600, 700, 800, 1000, 1200, 1400, 1600)
 private const val FirstMark = 206f
 private const val MarkGap = 18.3f
 

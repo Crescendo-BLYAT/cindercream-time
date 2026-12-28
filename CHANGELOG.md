@@ -5,5 +5,5 @@ who install the app: the update page shows it. Start each section with `## 1.2.3
 
 ## 1.0.0
 
-- The first radio: four stations at 560, 740, 1170 and 1520 kHz, tuned by dragging the needle.
+- The first radio: four stations at 600, 800, 1200 and 1600 kHz, tuned by dragging the needle.
 - Android app with a home screen widget, and a Windows app that can serve a paired phone fresh records.

@@ -7,6 +7,38 @@ import androidx.compose.runtime.setValue
 /** The stations on the dial; the first name picks the station's [Style]. */
 val Stations = listOf("rain" to "Rainy Ballad", "bossa" to "Midnight Bossa", "keys" to "Warm Keys", "trio" to "Late Trio")
 
+/** Where each station is found on the dial, in kHz. */
+val Frequencies = listOf(560, 740, 1170, 1520)
+
+/** The numbers printed on the dial; they stand evenly apart, so the scale opens out at the low end as real ones do. */
+val DialMarks = listOf(530, 600, 700, 850, 1000, 1200, 1400, 1600)
+private const val FirstMark = 206f
+private const val MarkGap = 18.3f
+
+/** Where [kHz] lies on the scale, in degrees clockwise from three o'clock. */
+fun bearingOf(kHz: Float): Float {
+    val i = (DialMarks.indexOfLast { it <= kHz }).coerceIn(0, DialMarks.size - 2)
+    val part = (kHz - DialMarks[i]) / (DialMarks[i + 1] - DialMarks[i])
+    return FirstMark + MarkGap * (i + part)
+}
+
+/** The other way about, held to the ends of the scale. */
+fun frequencyAt(bearing: Float): Float {
+    val at = ((bearing - FirstMark) / MarkGap).coerceIn(0f, DialMarks.size - 1f)
+    val i = at.toInt().coerceAtMost(DialMarks.size - 2)
+    return DialMarks[i] + (at - i) * (DialMarks[i + 1] - DialMarks[i])
+}
+
+/** The station nearest a needle at [bearing], and how much static is heard there: none on the station, all between two. */
+fun reception(bearing: Float): Pair<Int, Float> {
+    val at = Frequencies.map { bearingOf(it.toFloat()) }
+    val nearest = at.indices.minBy { kotlin.math.abs(at[it] - bearing) }
+    val off = bearing - at[nearest]
+    val neighbour = at.getOrNull(if (off > 0) nearest + 1 else nearest - 1)
+    val half = if (neighbour == null) 12f else kotlin.math.abs(neighbour - at[nearest]) / 2
+    return nearest to ((kotlin.math.abs(off) - 1.5f) / (half - 1.5f)).coerceIn(0f, 1f)
+}
+
 val SleepSteps = listOf(0, 15, 30, 45, 60)
 
 /** Where the knobs and the dial are remembered. */
@@ -22,6 +54,10 @@ object Radio {
     var station by mutableStateOf(0)
     /** Counts presses of NEXT: the band drops the record and writes another. */
     @Volatile var skips = 0
+    /** Where a finger holds the needle while tuning; null once let go. */
+    var needle by mutableStateOf<Float?>(null)
+    /** Static between stations, 0..1, heard only while the needle is held. */
+    @Volatile var static = 0f
     var record by mutableStateOf("")
     /** How far the needle is through the record, 0..1. */
     var progress by mutableStateOf(0f)

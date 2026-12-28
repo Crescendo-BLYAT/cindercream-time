@@ -11,6 +11,17 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 
 class BandTest {
+    @Test fun everyStationIsFoundAtItsFrequency() {
+        Frequencies.forEachIndexed { i, f ->
+            val (near, rush) = reception(bearingOf(f.toFloat()))
+            org.junit.Assert.assertEquals(i, near)
+            org.junit.Assert.assertEquals(0f, rush, 0f)
+            org.junit.Assert.assertEquals(f.toFloat(), frequencyAt(bearingOf(f.toFloat())), 0.5f)
+        }
+        val between = (bearingOf(Frequencies[1].toFloat()) + bearingOf(Frequencies[2].toFloat())) / 2
+        org.junit.Assert.assertEquals(1f, reception(between).second, 0.01f)
+    }
+
     private val assets = File("src/main/assets/model")
 
     /** A stand-in model: always the first token allowed, so the guard rails are all that shapes the notes. */

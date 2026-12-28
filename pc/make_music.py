@@ -35,6 +35,11 @@ class Composer:
         os.environ["ACESTEP_CHECKPOINTS_DIR"] = os.path.join(work, "checkpoints")
         os.environ["HF_HUB_OFFLINE"] = "1"  # everything is on disk; nothing may be fetched from here on
         sys.path.insert(0, os.path.abspath(source))
+        # On AMD's ROCm the composer would default to full precision, which fills the shared memory and crawls:
+        # half precision made a 150 s record in about a minute on a Radeon 880M, against five on its processor.
+        os.environ.setdefault("ACESTEP_ROCM_DTYPE", "bfloat16")
+        # its guess at free graphics memory is far too low for a chip that shares the computer's
+        os.environ.setdefault("ACESTEP_SKIP_VRAM_PREFLIGHT", "1")
         import torch
         from acestep.handler import AceStepHandler
         from acestep.llm_inference import LLMHandler
@@ -42,7 +47,10 @@ class Composer:
         torch.set_num_threads(max(1, (os.cpu_count() or 4) // 2))
         self.dit = AceStepHandler()
         self.dit._ensure_models_present = lambda **_: None  # it would fetch the 3.7 GB language model, which is not used
-        status, ok = self.dit.initialize_service(project_root=work, config_path="acestep-v15-turbo", device="cpu")
+        # the graphics chip where this PyTorch can use one (NVIDIA CUDA, or AMD ROCm which answers to the same name)
+        device = "cuda" if torch.cuda.is_available() else "cpu"
+        print(f"composing on the {'graphics chip' if device == 'cuda' else 'processor'}", flush=True)
+        status, ok = self.dit.initialize_service(project_root=work, config_path="acestep-v15-turbo", device=device)
         if not ok:
             raise RuntimeError(status)
         self.llm = LLMHandler()  # never initialised

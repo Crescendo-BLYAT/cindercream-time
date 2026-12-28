@@ -23,7 +23,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.foundation.layout.Arrangement
@@ -265,9 +265,6 @@ private fun Band(art: Art, modifier: Modifier) = Canvas(modifier) {
     picture(art.badge, Offset((size.width - wide) / 2, (size.height - tall) / 2), Size(wide, tall))
 }
 
-/** Where each station sits on the upper arc, in degrees clockwise from three o'clock. */
-private val Bearings = listOf(210f, 245f, 295f, 330f)
-
 /**
  * The frequency window: a yellowed card in a bronze oval, lit from behind, with the needle swinging from a
  * hub near the bottom. Tap or sweep across it to tune.
@@ -276,7 +273,11 @@ private val Bearings = listOf(210f, 245f, 295f, 330f)
 private fun Dial(art: Art, send: (String) -> Unit, modifier: Modifier) {
     val hands = rememberHands()
     val station = Radio.station
-    val needle by animateFloatAsState(Bearings[station], spring(dampingRatio = 0.55f, stiffness = 70f), label = "needle")
+    // under a finger the needle goes where it is put; let go, it swings home to the station
+    val needle by animateFloatAsState(
+        Radio.needle ?: bearingOf(Frequencies[station].toFloat()),
+        if (Radio.needle != null) spring(stiffness = 2000f) else spring(dampingRatio = 0.55f, stiffness = 70f), label = "needle",
+    )
     val lamp by animateFloatAsState(if (Radio.playing) 1f else 0.55f, spring(stiffness = 9f), label = "lamp")
     val breath by animateFloatAsState((Radio.levels.all * 6f).coerceIn(0f, 1f), spring(stiffness = 60f), label = "breath")
     val serif = FontFamily.Serif
@@ -288,15 +289,23 @@ private fun Dial(art: Art, send: (String) -> Unit, modifier: Modifier) {
             if (Radio.playing) send(SHOW)
         }
     }
-    // the station whose bearing is nearest to a touch, as seen from the hub
-    val nearest = { at: Offset, window: androidx.compose.ui.unit.IntSize ->
+    // the bearing of a touch as seen from the hub
+    val toward = { at: Offset, window: androidx.compose.ui.unit.IntSize ->
         val w = minOf(window.width.toFloat(), window.height * DialShape)
         val h = w / DialShape
         val dx = (at.x - window.width / 2f) / (w * 0.39f)
         val dy = (at.y - ((window.height - h) / 2 + h * Hub)) / (h * 0.525f)
-        val bearing = (Math.toDegrees(kotlin.math.atan2(dy, dx).toDouble()).toFloat() + 360f) % 360f
-        Bearings.indices.minBy { val d = kotlin.math.abs(Bearings[it] - bearing); minOf(d, 360f - d) }
+        val degrees = (Math.toDegrees(kotlin.math.atan2(dy, dx).toDouble()).toFloat() + 360f) % 360f
+        // below the hub, the needle stays at whichever end of the scale is nearer
+        if (degrees < 90f) 344f else if (degrees < 196f) 196f else degrees.coerceAtMost(344f)
     }
+    val hold = { bearing: Float ->
+        val (near, rush) = reception(bearing)
+        Radio.needle = bearing
+        Radio.static = rush
+        pick(near)
+    }
+    val letGo = { Radio.needle = null; Radio.static = 0f }
     Canvas(
         modifier
             .onGloballyPositioned {
@@ -304,9 +313,14 @@ private fun Dial(art: Art, send: (String) -> Unit, modifier: Modifier) {
                 val w = minOf(b.width, b.height * DialShape)
                 window = Rect(b.center - Offset(w / 2, w / DialShape / 2), Size(w, w / DialShape))
             }
-            .semantics { contentDescription = "Station ${Stations[station].second}"; onClick("Next station") { pick((station + 1) % Stations.size); true } }
-            .pointerInput(station) { detectTapGestures { pick(nearest(it, size)) } }
-            .pointerInput(station) { detectHorizontalDragGestures { change, _ -> change.consume(); pick(nearest(change.position, size)) } },
+            .semantics { contentDescription = "Station ${Stations[station].second}, ${Frequencies[station]} kilohertz"; onClick("Next station") { pick((station + 1) % Stations.size); true } }
+            .pointerInput(Unit) { detectTapGestures { pick(reception(toward(it, size)).first) } }
+            .pointerInput(Unit) {
+                detectDragGestures(onDragStart = { hold(toward(it, size)) }, onDragEnd = { letGo() }, onDragCancel = { letGo() }) { change, _ ->
+                    change.consume()
+                    hold(toward(change.position, size))
+                }
+            },
     ) {
         val w = minOf(size.width, size.height * DialShape)
         val h = w / DialShape
@@ -347,13 +361,18 @@ private fun Dial(art: Art, send: (String) -> Unit, modifier: Modifier) {
                 drawText(laid, topLeft = Offset(where.x - laid.size.width / 2f, where.y + tall * 0.35f - laid.firstBaseline))
             }
             val figures = h * 0.043f
-            listOf("530", "600", "700", "850", "1000", "1200", "1400", "1600").forEachIndexed { i, n -> text(n, on(206f + 18.3f * i, 1.11f), figures) }
-            listOf("88", "92", "96", "100", "104", "108").forEachIndexed { i, n -> text(n, on(212f + 23.2f * i, 0.31f), figures) }
-            val names = minOf(h * 0.056f, w * 0.039f)
+            DialMarks.forEach { text("$it", on(bearingOf(it.toFloat()), 1.11f), figures) }
+            text("kHz", on(270f, 1.11f), figures * 0.9f, spacing = 0.1f)
+            val names = minOf(h * 0.052f, w * 0.037f)
             Stations.forEachIndexed { i, (_, name) ->
                 val color = if (i == station) Color(0xFF9A1C08) else ink
-                val where = on(Bearings[i], 0.66f)
-                name.uppercase().split(" ").forEachIndexed { line, word -> text(word, where + Offset(0f, (line - 0.5f) * names * 1.1f), names, color) }
+                val bearing = bearingOf(Frequencies[i].toFloat())
+                // a red pip on the scale where the station comes in, and its name and number beneath
+                drawCircle(Needle, w * 0.007f, on(bearing, 0.95f))
+                val where = on(bearing, 0.66f)
+                (name.uppercase().split(" ") + "${Frequencies[i]}").forEachIndexed { line, word ->
+                    text(word, where + Offset(0f, (line - 0.9f) * names * 1.08f), names, color)
+                }
             }
             text("Cinder&Cream", Offset(hub.x, at.y + h * 0.815f), h * 0.105f, family = script)
             text("LOFI \u00B7 CAF\u00C9 \u00B7 JAZZ", Offset(hub.x, at.y + h * 0.885f), h * 0.032f, spacing = 0.3f)

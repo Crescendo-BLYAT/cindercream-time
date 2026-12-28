@@ -46,12 +46,13 @@ fun rememberHands(): Hands = remember { Hands() }
 
 /** Where things live: what was installed, and what the set keeps for this person. */
 object Places {
-    val home = File(System.getProperty("cinder.home") ?: System.getProperty("compose.application.resources.dir") ?: ".")
+    /** The folder the program was installed into, beside its own executable. */
+    val home = File(System.getProperty("cinder.home") ?: System.getProperty("jpackage.app-path")?.let { File(it).parent } ?: ".")
     val data = File(System.getProperty("cinder.data") ?: "${System.getenv("LOCALAPPDATA")}\\CinderCreamTime").apply { mkdirs() }
     val python = File(System.getProperty("cinder.python") ?: File(home, "python/python.exe").path)
     val companion = File(System.getProperty("cinder.companion") ?: File(home, "pc/companion.py").path)
     val source = File(System.getProperty("cinder.source") ?: File(home, "ace-step").path)
-    val ffmpeg = System.getProperty("cinder.ffmpeg") ?: File(home, "ffmpeg.exe").takeIf { it.exists() }?.path ?: "ffmpeg"
+    val ffmpeg = System.getProperty("cinder.ffmpeg") ?: File(home, "ffmpeg/ffmpeg.exe").takeIf { it.exists() }?.path ?: "ffmpeg"
     val records = File(System.getProperty("cinder.records") ?: File(home, "records").path)
     val sounds = File(System.getProperty("cinder.sounds") ?: File(home, "sounds.sf2").path)
     /** The band's models, fetched by the installer. */

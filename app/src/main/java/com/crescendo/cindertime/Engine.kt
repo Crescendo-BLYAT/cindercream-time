@@ -171,6 +171,7 @@ object Engine {
             .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
             .setAudioFormat(format).setBufferSizeInBytes(maxOf(min, frames * 32)).build()
         val chain = Chain()
+        val hiss = Static()
         val buf = FloatArray(frames * 2)
         var orchestra: Orchestra? = null
         var station = Radio.station
@@ -231,6 +232,7 @@ object Engine {
                     for ((data, pos) in voices) if (pos[0] < data.size) s += data[pos[0]++]
                     s
                 }
+                if (music) hiss.mix(buf, frames, Radio.static, t.volume)
                 voices.removeAll { it.second[0] >= it.first.size }
                 track.write(buf, 0, frames * 2, AudioTrack.WRITE_BLOCKING)
                 // once a minute while playing, take whatever the computer has finished since

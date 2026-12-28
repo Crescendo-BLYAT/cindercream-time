@@ -162,6 +162,7 @@ object Engine {
         val line = AudioSystem.getSourceDataLine(format)
         line.open(format, frames * 4 * 4)
         val chain = Chain()
+        val hiss = Static()
         val buf = FloatArray(frames * 2)
         val bytes = ByteArray(frames * 4)
         var orchestra: Orchestra? = null
@@ -219,6 +220,7 @@ object Engine {
                     for ((data, pos) in voices) if (pos[0] < data.size) s += data[pos[0]++]
                     s
                 }
+                if (music) hiss.mix(buf, frames, Radio.static, t.volume)
                 voices.removeAll { it.second[0] >= it.first.size }
                 for (i in 0 until frames * 2) {
                     val v = (buf[i].coerceIn(-1f, 1f) * 32767).toInt()

@@ -80,6 +80,29 @@ data class Tone(
 class Levels(val all: Float, val low: Float, val high: Float)
 
 /** Music in, finished stereo out: tone controls, the valve stage, then the room around it. */
+/** The rush between stations: it rises as the needle leaves one, and the music falls away under it. */
+class Static {
+    private val rnd = java.util.Random()
+    private var level = 0f
+    private var low = 0f
+    private var whistle = 0.0
+
+    fun mix(buf: FloatArray, frames: Int, amount: Float, volume: Float) {
+        for (i in 0 until frames) {
+            level += (amount - level) * 0.001f
+            if (level < 0.001f) continue
+            val white = rnd.nextFloat() * 2 - 1
+            low += (white - low) * 0.35f
+            // the faint whistle of a set hunting for its carrier
+            whistle += (900.0 + 1400.0 * level) / RATE
+            val s = (low * 0.16f + kotlin.math.sin(whistle * 2 * Math.PI).toFloat() * 0.012f) * level * volume
+            val keep = 1f - 0.92f * level
+            buf[i * 2] = (buf[i * 2] * keep + s).coerceIn(-1f, 1f)
+            buf[i * 2 + 1] = (buf[i * 2 + 1] * keep + s).coerceIn(-1f, 1f)
+        }
+    }
+}
+
 class Chain(private val rnd: Random = Random(7)) {
     private val bass = Array(2) { Biquad() }
     private val treble = Array(2) { Biquad() }

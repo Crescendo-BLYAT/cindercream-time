@@ -30,7 +30,7 @@ The companion composes new records with [ACE-Step 1.5](https://github.com/ace-st
 2. Run `pc\Start companion.cmd`. Windows may ask whether Python may accept connections: the phone needs it allowed on private networks.
 3. Point the phone's camera at the code on the page that opens, tap the link and choose **Pair**.
 
-Each run composes 12 new records (`--per-run`), about an hour at low priority, and each reaches the phone as it is finished; past 500 MB the oldest make way. The phone fetches over Wi-Fi only, and plays what it has kept when the computer is away. Requests need the pairing token; traffic on the local network is plain HTTP (Tailscale encrypts its own).
+Each run composes 12 new records (`--per-run`): about an hour on a processor, or about a quarter of an hour on an AMD graphics chip with AMD's ROCm build of PyTorch installed (`torch[device-gfx1150]` from stable.repo.amd.com/rocm/whl-next for a Radeon 880M/890M), and each reaches the phone as it is finished; past 500 MB the oldest make way. The phone fetches over Wi-Fi only, and plays what it has kept when the computer is away. Requests need the pairing token; traffic on the local network is plain HTTP (Tailscale encrypts its own).
 
 The packed records are made with `python pc/make_music.py <ace-step source> <music-gen folder>`.
 

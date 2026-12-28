@@ -14,7 +14,7 @@ sourceSets.main {
     kotlin.srcDir("$phone/java")
     kotlin.include(
         "*.kt",
-        *listOf("Composer", "Deck", "Dsp", "OrtBrain", "Parts", "Radio", "Records", "Sampler").map { "com/crescendo/cindertime/$it.kt" }.toTypedArray(),
+        *listOf("Composer", "Deck", "Dsp", "OrtBrain", "Parts", "Radio", "Records", "Sampler", "UpdateUi", "Updates").map { "com/crescendo/cindertime/$it.kt" }.toTypedArray(),
     )
     resources.srcDir("$phone/res/drawable-nodpi")
     resources.srcDir("$phone/res/font")
@@ -23,6 +23,7 @@ sourceSets.main {
 dependencies {
     implementation(compose.desktop.currentOs)
     implementation("com.microsoft.onnxruntime:onnxruntime:1.32.0")
+    implementation("org.json:json:20250517")
     testImplementation(kotlin("test"))
 }
 

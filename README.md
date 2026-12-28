@@ -34,6 +34,13 @@ Each run composes 12 new records (`--per-run`): about an hour on a processor, or
 
 The packed records are made with `python pc/make_music.py <ace-step source> <music-gen folder>`.
 
+## Releases and updating
+
+Both apps read `update.json` on `main` (GitHub's release list if that fails) once a day, and show a banner on the
+About page when a newer version is out. A release is tagged `v1.2.3`, carries `CinderCreamTime-1.2.3.apk` and
+`CinderCreamTime-Setup-1.2.3.exe`, and takes its notes from `CHANGELOG.md`. While this repository is private the apps
+cannot see its releases, so no banner appears.
+
 ## Credits
 
 - Music model: [skytnt/midi-model-tv2o-medium](https://huggingface.co/skytnt/midi-model-tv2o-medium), Apache-2.0

@@ -10,6 +10,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -88,47 +90,65 @@ private fun PairedCard() {
 }
 
 @Composable
-fun About(back: () -> Unit) {
+fun About(back: () -> Unit, onUpdate: () -> Unit) {
     val context = LocalContext.current
     val open = { url: String ->
         try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
         catch (e: ActivityNotFoundException) { Toast.makeText(context, "No app here can open $url", Toast.LENGTH_LONG).show() }
     }
-    val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName
-    Box(Modifier.fillMaxSize().background(Color.Black), Alignment.TopCenter) {
-        Column(Modifier.widthIn(max = 520.dp).fillMaxWidth().verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding(), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
-            Image(
-                painterResource(R.drawable.logo), "Cinder&Cream Time",
-                Modifier.widthIn(max = 380.dp).fillMaxWidth().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
-                    drawContent()
-                    drawRect(Brush.radialGradient(0.62f to Color.Black, 1f to Color.Transparent, center = center, radius = size.width * 0.68f), blendMode = BlendMode.DstIn)
-                },
-                contentScale = ContentScale.FillWidth,
-            )
-            Column(Modifier.padding(horizontal = 18.dp).padding(bottom = 28.dp), Arrangement.spacedBy(12.dp)) {
-                T("Lofi café jazz for late nights", 14.sp, Sub, align = TextAlign.Center)
-                PairedCard()
-                T("Support", 17.sp, weight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
-                val card = RoundedCornerShape(24.dp)
-                Column(Modifier.fillMaxWidth().clip(card).background(CardFill).border(1.dp, Edge, card).padding(16.dp), Arrangement.spacedBy(14.dp)) {
-                    Column {
-                        T("Free to use", 17.sp, weight = FontWeight.SemiBold)
-                        T("If it keeps you company late at night, buy me a coffee. Thank you!", 14.sp, Sub)
-                    }
-                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
-                        listOf(
-                            Triple("Ko-fi", R.drawable.logo_kofi, "https://ko-fi.com/coffeetime_with_crescendo"),
-                            Triple("PayPal", R.drawable.logo_paypal, "https://paypal.me/CrescendoCoffeeTime"),
-                            Triple("Reddit", R.drawable.logo_reddit, "https://www.reddit.com/r/CrescendoTime/"),
-                        ).forEach { (name, logo, url) ->
-                            val chip = RoundedCornerShape(20.dp)
-                            Box(Modifier.weight(1f).height(60.dp).clip(chip).background(Color.White).border(1.dp, Color(0xFFD5DBE4), chip).clickable(role = Role.Button) { open(url) }.padding(14.dp), Alignment.Center) {
-                                Image(painterResource(logo), name, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-                            }
+    val version = context.versionName()
+    val logo = @Composable {
+        Image(
+            painterResource(R.drawable.logo), "Cinder&Cream Time",
+            Modifier.widthIn(max = 380.dp).fillMaxWidth().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+                drawContent()
+                drawRect(Brush.radialGradient(0.62f to Color.Black, 1f to Color.Transparent, center = center, radius = size.width * 0.68f), blendMode = BlendMode.DstIn)
+            },
+            contentScale = ContentScale.Fit,
+        )
+    }
+    val cards = @Composable { wide: Boolean ->
+        Column(Modifier.padding(horizontal = 18.dp).padding(bottom = 28.dp), Arrangement.spacedBy(12.dp)) {
+            if (!wide) T("Lofi café jazz for late nights", 14.sp, Sub, align = TextAlign.Center)
+            UpdateBanner(version, onUpdate)
+            PairedCard()
+            T("Support", 17.sp, weight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
+            val card = RoundedCornerShape(24.dp)
+            Column(Modifier.fillMaxWidth().clip(card).background(CardFill).border(1.dp, Edge, card).padding(16.dp), Arrangement.spacedBy(14.dp)) {
+                Column {
+                    T("Free to use", 17.sp, weight = FontWeight.SemiBold)
+                    T("If it keeps you company late at night, buy me a coffee. Thank you!", 14.sp, Sub)
+                }
+                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+                    listOf(
+                        Triple("Ko-fi", R.drawable.logo_kofi, "https://ko-fi.com/coffeetime_with_crescendo"),
+                        Triple("PayPal", R.drawable.logo_paypal, "https://paypal.me/CrescendoCoffeeTime"),
+                        Triple("Reddit", R.drawable.logo_reddit, "https://www.reddit.com/r/CrescendoTime/"),
+                    ).forEach { (name, logo, url) ->
+                        val chip = RoundedCornerShape(20.dp)
+                        Box(Modifier.weight(1f).height(60.dp).clip(chip).background(Color.White).border(1.dp, Color(0xFFD5DBE4), chip).clickable(role = Role.Button) { open(url) }.padding(14.dp), Alignment.Center) {
+                            Image(painterResource(logo), name, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
                         }
                     }
                 }
-                T("Made by Crescendo_BLYAT \u00B7 v$version", 13.sp, Sub, modifier = Modifier.fillMaxWidth().padding(top = 8.dp), align = TextAlign.Center)
+            }
+            T("Made by Crescendo_BLYAT \u00B7 v$version", 13.sp, Sub, modifier = Modifier.fillMaxWidth().padding(top = 8.dp), align = TextAlign.Center)
+        }
+    }
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black), Alignment.TopCenter) {
+        if (maxWidth > maxHeight) {
+            // on its side the sign keeps the left half, and what can be done stands beside it
+            Row(Modifier.widthIn(max = 1000.dp).fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+                Column(Modifier.weight(0.45f).fillMaxHeight(), Arrangement.Center, Alignment.CenterHorizontally) {
+                    Box(Modifier.weight(1f, false)) { logo() }
+                    T("Lofi café jazz for late nights", 14.sp, Sub, align = TextAlign.Center)
+                }
+                Column(Modifier.weight(0.55f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(top = 16.dp)) { cards(true) }
+            }
+        } else {
+            Column(Modifier.widthIn(max = 520.dp).fillMaxWidth().verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding(), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
+                logo()
+                cards(false)
             }
         }
         Box(Modifier.align(Alignment.TopStart).statusBarsPadding().padding(10.dp).size(48.dp).clip(CircleShape).background(CardFill).clickable(role = Role.Button, onClickLabel = "Back", onClick = back), Alignment.Center) {

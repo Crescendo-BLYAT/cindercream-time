@@ -1,6 +1,7 @@
 package com.crescendo.cindertime
 
 import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.unit.Density
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
@@ -13,9 +14,21 @@ class ShotsTest {
         if (System.getenv("SHOTS") != "1") return
         Radio.load(FileStore)
         val out = File("build/shots").apply { mkdirs() }
-        for ((name, width, height) in listOf(Triple("wide", 1000, 720), Triple("tall", 480, 900), Triple("about", 1000, 1000))) {
+        // as if a newer release were out, to see the banner
+        Updates.check(object : Memory {
+            override fun get(name: String) = mapOf("latest" to "1.1.0", "checked" to "${System.currentTimeMillis()}")[name]
+            override fun put(name: String, value: String) {}
+        }, "1.0.0", "windows", ::setupName)
+        for ((name, width, height) in listOf(Triple("wide", 1000, 720), Triple("tall", 480, 900), Triple("about", 1000, 720), Triple("about-tall", 480, 900), Triple("update", 480, 900))) {
             val scene = ImageComposeScene(width * 2, height * 2, Density(2f)) {
-                if (name == "about") About {} else Deck(onAbout = {}, send = {})
+                when {
+                    name.startsWith("about") -> About({}, {})
+                    name == "update" -> UpdatePage(
+                        "1.0.0", listOf(Release("1.1.0", "2026-01-15", "- A sample line of what changed, long enough\n  to wrap onto a second one.\n- Another.", "x", 280_000_000, null)),
+                        false, org.jetbrains.skia.Image.makeFromEncoded(packed("logo.jpg")).toComposeImageBitmap(), "Your records and settings stay as they are.", {}, {}, {}, {},
+                    )
+                    else -> Deck(onAbout = {}, send = {})
+                }
             }
             var image = scene.render(0)
             for (i in 1..90) image = scene.render(i * 16_000_000L)

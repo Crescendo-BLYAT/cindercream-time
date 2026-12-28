@@ -1,6 +1,19 @@
 package com.crescendo.cindertime
 
+import android.Manifest
 import android.app.AlertDialog
+import android.net.Uri
+import android.os.Build
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.res.imageResource
+import kotlin.concurrent.thread
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import android.content.Intent
 import androidx.compose.runtime.LaunchedEffect
 import android.graphics.Color
@@ -17,10 +30,12 @@ import androidx.compose.runtime.setValue
 
 class MainActivity : ComponentActivity() {
     private var asking by mutableStateOf<Pairing?>(null)
+    private var updating by mutableStateOf(false)
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         Link.read(intent.data)?.let { asking = it }
+        if (intent.action == SHOW_UPDATE) updating = true
     }
 
     /** A link can come from anywhere, so nothing is paired without a yes. */
@@ -45,19 +60,30 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         poll.run()
+        thread { lookForUpdate() }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Radio.load(radioStore())
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
-        if (savedInstanceState == null) Link.read(intent?.data)?.let { asking = it }
+        if (savedInstanceState == null) {
+            Link.read(intent?.data)?.let { asking = it }
+            if (intent?.action == SHOW_UPDATE) updating = true
+            // for the one notice a new version gets
+            if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
+        }
+        updating = updating || savedInstanceState?.getBoolean("updating") == true
+        UpdateJob.schedule(this)
         setContent {
             asking?.let { LaunchedEffect(it) { confirm(it) } }
             var about by rememberSaveable { mutableStateOf(false) }
-            if (about) {
+            if (updating) {
+                BackHandler { updating = false }
+                Update { updating = false }
+            } else if (about) {
                 BackHandler { about = false }
-                About { about = false }
+                About({ about = false }, { updating = true })
             } else {
                 Deck(
                     onAbout = { Engine.key(this); about = true },
@@ -65,6 +91,38 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    @Composable
+    private fun Update(back: () -> Unit) {
+        val current = versionName()
+        var releases by remember { mutableStateOf<List<Release>?>(null) }
+        var failed by remember { mutableStateOf(false) }
+        var asked by remember { mutableStateOf(0) }
+        LaunchedEffect(asked) {
+            failed = false
+            withContext(Dispatchers.IO) { runCatching { Updates.missed(current, ::apkName) } }
+                .onSuccess { found -> found.firstOrNull()?.let { Download.look(apkFile(it.version), it) }; releases = found }
+                .onFailure { failed = true }
+        }
+        UpdatePage(
+            current, releases, failed, loadSign(), "Your records and settings stay as they are.", back,
+            retry = { asked++ },
+            install = { r ->
+                if (Download.state == Download.State.READY) installApk(r.version)
+                else Download.start(apkFile(r.version), r) { runOnUiThread { installApk(r.version) } }
+            },
+            openPage = { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Updates.PAGE))) },
+            modifier = Modifier.statusBarsPadding().navigationBarsPadding(),
+        )
+    }
+
+    @Composable
+    private fun loadSign() = ImageBitmap.imageResource(R.drawable.logo)
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean("updating", updating)
     }
 
     override fun onStop() {

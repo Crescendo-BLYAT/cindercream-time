@@ -4,7 +4,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -83,32 +85,46 @@ private fun ServerCard() {
 }
 
 @Composable
-fun About(back: () -> Unit) {
-    Column(
-        Modifier.fillMaxSize().background(Page).verticalScroll(rememberScrollState()).padding(20.dp),
-        Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally,
-    ) {
-        Column(Modifier.widthIn(max = 520.dp).fillMaxWidth(), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) {
-            Row(Modifier.fillMaxWidth()) { Press("\u2039 Back", back) }
-            Picture("logo.jpg", "Cinder&Cream Time", Modifier.height(300.dp))
-            T("Lofi caf\u00E9 jazz for late nights", 15.sp, Text2)
-            ServerCard()
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Card).padding(18.dp), Arrangement.spacedBy(8.dp)) {
-                T("Free to use", 18.sp, weight = FontWeight.SemiBold)
-                T("If it keeps you company late at night, buy me a coffee. Thank you!", 14.sp, Text2)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    for ((logo, url) in listOf(
-                        "logo_kofi.png" to "https://ko-fi.com/coffeetime_with_crescendo",
-                        "logo_paypal.png" to "https://paypal.me/CrescendoCoffeeTime",
-                        "logo_reddit.png" to "https://www.reddit.com/r/CrescendoTime/",
-                    )) Picture(
-                        logo, logo.substringAfter('_').substringBefore('.'),
-                        Modifier.weight(1f).height(56.dp).clip(RoundedCornerShape(12.dp)).background(Color.White)
-                            .clickable(role = Role.Button) { open(url) }.padding(12.dp),
-                    )
+fun About(back: () -> Unit, onUpdate: () -> Unit) {
+    val cards = @Composable {
+        UpdateBanner(Version, onUpdate)
+        ServerCard()
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Card).padding(18.dp), Arrangement.spacedBy(8.dp)) {
+            T("Free to use", 18.sp, weight = FontWeight.SemiBold)
+            T("If it keeps you company late at night, buy me a coffee. Thank you!", 14.sp, Text2)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                for ((logo, url) in listOf(
+                    "logo_kofi.png" to "https://ko-fi.com/coffeetime_with_crescendo",
+                    "logo_paypal.png" to "https://paypal.me/CrescendoCoffeeTime",
+                    "logo_reddit.png" to "https://www.reddit.com/r/CrescendoTime/",
+                )) Picture(
+                    logo, logo.substringAfter('_').substringBefore('.'),
+                    Modifier.weight(1f).height(56.dp).clip(RoundedCornerShape(12.dp)).background(Color.White)
+                        .clickable(role = Role.Button) { open(url) }.padding(12.dp),
+                )
+            }
+        }
+        T("Made by Crescendo_BLYAT \u00B7 v$Version", 13.sp, Text2)
+    }
+    BoxWithConstraints(Modifier.fillMaxSize().background(Page)) {
+        if (maxWidth > maxHeight) {
+            // the sign keeps the left half, and what can be done stands beside it
+            Row(Modifier.align(Alignment.TopCenter).widthIn(max = 1100.dp).fillMaxSize().padding(20.dp), Arrangement.spacedBy(24.dp)) {
+                Column(Modifier.weight(0.45f).fillMaxHeight(), Arrangement.spacedBy(16.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
+                    Picture("logo.jpg", "Cinder&Cream Time", Modifier.weight(1f, false))
+                    T("Lofi caf\u00E9 jazz for late nights", 15.sp, Text2)
+                }
+                Column(Modifier.weight(0.55f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(top = 48.dp), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) { cards() }
+            }
+        } else {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) {
+                Column(Modifier.widthIn(max = 520.dp).fillMaxWidth(), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) {
+                    Picture("logo.jpg", "Cinder&Cream Time", Modifier.padding(top = 36.dp).height(300.dp))
+                    T("Lofi caf\u00E9 jazz for late nights", 15.sp, Text2)
+                    cards()
                 }
             }
-            T("Made by Crescendo_BLYAT \u00B7 v1.0.0", 13.sp, Text2)
         }
+        Column(Modifier.padding(16.dp)) { Press("\u2039 Back", back) }
     }
 }

@@ -2,8 +2,9 @@
 
     python companion.py <ace-step source> <work folder>
 
-Records collect in <work folder>/library until it holds --limit-gb of them. The phone fetches what
-it lacks whenever it can reach this computer (same network, or Tailscale). Ctrl+C stops it.
+Each run composes --per-run new records (about an hour's work), then only hands them out. They
+collect in <work folder>/library; past --limit-mb the oldest make way. The phone fetches each one
+as it is finished, whenever it can reach this computer (same network, or Tailscale). Ctrl+C stops it.
 Only addresses on a private network or a tailnet are answered, and only with the pairing token.
 """
 import argparse
@@ -60,11 +61,9 @@ def library(folder):
 def keep_making(folder, args, stop):
     from make_music import Composer
     composer = None
-    while not stop.is_set():
+    made = 0
+    while made < args.per_run and not stop.is_set():
         names = library(folder)
-        if sum(os.path.getsize(os.path.join(folder, n)) for n in names) >= args.limit_gb * 1e9:
-            stop.wait(600)
-            continue
         try:
             composer = composer or Composer(args.source, args.work)
             # whichever station has fewest
@@ -73,10 +72,24 @@ def keep_making(folder, args, stop):
             name = f"{station}-{random.choice(FIRST)}-{random.choice(SECOND)}-{seed:06d}.m4a"
             began = time.time()
             composer.make(station, seed, os.path.join(folder, name))
-            print(f"made {name} in {time.time() - began:.0f} s ({len(names) + 1} on the shelf)", flush=True)
+            made += 1
+            print(f"made {name} in {time.time() - began:.0f} s ({made} of {args.per_run})", flush=True)
+            trim(folder, args.limit_mb * 1_000_000)
         except Exception as e:  # a failed record must not take the server down
             print(f"could not make a record: {e}", flush=True)
             stop.wait(60)
+    if not stop.is_set():
+        print("That is this run's share. Still handing them out; Ctrl+C to stop.", flush=True)
+
+
+def trim(folder, limit):
+    """Drops the oldest records until what is left fits."""
+    total = 0
+    for name in library(folder):  # newest first
+        path = os.path.join(folder, name)
+        total += os.path.getsize(path)
+        if total > limit:
+            os.remove(path)
 
 
 def pairing_link(urls, token):
@@ -133,7 +146,8 @@ def main():
     ap.add_argument("work")
     ap.add_argument("--host", default="0.0.0.0")
     ap.add_argument("--port", type=int, default=47821)
-    ap.add_argument("--limit-gb", type=float, default=2.0)
+    ap.add_argument("--limit-mb", type=int, default=500)
+    ap.add_argument("--per-run", type=int, default=12)
     ap.add_argument("--no-make", action="store_true", help="only hand out what is already there")
     args = ap.parse_args()
     args.work = os.path.abspath(args.work)

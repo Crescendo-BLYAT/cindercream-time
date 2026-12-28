@@ -233,6 +233,8 @@ object Engine {
                 }
                 voices.removeAll { it.second[0] >= it.first.size }
                 track.write(buf, 0, frames * 2, AudioTrack.WRITE_BLOCKING)
+                // once a minute while playing, take whatever the computer has finished since
+                if (music && block % (RATE * 60 / frames) == 0) Link.fetch(context)
                 if (++block % 3 == 0) {
                     val l = chain.levels
                     val p = if (record) spinning?.progress ?: 0f else current?.let { it.index.toFloat() / it.tune.bars } ?: 0f

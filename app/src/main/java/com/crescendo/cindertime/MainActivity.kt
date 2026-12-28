@@ -28,15 +28,23 @@ class MainActivity : ComponentActivity() {
         asking = null
         AlertDialog.Builder(this)
             .setTitle("Pair with this computer?")
-            .setMessage("Records will be fetched over Wi-Fi from\n" + pairing.urls.joinToString("\n") + "\nand kept on this phone, up to 2 GB.")
+            .setMessage("Records will be fetched over Wi-Fi from\n" + pairing.urls.joinToString("\n") + "\nand kept on this phone, up to 500 MB.")
             .setPositiveButton("Pair") { _, _ -> Link.pair(this, pairing) }
             .setNegativeButton("Cancel", null)
             .show()
     }
 
+    /** While the set is on screen it asks the computer once a minute for what is newly finished. */
+    private val poll = object : Runnable {
+        override fun run() {
+            Link.fetch(this@MainActivity)
+            window.decorView.postDelayed(this, 60_000)
+        }
+    }
+
     override fun onStart() {
         super.onStart()
-        Link.fetch(this)
+        poll.run()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -61,6 +69,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
+        window.decorView.removeCallbacks(poll)
         Radio.save()
         refreshWidgets(this)
     }

@@ -6,7 +6,7 @@ import java.io.File
 // Every record the set can put on: those packed into the app, and those fetched from a paired computer.
 
 /** How much room fetched records may take on the phone. */
-const val CACHE_LIMIT = 2_000_000_000L
+const val CACHE_LIMIT = 500_000_000L
 
 private val RecordName = Regex("(rain|bossa|keys|trio)(-[a-z0-9]+)+\\.m4a")
 

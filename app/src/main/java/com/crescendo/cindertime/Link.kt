@@ -45,7 +45,7 @@ object Link {
 
     fun unpair(context: Context) = prefs(context).edit().clear().apply()
 
-    /** Wi-Fi or a network that does not count its bytes: two gigabytes must not come over mobile data. */
+    /** Wi-Fi or a network that does not count its bytes: half a gigabyte must not come over mobile data. */
     private fun cheap(context: Context): Boolean {
         val manager = context.getSystemService(ConnectivityManager::class.java)
         val c = manager.getNetworkCapabilities(manager.activeNetwork) ?: return false

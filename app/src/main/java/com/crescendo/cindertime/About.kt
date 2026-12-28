@@ -77,7 +77,7 @@ private fun PairedCard() {
             else "Paired. Fresh records arrive over Wi-Fi when the computer is in reach.",
             14.sp, Sub,
         )
-        if (kept.isNotEmpty()) T("${kept.size} records kept, ${kept.sumOf { it.size } / 1_000_000} MB of 2000 MB", 14.sp, Sub)
+        if (kept.isNotEmpty()) T("${kept.size} records kept, ${kept.sumOf { it.size } / 1_000_000} MB of ${CACHE_LIMIT / 1_000_000} MB", 14.sp, Sub)
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(20.dp)) {
             if (pairing != null) T("Unpair", 15.sp, weight = FontWeight.SemiBold, modifier = Modifier.clickable(role = Role.Button) { Link.unpair(context); pairing = null }.padding(vertical = 10.dp))
             if (kept.isNotEmpty()) T("Clear records", 15.sp, weight = FontWeight.SemiBold, modifier = Modifier.clickable(role = Role.Button) {

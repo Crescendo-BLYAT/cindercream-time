@@ -1,6 +1,13 @@
 package com.crescendo.cindertime
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.EncodeHintType
+import com.google.zxing.qrcode.QRCodeWriter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -56,12 +63,26 @@ private fun Picture(name: String, description: String, modifier: Modifier) {
     Image(image, description, modifier)
 }
 
+/** A QR code, black on white with its quiet margin. */
+@Composable
+private fun QrCode(text: String, modifier: Modifier) {
+    val cells = remember(text) { QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, 0, 0, mapOf(EncodeHintType.MARGIN to 3)) }
+    Canvas(modifier.background(Color.White)) {
+        val step = size.width / cells.width
+        for (y in 0 until cells.height) for (x in 0 until cells.width) {
+            if (cells[x, y]) drawRect(Color.Black, Offset(x * step, y * step), Size(step + 0.5f, step + 0.5f))
+        }
+    }
+}
+
 private fun open(url: String) = Desktop.getDesktop().browse(URI(url))
 
 @Composable
 private fun ServerCard() {
     var records by remember { mutableStateOf(Server.records()) }
-    LaunchedEffect(Unit) { while (true) { records = Server.records(); kotlinx.coroutines.delay(2000) } }
+    var link by remember { mutableStateOf(Server.pairingLink()) }
+    var showing by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { while (true) { records = Server.records(); link = Server.pairingLink(); kotlinx.coroutines.delay(1000) } }
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Card).padding(18.dp),
         Arrangement.spacedBy(10.dp),
@@ -77,9 +98,14 @@ private fun ServerCard() {
         if (Server.running) T(Server.lastLine, 12.sp, Text2)
         if (missing == null) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (Server.running) {
-                Press("Pair a phone") { Server.pair() }
+                Press(if (showing) "Hide the code" else "Pair a phone") { showing = !showing }
                 Press("Stop") { Server.stop() }
             } else Press("Start") { Server.start() }
+        }
+        val code = link
+        if (showing && Server.running && code != null) {
+            QrCode(code, Modifier.size(240.dp).align(Alignment.CenterHorizontally))
+            T("On your phone open About, press Scan QR code, and point it here.", 14.sp, Text2)
         }
     }
 }

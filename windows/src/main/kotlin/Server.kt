@@ -3,14 +3,11 @@ package com.crescendo.cindertime
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import java.awt.Desktop
 import java.io.File
-import java.net.URI
 import kotlin.concurrent.thread
 
 /** The companion, run as a child of this window: it composes records and hands them to the phone. */
 object Server {
-    private const val PORT = 47821
     var running by mutableStateOf(false)
         private set
     var lastLine by mutableStateOf("")
@@ -29,9 +26,10 @@ object Server {
     fun start() {
         if (process?.isAlive == true || missing != null) return
         val builder = ProcessBuilder(
-            Places.python.path, "-I", "-u", "-X", "utf8", Places.companion.path, Places.source.path, Places.data.path,
+            Places.python.path, "-I", "-u", "-X", "utf8", Places.companion.path, Places.source.path, Places.data.path, "--no-page",
         ).directory(Places.data).redirectErrorStream(true)
         builder.environment()["PATH"] = File(Places.ffmpeg).parent.orEmpty() + File.pathSeparator + System.getenv("PATH")
+        linkFile.delete()
         val started = builder.start()
         process = started
         running = true
@@ -51,6 +49,8 @@ object Server {
         running = false
     }
 
-    /** The page with the code for the phone's camera; the companion shows it to this computer only. */
-    fun pair() = Desktop.getDesktop().browse(URI("http://127.0.0.1:$PORT/pair"))
+    private val linkFile = File(Places.data, "pairing-link.txt")
+
+    /** What the phone's camera is shown, once the companion has said where it listens. */
+    fun pairingLink(): String? = linkFile.takeIf { running && it.exists() }?.readText()?.trim()?.ifEmpty { null }
 }

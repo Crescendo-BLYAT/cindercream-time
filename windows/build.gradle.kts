@@ -24,6 +24,7 @@ dependencies {
     implementation(compose.desktop.currentOs)
     implementation("com.microsoft.onnxruntime:onnxruntime:1.32.0")
     implementation("org.json:json:20250517")
+    implementation("com.google.zxing:core:3.5.3")
     testImplementation(kotlin("test"))
 }
 
@@ -39,6 +40,8 @@ compose.desktop {
             targetFormats(TargetFormat.Exe)
             packageName = "CinderCreamTime"
             packageVersion = "1.0.0"
+            vendor = "Crescendo_BLYAT"
+            copyright = "Copyright \u00A9 2026 Crescendo_BLYAT"
             modules("java.desktop", "java.logging", "jdk.crypto.ec", "jdk.unsupported")
             windows { iconFile.set(project.file("icon.ico")) }
         }

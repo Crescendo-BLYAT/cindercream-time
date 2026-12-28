@@ -32,6 +32,8 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.1")
 
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.32.0")
+    // the camera reads the pairing code, as in TailPrint Time
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
 
     testImplementation("junit:junit:4.13.2")
     // the same model runtime for the computer the tests run on

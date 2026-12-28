@@ -18,6 +18,7 @@ import android.content.Intent
 import androidx.compose.runtime.LaunchedEffect
 import android.graphics.Color
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
@@ -31,6 +32,7 @@ import androidx.compose.runtime.setValue
 class MainActivity : ComponentActivity() {
     private var asking by mutableStateOf<Pairing?>(null)
     private var updating by mutableStateOf(false)
+    private var pairings by mutableStateOf(0)
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -44,7 +46,7 @@ class MainActivity : ComponentActivity() {
         AlertDialog.Builder(this)
             .setTitle("Pair with this computer?")
             .setMessage("Records will be fetched over Wi-Fi from\n" + pairing.urls.joinToString("\n") + "\nand kept on this phone, up to 500 MB.")
-            .setPositiveButton("Pair") { _, _ -> Link.pair(this, pairing) }
+            .setPositiveButton("Pair") { _, _ -> Link.pair(this, pairing); pairings++ }
             .setNegativeButton("Cancel", null)
             .show()
     }
@@ -83,7 +85,11 @@ class MainActivity : ComponentActivity() {
                 Update { updating = false }
             } else if (about) {
                 BackHandler { about = false }
-                About({ about = false }, { updating = true })
+                About({ about = false }, { updating = true }, pairings) { scanned ->
+                    val found = Link.read(Uri.parse(scanned))
+                    if (found != null) asking = found
+                    else Toast.makeText(this, "That is not a Cinder&Cream code", Toast.LENGTH_LONG).show()
+                }
             } else {
                 Deck(
                     onAbout = { Engine.key(this); about = true },

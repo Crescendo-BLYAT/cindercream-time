@@ -8,12 +8,21 @@ The Python is copied from the installation the venv was made from, so nothing is
 import glob
 import os
 import shutil
+import stat
 import sys
 
 repo = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 venv, source, ffmpeg = (os.path.abspath(p) for p in sys.argv[1:4])
 stage = os.path.join(repo, "windows", "build", "stage")
-shutil.rmtree(stage, ignore_errors=True)
+
+
+def unlock(remove, path, _):  # the packaged .exe is read-only, which Windows will not delete
+    os.chmod(path, stat.S_IWRITE)
+    remove(path)
+
+
+if os.path.exists(stage):
+    shutil.rmtree(stage, onerror=unlock)
 
 
 def copy(a, b, *leave):

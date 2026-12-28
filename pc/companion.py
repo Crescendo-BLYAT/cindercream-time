@@ -148,6 +148,7 @@ def main():
     ap.add_argument("--port", type=int, default=47821)
     ap.add_argument("--limit-mb", type=int, default=500)
     ap.add_argument("--per-run", type=int, default=12)
+    ap.add_argument("--no-page", action="store_true", help="do not open the pairing page in the browser")
     ap.add_argument("--no-make", action="store_true", help="only hand out what is already there")
     args = ap.parse_args()
     args.work = os.path.abspath(args.work)
@@ -172,8 +173,11 @@ def main():
             kernel.SetPriorityClass.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
             kernel.SetPriorityClass(kernel.GetCurrentProcess(), 0x4000)
         threading.Thread(target=keep_making, args=(folder, args, stop), daemon=True).start()
+    # for the Windows app, which draws the code on its own About page
+    with open(os.path.join(args.work, "pairing-link.txt"), "w") as f:
+        f.write(pairing_link([f"http://{a}:{args.port}" for a in addresses()], token))
     print(f"Pair your phone: open http://127.0.0.1:{args.port}/pair on this computer", flush=True)
-    if not args.no_make:
+    if not (args.no_make or args.no_page):
         webbrowser.open(f"http://127.0.0.1:{args.port}/pair")
     try:
         server.serve_forever()

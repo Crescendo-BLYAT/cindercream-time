@@ -4,6 +4,9 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -67,19 +70,28 @@ private fun T(text: String, size: TextUnit, color: Color = Text1, weight: FontWe
 
 /** Which computer the records come from, and how many are kept. */
 @Composable
-private fun PairedCard() {
+private fun PairedCard(changed: Int, onScanned: (String) -> Unit) {
     val context = LocalContext.current
-    var pairing by remember { mutableStateOf(Link.pairing(context)) }
+    var pairing by remember(changed) { mutableStateOf(Link.pairing(context)) }
+    val scanner = rememberLauncherForActivityResult(ScanContract()) { result -> result.contents?.let(onScanned) }
     var kept by remember { mutableStateOf(Library.cached(context)) }
     val card = RoundedCornerShape(24.dp)
     Column(Modifier.fillMaxWidth().clip(card).background(CardFill).border(1.dp, Edge, card).padding(16.dp), Arrangement.spacedBy(6.dp)) {
         T("Records from your computer", 17.sp, weight = FontWeight.SemiBold)
         T(
-            if (pairing == null) "Not paired. Start the companion on your computer and scan its code with the camera."
+            if (pairing == null) "Not paired. Open Cinder&Cream Time on your computer, go to About, press Start then Pair a phone, and scan the code."
             else "Paired. Fresh records arrive over Wi-Fi when the computer is in reach.",
             14.sp, Sub,
         )
         if (kept.isNotEmpty()) T("${kept.size} records kept, ${kept.sumOf { it.size } / 1_000_000} MB of ${CACHE_LIMIT / 1_000_000} MB", 14.sp, Sub)
+        Box(
+            Modifier.fillMaxWidth().padding(top = 6.dp).height(52.dp).clip(CircleShape)
+                .background(Brush.horizontalGradient(listOf(Color(0xFF19CDF5), Color(0xFF2E78FF))))
+                .clickable(role = Role.Button) {
+                    scanner.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setBeepEnabled(false).setOrientationLocked(false).setPrompt("Point at the code on your computer"))
+                },
+            Alignment.Center,
+        ) { T("Scan QR code", 16.sp, weight = FontWeight.Bold, modifier = Modifier) }
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(20.dp)) {
             if (pairing != null) T("Unpair", 15.sp, weight = FontWeight.SemiBold, modifier = Modifier.clickable(role = Role.Button) { Link.unpair(context); pairing = null }.padding(vertical = 10.dp))
             if (kept.isNotEmpty()) T("Clear records", 15.sp, weight = FontWeight.SemiBold, modifier = Modifier.clickable(role = Role.Button) {
@@ -90,7 +102,7 @@ private fun PairedCard() {
 }
 
 @Composable
-fun About(back: () -> Unit, onUpdate: () -> Unit) {
+fun About(back: () -> Unit, onUpdate: () -> Unit, pairings: Int, onScanned: (String) -> Unit) {
     val context = LocalContext.current
     val open = { url: String ->
         try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
@@ -111,7 +123,7 @@ fun About(back: () -> Unit, onUpdate: () -> Unit) {
         Column(Modifier.padding(horizontal = 18.dp).padding(bottom = 28.dp), Arrangement.spacedBy(12.dp)) {
             if (!wide) T("Lofi café jazz for late nights", 14.sp, Sub, align = TextAlign.Center)
             UpdateBanner(version, onUpdate)
-            PairedCard()
+            PairedCard(pairings, onScanned)
             T("Support", 17.sp, weight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
             val card = RoundedCornerShape(24.dp)
             Column(Modifier.fillMaxWidth().clip(card).background(CardFill).border(1.dp, Edge, card).padding(16.dp), Arrangement.spacedBy(14.dp)) {

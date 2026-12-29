@@ -37,7 +37,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         Link.read(intent.data)?.let { asking = it }
-        if (intent.action == SHOW_UPDATE) updating = true
+        if (intent.action == SHOW_UPDATE && !BuildConfig.PLAY_STORE) updating = true
     }
 
     /** A link can come from anywhere, so nothing is paired without a yes. */
@@ -74,7 +74,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
         if (savedInstanceState == null) {
             Link.read(intent?.data)?.let { asking = it }
-            if (intent?.action == SHOW_UPDATE) updating = true
+            if (intent?.action == SHOW_UPDATE && !BuildConfig.PLAY_STORE) updating = true
             // for the one notice a new version gets
             if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         }

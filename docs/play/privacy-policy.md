@@ -22,6 +22,13 @@ The camera is used only to scan the pairing QR code. The picture is read on your
 
 If you use them, the station and song names are shown in your car or on your home screen. Nothing is sent to the developer.
 
+## Looking for new versions
+
+This depends on where you got the app.
+
+- **From GitHub:** about once a day the app asks GitHub whether a newer version is out, and it downloads one only when you press **Download**. Like any web request, this shows GitHub your IP address. No information about you or your music is sent with it.
+- **From Google Play:** the app does not contact GitHub for new versions. Google Play does the updating.
+
 ## Links
 
 Buttons that open Ko-fi or Reddit take you to those sites in your browser, where their own privacy policies apply.

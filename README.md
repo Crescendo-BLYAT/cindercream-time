@@ -47,7 +47,7 @@ The companion composes new songs with [ACE-Step 1.5](https://github.com/ace-step
 2. Run `pc\Start companion.cmd`. Windows may ask whether Python may accept connections: the phone needs it allowed on private networks.
 3. On the phone open the About page (the flask on the radio), press **Pair to PC**, point it at the code and choose **Pair**.
 
-It composes until it holds 100 songs (`--keep`), then keeps 12 unheard (`--per-run`), and past 2 GB the oldest heard make way. A song takes about a minute on a Radeon 880M with AMD's ROCm build of PyTorch, and several on a processor. The phone fetches over Wi-Fi only. Requests need the pairing token; traffic on the local network is plain HTTP (Tailscale encrypts its own).
+It composes until it holds 100 songs (`--keep`), then keeps 12 unheard (`--per-run`), and past 2 GB the oldest heard make way. How long a song takes depends on your hardware: about 7 minutes on a Radeon 880M with AMD's ROCm build of PyTorch, less on a faster graphics card, and longer on a processor alone. The phone fetches over Wi-Fi only. Requests need the pairing token; traffic on the local network is plain HTTP (Tailscale encrypts its own).
 
 The packed songs are made with `python pc/make_music.py <ace-step source> <music-gen folder>`.
 

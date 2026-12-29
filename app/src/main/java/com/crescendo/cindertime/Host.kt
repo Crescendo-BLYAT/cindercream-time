@@ -12,22 +12,14 @@ import androidx.compose.ui.text.font.FontFamily
 
 // What the shared screen asks of the machine it runs on. The Windows set has its own of this file.
 
-private val Pictures = mapOf(
-    "wood" to R.drawable.wood, "cloth" to R.drawable.cloth, "frame" to R.drawable.frame, "plate" to R.drawable.plate,
-    "lever" to R.drawable.lever, "key" to R.drawable.key, "key_down" to R.drawable.key_down,
-    "valve_cold" to R.drawable.valve_cold, "valve_hot" to R.drawable.valve_hot, "dialframe" to R.drawable.dialframe,
-    "grille" to R.drawable.grille, "card" to R.drawable.card, "sprig" to R.drawable.sprig, "crest" to R.drawable.crest,
-    "wings" to R.drawable.wings, "badge" to R.drawable.badge, "inlay" to R.drawable.inlay,
-    "corner_tl" to R.drawable.corner_tl, "corner_tr" to R.drawable.corner_tr,
-    "corner_bl" to R.drawable.corner_bl, "corner_br" to R.drawable.corner_br,
-    "script" to R.drawable.script, "flask" to R.drawable.flask, "time" to R.drawable.time,
-)
-
+/** A picture in res/drawable-nodpi by its file name; the plates are too many to list one by one. */
+@android.annotation.SuppressLint("DiscouragedApi")
 @Composable
-fun loadPicture(name: String): ImageBitmap = ImageBitmap.imageResource(Pictures.getValue(name))
-
-@Composable
-fun limelight() = FontFamily(Font(R.font.limelight))
+fun loadPicture(name: String): ImageBitmap {
+    val context = LocalContext.current
+    val id = remember(name) { context.resources.getIdentifier(name, "drawable", context.packageName) }
+    return ImageBitmap.imageResource(id)
+}
 
 @Composable
 fun yellowtail() = FontFamily(Font(R.font.yellowtail))

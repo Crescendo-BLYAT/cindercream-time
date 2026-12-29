@@ -1,5 +1,11 @@
 package com.crescendo.cindertime
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
@@ -81,6 +87,16 @@ private fun QrCode(text: String, modifier: Modifier) {
     }
 }
 
+/** The sign melts into the page at its foot, as Attendance Time's does; [sides] too where it does not reach the edges. */
+private fun Modifier.fade(sides: Boolean) = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+    drawContent()
+    drawRect(Brush.verticalGradient(0.70f to Color.Black, 0.775f to Color.Black.copy(alpha = 0.84f), 0.85f to Color.Black.copy(alpha = 0.5f), 0.925f to Color.Black.copy(alpha = 0.16f), 0.995f to Color.Transparent), blendMode = BlendMode.DstIn)
+    if (sides) {
+        drawRect(Brush.horizontalGradient(0f to Color.Transparent, 0.16f to Color.Black, 0.84f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
+        drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.12f to Color.Black), blendMode = BlendMode.DstIn)
+    }
+}
+
 private fun open(url: String) = Desktop.getDesktop().browse(URI(url))
 
 @Composable
@@ -96,7 +112,7 @@ private fun ServerCard() {
         Heading("Pour one for your phone")
         val missing = Server.missing
         T(
-            missing ?: if (Server.running) "Brewing and pouring. Each launch brews 12 fresh records and pours each one to your phone as soon as it's ready."
+            missing ?: if (Server.running) "Brewing and pouring. It brews until there are at least 100 records, then keeps fresh ones coming as your phone plays them."
             else "Your computer is the roaster here. It brews fresh records and pours them to your phone over your own Wi-Fi or Tailscale.",
             14.sp, Text2,
         )
@@ -144,7 +160,7 @@ fun About(back: () -> Unit, onUpdate: () -> Unit) {
             // the sign keeps the left half, and what can be done stands beside it
             Row(Modifier.align(Alignment.TopCenter).widthIn(max = 1100.dp).fillMaxSize().padding(20.dp), Arrangement.spacedBy(24.dp)) {
                 Column(Modifier.weight(0.45f).fillMaxHeight(), Arrangement.spacedBy(16.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
-                    Picture("logo.jpg", "Cinder&Cream Time", Modifier.weight(1f, false).clip(RoundedCornerShape(28.dp)))
+                    Picture("logo.jpg", "Cinder&Cream Time", Modifier.weight(1f, false).aspectRatio(1f).fade(true))
                     Tagline()
                 }
                 Column(Modifier.weight(0.55f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(top = 48.dp), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) { cards() }
@@ -152,7 +168,7 @@ fun About(back: () -> Unit, onUpdate: () -> Unit) {
         } else {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) {
                 Column(Modifier.widthIn(max = 520.dp).fillMaxWidth(), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) {
-                    Picture("logo.jpg", "Cinder&Cream Time", Modifier.padding(top = 36.dp).height(300.dp).clip(RoundedCornerShape(28.dp)))
+                    Picture("logo.jpg", "Cinder&Cream Time", Modifier.fillMaxWidth().aspectRatio(1f).fade(false))
                     Tagline()
                     cards()
                 }

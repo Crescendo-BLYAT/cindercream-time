@@ -45,7 +45,7 @@ class MainActivity : ComponentActivity() {
         asking = null
         AlertDialog.Builder(this)
             .setTitle("Pair with this computer?")
-            .setMessage("Records will be fetched over Wi-Fi from\n" + pairing.urls.joinToString("\n") + "\nand kept on this phone, up to 500 MB.")
+            .setMessage("Records will be fetched over Wi-Fi from\n" + pairing.urls.joinToString("\n") + "\nand kept on this phone, up to 2 GB.")
             .setPositiveButton("Pair") { _, _ -> Link.pair(this, pairing); pairings++ }
             .setNegativeButton("Cancel", null)
             .show()
@@ -61,7 +61,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        // a tablet stands on its side, with the wide cabinet
+        if (resources.configuration.smallestScreenWidthDp >= 600) requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         poll.run()
+        Link.watch(this)
         thread { lookForUpdate() }
     }
 
@@ -134,6 +137,7 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         window.decorView.removeCallbacks(poll)
+        Link.unwatch()
         Radio.save()
         refreshWidgets(this)
     }

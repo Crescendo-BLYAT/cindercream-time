@@ -16,6 +16,8 @@
         android:label="Cinder&amp;Cream Time"
         android:theme="@style/Theme.Cinder"
         android:enableOnBackInvokedCallback="true">
+        <!-- tablets stay sideways when targeting Android 16; the desk cabinet is drawn for that -->
+        <property android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" android:value="true" />
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|density"
@@ -38,7 +40,10 @@
             android:name="com.journeyapps.barcodescanner.CaptureActivity"
             android:screenOrientation="fullSensor"
             tools:replace="android:screenOrientation" />
-        <service android:name=".RadioService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
+        <service android:name=".RadioService" android:exported="true" android:foregroundServiceType="mediaPlayback">
+            <intent-filter><action android:name="android.media.browse.MediaBrowserService" /></intent-filter>
+        </service>
+        <meta-data android:name="com.google.android.gms.car.application" android:resource="@xml/automotive_app_desc" />
         <service android:name=".UpdateJob" android:permission="android.permission.BIND_JOB_SERVICE" />
         <provider
             android:name="androidx.core.content.FileProvider"

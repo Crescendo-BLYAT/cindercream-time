@@ -67,7 +67,8 @@ fun main() {
             onCloseRequest = { Radio.save(); Setup.stop(); Server.stop(); exitApplication() },
             title = "Cinder&Cream Time",
             icon = BitmapPainter(remember { org.jetbrains.skia.Image.makeFromEncoded(packed("icon.png")).toComposeImageBitmap() }),
-            state = rememberWindowState(size = DpSize(1000.dp, 760.dp)),
+            // the shape of the radio's own picture, 25 by 18
+            state = rememberWindowState(size = DpSize(1125.dp, 850.dp)),
             onPreviewKeyEvent = {
                 // nothing behind the welcome can be reached, by keyboard either
                 if (welcome) true else if (it.type == KeyEventType.KeyDown && it.key == Key.Spacebar) { send(TOGGLE); true } else false

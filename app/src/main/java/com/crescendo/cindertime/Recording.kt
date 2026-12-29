@@ -8,7 +8,7 @@ import java.nio.ByteOrder
 import java.nio.ShortBuffer
 
 /** One record on the turntable: unpacked a little ahead of the needle. 48 kHz stereo, as the set plays. */
-class Recording(context: Context, val file: String) {
+class Recording(context: Context, val file: String, asset: String = "records/$file") {
     private val extractor = MediaExtractor()
     private val codec: MediaCodec
     private val length: Long
@@ -24,13 +24,28 @@ class Recording(context: Context, val file: String) {
         if (fetched.exists()) {
             extractor.setDataSource(fetched.path)
             fetched.setLastModified(System.currentTimeMillis()) // played lately, so kept longest
-        } else context.assets.openFd("records/$file").use { extractor.setDataSource(it.fileDescriptor, it.startOffset, it.length) }
+        } else context.assets.openFd(asset).use { extractor.setDataSource(it.fileDescriptor, it.startOffset, it.length) }
         val format = extractor.getTrackFormat(0)
         extractor.selectTrack(0)
         length = format.getLong(MediaFormat.KEY_DURATION) * RATE / 1_000_000
         codec = MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME)!!)
         codec.configure(format, null, null, 0)
         codec.start()
+    }
+
+    companion object {
+        /** A short recording unpacked from the app in one go. */
+        fun whole(context: Context, asset: String): FloatArray {
+            val reel = Recording(context, asset.substringAfterLast('/'), asset)
+            val parts = ArrayList<FloatArray>()
+            val part = FloatArray(8192)
+            try {
+                do { part.fill(0f); val more = reel.read(part, 4096); parts.add(part.copyOf()) } while (more)
+            } finally { reel.close() }
+            val all = FloatArray(parts.size * part.size)
+            parts.forEachIndexed { i, p -> p.copyInto(all, i * p.size) }
+            return all
+        }
     }
 
     val progress get() = (played.toFloat() / length).coerceIn(0f, 1f)

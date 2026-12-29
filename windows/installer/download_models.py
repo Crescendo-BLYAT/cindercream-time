@@ -2,17 +2,14 @@
 
     python download_models.py <the app's data folder>
 
-About 7 GB: ACE-Step 1.5 turbo (MIT), its text encoder (Apache-2.0) from huggingface.co, and the band's midi model
-(Apache-2.0). Prints "PROGRESS <bytes so far> <bytes in all>" as it goes. What is already there is not fetched
+About 11 GB from huggingface.co: ACE-Step 1.5 SFT and its 1.7B planner (MIT) and the text encoder (Apache-2.0). Prints "PROGRESS <bytes so far> <bytes in all>" as it goes. What is already there is not fetched
 again, and a download that was stopped carries on.
 """
 import fnmatch
 import os
-import runpy
 import sys
 import threading
 import time
-import urllib.request
 
 # plain downloads grow where they can be measured
 os.environ["HF_HUB_DISABLE_XET"] = "1"
@@ -20,12 +17,12 @@ os.environ["HF_HUB_DISABLE_PROGRESS_BARS"] = "1"
 from huggingface_hub import HfApi, snapshot_download
 
 REPO = "ACE-Step/Ace-Step1.5"
-WANTED = ["acestep-v15-turbo/*", "vae/*", "Qwen3-Embedding-0.6B/*"]
-MIDI = "https://huggingface.co/skytnt/midi-model-tv2o-medium/resolve/main/onnx/"
+WANTED = ["acestep-5Hz-lm-1.7B/*", "vae/*", "Qwen3-Embedding-0.6B/*"]
+SFT = "ACE-Step/acestep-v15-sft"  # its own repository; goes into checkpoints/acestep-v15-sft
+FOLDERS = ("acestep-v15-sft", "acestep-5Hz-lm-1.7B", "vae", "Qwen3-Embedding-0.6B")  # an older copy may hold others
 
 data = os.path.abspath(sys.argv[1])
-model, checkpoints = os.path.join(data, "model"), os.path.join(data, "checkpoints")
-midi_now = [0]
+checkpoints = os.path.join(data, "checkpoints")
 
 
 def patiently(do):
@@ -37,11 +34,6 @@ def patiently(do):
             print("trying again:", e, flush=True)
             time.sleep(wait)
     return do()
-
-
-def size(url):
-    with urllib.request.urlopen(urllib.request.Request(url, method="HEAD")) as answer:
-        return int(answer.headers["Content-Length"])
 
 
 def on_disk(folder):
@@ -59,15 +51,13 @@ def on_disk(folder):
 
 files = patiently(lambda: HfApi().model_info(REPO, files_metadata=True)).siblings
 composer = sum(f.size for f in files if any(fnmatch.fnmatch(f.rfilename, p) for p in WANTED))
-# what the band's model weighs on the way down (it is made smaller once here)
-midi = {n: patiently(lambda: size(MIDI + n)) for n, out in (("model_base.onnx", "midi_base.onnx"), ("model_token.onnx", "midi_token.onnx"))
-        if not os.path.exists(os.path.join(model, out))}
-total = composer + sum(midi.values())
+composer += sum(f.size for f in patiently(lambda: HfApi().model_info(SFT, files_metadata=True)).siblings)
+total = composer
 done = threading.Event()
 
 
 def report():
-    print(f"PROGRESS {min(midi_now[0] + on_disk(checkpoints), total)} {total}", flush=True)
+    print(f"PROGRESS {min(sum(on_disk(os.path.join(checkpoints, n)) for n in FOLDERS), total)} {total}", flush=True)
 
 
 def watch():
@@ -75,23 +65,8 @@ def watch():
         report()
 
 
-fetch = urllib.request.urlretrieve
-
-
-def counted(url, target):
-    before = midi_now[0]
-
-    def hook(blocks, block, _):
-        midi_now[0] = before + min(blocks * block, midi.get(url.rsplit("/", 1)[1], 0))
-
-    return fetch(url, target, hook)
-
-
 threading.Thread(target=watch, daemon=True).start()
-urllib.request.urlretrieve = counted
-sys.argv = ["fetch_models", model]
-fetcher = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fetch_models.py")
-patiently(lambda: runpy.run_path(fetcher, run_name="__main__"))
 patiently(lambda: snapshot_download(REPO, local_dir=checkpoints, allow_patterns=WANTED))
+patiently(lambda: snapshot_download(SFT, local_dir=os.path.join(checkpoints, "acestep-v15-sft")))
 done.set()
 report()

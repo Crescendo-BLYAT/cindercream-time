@@ -45,7 +45,7 @@ The companion composes new songs with [ACE-Step 1.5](https://github.com/ace-step
 
 1. Put the ACE-Step source in `music-gen/src`, its checkpoints in `music-gen/checkpoints` and its Python environment in `music-gen/venv`, next to this repository. `pip install segno` into that environment, and have `ffmpeg` on the path.
 2. Run `pc\Start companion.cmd`. Windows may ask whether Python may accept connections: the phone needs it allowed on private networks.
-3. On the phone open the About page (the flask on the radio), press **Scan QR code**, point it at the code and choose **Pair**.
+3. On the phone open the About page (the flask on the radio), press **Pair to PC**, point it at the code and choose **Pair**.
 
 It composes until it holds 100 songs (`--keep`), then keeps 12 unheard (`--per-run`), and past 2 GB the oldest heard make way. A song takes about a minute on a Radeon 880M with AMD's ROCm build of PyTorch, and several on a processor. The phone fetches over Wi-Fi only. Requests need the pairing token; traffic on the local network is plain HTTP (Tailscale encrypts its own).
 

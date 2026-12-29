@@ -14,7 +14,7 @@ sourceSets.main {
     kotlin.srcDir("$phone/java")
     kotlin.include(
         "*.kt",
-        *listOf("Ambience", "Deck", "Dsp", "Intro", "Parts", "Radio", "RadioPlates", "Records", "UpdateUi", "Updates").map { "com/crescendo/cindertime/$it.kt" }.toTypedArray(),
+        *listOf("Ambience", "Brass", "Deck", "Dsp", "Intro", "Parts", "Radio", "RadioPlates", "Records", "UpdateUi", "Updates").map { "com/crescendo/cindertime/$it.kt" }.toTypedArray(),
     )
     resources.srcDir("$phone/res/drawable-nodpi")
     resources.srcDir("$phone/res/font")

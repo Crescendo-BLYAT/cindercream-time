@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.ui.text.buildAnnotatedString
@@ -50,7 +49,6 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -87,23 +85,19 @@ private fun Tagline() =
 private fun Heading(text: String) =
     BasicText(text, Modifier.fillMaxWidth().semantics { heading() }, TextStyle(color = Color(0xFFF0CF86), fontFamily = FontFamily(Font(R.font.yellowtail)), fontSize = 24.sp))
 
-private val Blue = Brush.horizontalGradient(listOf(Color(0xFF19CDF5), Color(0xFF2E78FF)))
-
+/** A question on a walnut card with a brass rim. */
 @Composable
-private fun Pill(text: String, fill: Brush, modifier: Modifier, onClick: () -> Unit) =
-    Box(modifier.height(52.dp).clip(CircleShape).background(fill).clickable(role = Role.Button, onClick = onClick), Alignment.Center) {
-        T(text, 16.sp, weight = FontWeight.Bold, modifier = Modifier)
-    }
-
-@Composable
-private fun UnpairBox(close: () -> Unit, unpair: () -> Unit) = Dialog(close) {
-    val card = RoundedCornerShape(24.dp)
-    Column(Modifier.widthIn(max = 420.dp).fillMaxWidth().clip(card).background(Color(0xFF1F1F25)).border(1.dp, Color(0xFF34343E), card).padding(20.dp), Arrangement.spacedBy(12.dp)) {
-        T("Unpair this computer?", 19.sp, weight = FontWeight.Bold)
-        T("New records will stop arriving until you scan its code again. The records you already have stay on your phone.", 14.sp, Sub)
+fun Ask(title: String, words: String, yes: String, no: () -> Unit, fill: Brush = Walnut, onYes: () -> Unit) = Dialog(no) {
+    Column(
+        Modifier.widthIn(max = 420.dp).fillMaxWidth().clip(RoundedCornerShape(25.dp)).background(Rim).padding(4.dp).clip(RoundedCornerShape(21.dp))
+            .background(Brush.verticalGradient(listOf(Color(0xFF3A220E), Color(0xFF1A0E05)))).padding(horizontal = 18.dp, vertical = 18.dp),
+        Arrangement.spacedBy(12.dp),
+    ) {
+        BasicText(title, Modifier.fillMaxWidth().semantics { heading() }, TextStyle(color = Color(0xFFFFDC8C), fontFamily = yellowtail(), fontSize = 30.sp, textAlign = TextAlign.Center))
+        T(words, 15.sp, Color(0xFFF6E7C8), align = TextAlign.Center)
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), Arrangement.spacedBy(12.dp)) {
-            Pill("Cancel", SolidColor(Color(0xFF2E2E38)), Modifier.weight(1f), close)
-            Pill("Unpair", Blue, Modifier.weight(1f), unpair)
+            BrassKey("Cancel", null, Walnut, Modifier.weight(1f), no)
+            BrassKey(yes, null, fill, Modifier.weight(1f), onYes)
         }
     }
 }
@@ -133,7 +127,7 @@ private fun PairedCard(changed: Int, onScanned: (String) -> Unit) {
             buildAnnotatedString {
                 append("No table booked yet. Open Cinder&Cream Time on your computer, go to ")
                 appendInlineContent("flask", "About")
-                append(", press Start brewing then Pair phone, and scan the code from here.")
+                append(", press Start brewing and Pair phone, then press Pair to PC here and scan the code.")
             },
             Modifier.fillMaxWidth(), TextStyle(color = Sub, fontSize = 14.sp, lineHeight = 23.sp),
             inlineContent = mapOf(
@@ -145,11 +139,13 @@ private fun PairedCard(changed: Int, onScanned: (String) -> Unit) {
         if (pairing == null) T("Fresh records take a little while to brew, so give the first cup a few minutes.", 14.sp, Sub)
         if (kept.isNotEmpty()) T("${kept.size} ${if (kept.size == 1) "record" else "records"} kept, ${kept.sumOf { it.size } / 1_000_000} MB of ${CACHE_LIMIT / 1_000_000} MB", 14.sp, Sub)
         // one button: it pairs, and once paired it unpairs
-        Pill(if (pairing == null) "Scan QR code" else "Unpair", Blue, Modifier.fillMaxWidth().padding(top = 6.dp)) {
+        BrassKey(if (pairing == null) "Pair to PC" else "Unpair", if (pairing == null) "computer" else "unpair", Walnut, Modifier.fillMaxWidth().padding(top = 6.dp)) {
             if (pairing != null) leaving = true
             else scanner.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setBeepEnabled(false).setOrientationLocked(false).setPrompt("Point at the code on your computer"))
         }
-        if (leaving) UnpairBox({ leaving = false }) { Link.unpair(context); pairing = null; leaving = false }
+        if (leaving) Ask("Unpair this computer?", "New records will stop arriving until you scan its code again. The records you already have stay on your phone.", "Unpair", { leaving = false }, Ember) {
+            Link.unpair(context); pairing = null; leaving = false
+        }
     }
 }
 
@@ -251,8 +247,6 @@ fun About(back: () -> Unit, onUpdate: () -> Unit, pairings: Int, onScanned: (Str
                 cards(false)
             }
         }
-        Box(Modifier.align(Alignment.TopStart).statusBarsPadding().padding(10.dp).size(48.dp).clip(CircleShape).background(CardFill).clickable(role = Role.Button, onClickLabel = "Back", onClick = back), Alignment.Center) {
-            T("\u2039", 30.sp, modifier = Modifier, align = TextAlign.Center)
-        }
+        Box(Modifier.align(Alignment.TopStart).statusBarsPadding().padding(10.dp)) { BrassBack(round = true, onClick = back) }
     }
 }

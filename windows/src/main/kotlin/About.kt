@@ -1,12 +1,6 @@
 package com.crescendo.cindertime
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -76,10 +70,6 @@ private fun Heading(text: String) = BasicText(text, style = TextStyle(color = Co
 private fun Tagline() = BasicText("Lofi caf\u00E9 jazz for late nights", style = TextStyle(color = Color(0xFFD9B56C), fontFamily = yellowtail(), fontSize = 24.sp))
 
 @Composable
-private fun Press(text: String, onClick: () -> Unit) =
-    T(text, 15.sp, weight = FontWeight.SemiBold, modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Color(0xFF2A2A33)).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp))
-
-@Composable
 private fun Picture(name: String, description: String, modifier: Modifier) {
     val image = remember(name) { org.jetbrains.skia.Image.makeFromEncoded(packed(name)).toComposeImageBitmap() }
     Image(image, description, modifier)
@@ -108,44 +98,6 @@ private fun Modifier.fade(sides: Boolean) = graphicsLayer { compositingStrategy 
 }
 
 private fun open(url: String) = Desktop.getDesktop().browse(URI(url))
-
-private val Gilt = Brush.verticalGradient(listOf(Color(0xFFFFE9B0), Color(0xFFC9932F), Color(0xFF7A5016), Color(0xFFE2B35A)))
-private val Walnut = Brush.verticalGradient(listOf(Color(0xFF5A3516), Color(0xFF2E1A09)))
-private val Ember = Brush.verticalGradient(listOf(Color(0xFFA63A1C), Color(0xFF5A1C0C)))
-
-@Composable
-private fun BrassKey(text: String, mark: String, fill: Brush, modifier: Modifier, onClick: () -> Unit) {
-    val round = RoundedCornerShape(14.dp)
-    Box(modifier.height(78.dp).clip(round).background(Gilt).clickable(role = Role.Button, onClick = onClick).padding(2.5.dp).clip(RoundedCornerShape(12.dp)).background(fill), Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Canvas(Modifier.size(24.dp)) { mark(mark) }
-            BasicText(text, style = TextStyle(color = Color(0xFFF6E7C8), fontFamily = yellowtail(), fontSize = 21.sp))
-        }
-    }
-}
-
-private fun DrawScope.mark(kind: String) {
-    val gold = Color(0xFFFFD98A)
-    val u = size.width / 24f
-    val line = Stroke(2f * u, cap = StrokeCap.Round, join = StrokeJoin.Round)
-    fun p(build: Path.() -> Unit) = drawPath(Path().apply(build), gold, style = line)
-    when (kind) {
-        "cup" -> {
-            p { moveTo(4 * u, 11 * u); lineTo(17 * u, 11 * u); cubicTo(17 * u, 23 * u, 4 * u, 23 * u, 4 * u, 11 * u); close() }
-            p { moveTo(17 * u, 12.5f * u); cubicTo(23 * u, 11 * u, 22 * u, 18 * u, 15.5f * u, 18 * u) }
-            for (x in listOf(8f, 13f)) p { moveTo(x * u, 8 * u); cubicTo((x - 2) * u, 6 * u, (x + 2) * u, 4 * u, x * u, 2 * u) }
-        }
-        "stop" -> drawRoundRect(gold, Offset(6 * u, 6 * u), Size(12 * u, 12 * u), CornerRadius(2 * u))
-        "phone" -> {
-            drawRoundRect(gold, Offset(7 * u, 2 * u), Size(10 * u, 20 * u), CornerRadius(2.5f * u), style = line)
-            p { moveTo(10.5f * u, 18.5f * u); lineTo(13.5f * u, 18.5f * u) }
-        }
-        else -> {
-            drawArc(gold, -60f, 290f, false, Offset(4 * u, 4 * u), Size(16 * u, 16 * u), style = line)
-            p { moveTo(19.5f * u, 3 * u); lineTo(19 * u, 9 * u); lineTo(13.5f * u, 8 * u) }
-        }
-    }
-}
 
 /** What came of the last press of Check update. */
 private enum class Asked { NOT, ASKING, NEWEST, FOUND, FAILED }
@@ -196,8 +148,8 @@ private fun ServerCard() {
         if (showing && missing == null) {
             val code = link
             if (code != null) {
-                QrCode(code, Modifier.size(200.dp).align(Alignment.CenterHorizontally))
-                T("On your phone open About, press Scan QR code, and point it here. If Windows asks about Python, choose Allow.", 14.sp, Text2)
+                Box(Modifier.align(Alignment.CenterHorizontally).clip(RoundedCornerShape(14.dp)).background(Rim).padding(5.dp)) { QrCode(code, Modifier.size(200.dp).clip(RoundedCornerShape(10.dp))) }
+                T("On your phone open About, press Pair to PC, and point it here. If Windows asks about Python, choose Allow.", 14.sp, Text2)
             } else T("Getting the code ready\u2026", 14.sp, Text2)
         }
     }
@@ -244,6 +196,6 @@ fun About(back: () -> Unit, onUpdate: () -> Unit) {
                 }
             }
         }
-        Column(Modifier.padding(16.dp)) { Press("\u2039 Back", back) }
+        Column(Modifier.padding(16.dp)) { BrassBack(onClick = back) }
     }
 }

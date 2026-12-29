@@ -1,7 +1,6 @@
 package com.crescendo.cindertime
 
 import android.Manifest
-import android.app.AlertDialog
 import android.net.Uri
 import android.os.Build
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -40,17 +39,6 @@ class MainActivity : ComponentActivity() {
         if (intent.action == SHOW_UPDATE && !BuildConfig.PLAY_STORE) updating = true
     }
 
-    /** A link can come from anywhere, so nothing is paired without a yes. */
-    private fun confirm(pairing: Pairing) {
-        asking = null
-        AlertDialog.Builder(this)
-            .setTitle("Pair with this computer?")
-            .setMessage("Records will be fetched over Wi-Fi from\n" + pairing.urls.joinToString("\n") + "\nand kept on this phone, up to 2 GB.")
-            .setPositiveButton("Pair") { _, _ -> Link.pair(this, pairing); pairings++ }
-            .setNegativeButton("Cancel", null)
-            .show()
-    }
-
     /** While the set is on screen it asks the computer once a minute for what is newly finished. */
     private val poll = object : Runnable {
         override fun run() {
@@ -83,7 +71,12 @@ class MainActivity : ComponentActivity() {
         updating = updating || savedInstanceState?.getBoolean("updating") == true
         UpdateJob.schedule(this)
         setContent {
-            asking?.let { LaunchedEffect(it) { confirm(it) } }
+            // a link can come from anywhere, so nothing is paired without a yes
+            asking?.let {
+                Ask("Pair with this computer?", "Records will be fetched over Wi-Fi from\n" + it.urls.joinToString("\n") + "\nand kept on this phone, up to 2 GB.", "Pair", { asking = null }) {
+                    asking = null; Link.pair(this, it); pairings++
+                }
+            }
             var about by rememberSaveable { mutableStateOf(false) }
             var intro by rememberSaveable { mutableStateOf(fresh) }
             if (updating) {

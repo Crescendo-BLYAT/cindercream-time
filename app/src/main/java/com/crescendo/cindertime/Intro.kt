@@ -2,6 +2,7 @@ package com.crescendo.cindertime
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -143,7 +144,7 @@ fun Intro(title: String, lines: List<String>, go: String, later: String, onGo: (
                         Modifier.padding(top = 2.dp).clip(CircleShape).background(Gilt).clickable(role = Role.Button, onClick = onGo).padding(3.dp)
                             .clip(CircleShape).background(Color(0xFF4A2A10)).padding(horizontal = 30.dp, vertical = 7.dp),
                     ) { BasicText(go, style = TextStyle(color = Milk, fontFamily = yellowtail(), fontSize = 24.sp)) }
-                    BasicText(later, Modifier.clip(CircleShape).clickable(role = Role.Button, onClick = onLeave).padding(horizontal = 16.dp, vertical = 8.dp), TextStyle(color = Color(0xFFCBB08A), fontSize = 15.sp))
+                    BasicText(later, Modifier.clip(CircleShape).border(1.5.dp, Color(0xFF9A7434), CircleShape).clickable(role = Role.Button, onClick = onLeave).padding(horizontal = 22.dp, vertical = 7.dp), TextStyle(color = Color(0xFFE8D2A4), fontFamily = yellowtail(), fontSize = 18.sp))
                 }
             }
         }

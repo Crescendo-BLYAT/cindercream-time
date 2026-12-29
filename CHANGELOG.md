@@ -12,13 +12,14 @@ have to do for it. Put the names of buttons and settings in bold.
 **Both apps**
 
 - The dial looks like an old radio's: vintage orange card, curved glass, and a small warm light under the needle whenever the radio is on.
+- Buttons, pop-ups and the update page share one look: dark walnut with a brass rim.
 - The first time you open the app, a short guide points out the dial (drag the needle, or tap a station) and the flask.
 
 **Android app**
 
 - The flask in the title shows your computer. Dark: not connected. Lit: connected. Lit with rising steam: connected and brewing new songs.
 - The About page tells you when your computer is on but not brewing.
-- **Scan QR code** turns into **Unpair** once you are paired, and asks before it unpairs.
+- **Scan QR code** is now **Pair to PC**, in the brass style of the Windows app's buttons. Once you are paired it turns into **Unpair**, and asks before it unpairs.
 - **Clear records** is gone. The app already keeps its songs within 2 GB by itself.
 
 **Windows app**

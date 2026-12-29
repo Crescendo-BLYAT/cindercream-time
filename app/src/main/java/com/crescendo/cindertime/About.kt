@@ -132,7 +132,7 @@ private fun PairedCard(changed: Int, onScanned: (String) -> Unit) {
     }
 }
 
-private const val PRIVACY = "https://github.com/Crescendo-BLYAT/cindercream-time/blob/main/docs/play/privacy-policy.md"
+private const val PRIVACY = "https://github.com/Crescendo-BLYAT/ct-policy#cindercream-time"
 
 /** Google Play's version of the support card, laid out as TailPrint Time's: one way to tip, and Reddit beside it. */
 @Composable

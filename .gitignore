@@ -19,8 +19,19 @@ signing.properties
 *.jks
 *.keystore
 
-# AI models and instrument sounds: fetched by tools/fetch_models.py, too large for git
-app/src/main/assets/model/
+# the release key, if it is ever left beside the project
+*-signing-key.zip
 windows/build/
 windows/.gradle/
 windows/.kotlin/
+
+# the owner's own files: they stay on the build computer
+/Release.cmd
+/Release-G.cmd
+/tools/release.ps1
+/docs/play/*
+!/docs/play/privacy-policy.md
+# the old picture pipeline, no longer used
+/tools/pack_art.py
+/tools/render_radio.py
+/tools/render_valve.py

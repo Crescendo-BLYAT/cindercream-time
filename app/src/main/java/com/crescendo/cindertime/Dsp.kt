@@ -74,6 +74,8 @@ data class Tone(
     val rain: Float = 0.25f,
     val crackle: Float = 0.2f,
     val cafe: Float = 0.15f,
+    /** The room's own volume: rain, crackle, cafe and the set's small noises. [volume] is the music's alone. */
+    val room: Float = 0.75f,
 )
 
 /** How loud the last block was, for the valves. */
@@ -103,11 +105,20 @@ class Static {
     }
 }
 
-class Chain(private val rnd: Random = Random(7)) {
+class Chain(@Volatile var ambience: Ambience? = null) {
     private val bass = Array(2) { Biquad() }
     private val treble = Array(2) { Biquad() }
     private val roll = Array(2) { Biquad() }
     private val box = Array(2) { Biquad().apply { peak(180.0, 0.7, 3.0) } }
+    // the body of an old cabinet: a full low middle and a touch of its honk
+    private val body = Array(2) { Biquad().apply { peak(260.0, 0.6, 4.5) } }
+    private val honk = Array(2) { Biquad().apply { peak(750.0, 0.8, 2.0) } }
+    // the records arrive dry, so the set gives them a room to ring in
+    private val hall = Reverb()
+    private val beds = FloatArray(2)
+    private val door = FloatArray(2)
+    /** How far closing time has shut the top, 0..1. */
+    var shut = 0f
     // the output transformer and a paper cone: a presence dip where small speakers turn harsh
     private val cone = Array(2) { Biquad().apply { peak(3300.0, 0.9, -1.0) } }
     private val tape = Array(2) { FloatArray(2048) }
@@ -115,25 +126,14 @@ class Chain(private val rnd: Random = Random(7)) {
     private var wow = 0.0
     private var flutter = 0.0
     private var envelope = 0f
-    private val air = Array(2) { Biquad().apply { shelf(4500.0, 11.0, true) } }
+    private val air = Array(2) { Biquad().apply { shelf(4500.0, 7.0, true) } }
     private val played = FloatArray(2)
     private val deep = Array(2) { Biquad().apply { highPass(38.0) } }
-    private val drop = Array(2) { Drop() }
-    private val talkers = Array(5) { Talker(it) }
-    private val tick = Array(2) { Biquad().apply { lowPass(4200.0) } }
-    private var chatter = 0f
-    private var cup = 0.0
-    private var cupLevel = 0f
-    private val rainHi = Array(2) { Biquad().apply { highPass(500.0) } }
-    private val rainLo = Array(2) { Biquad().apply { lowPass(2600.0) } }
-    private val roomTop = Biquad().apply { lowPass(1100.0) }
     private val lowTap = Biquad().apply { lowPass(180.0) }
     private val highTap = Biquad().apply { highPass(2500.0) }
     private var tone: Tone? = null
-    private var pop = 0f
-    private var popDecay = 0.9f
-    private var swell = 0f
     private var volume = 0f
+    private var around = 0f
 
     var levels = Levels(0f, 0f, 0f); private set
 
@@ -142,34 +142,21 @@ class Chain(private val rnd: Random = Random(7)) {
         tone = t
         bass.forEach { it.shelf(220.0, (t.bass - 0.5) * 18, false) }
         treble.forEach { it.shelf(3200.0, (t.treble - 0.5) * 18, true) }
-        roll.forEach { it.lowPass(17000.0 - 4000.0 * t.warmth) }
+        roll.forEach { it.lowPass(12000.0 - 7500.0 * t.warmth) }
     }
-
-    private fun noise() = rnd.nextFloat() * 2f - 1f
 
     /** [buf] is interleaved stereo in -1..1 and is replaced. [fade] is the sleep timer. */
     fun process(buf: FloatArray, frames: Int, t: Tone, fade: Float, record: Boolean = false, extra: ((Int) -> Float)? = null) {
         tune(t)
         var sum = 0f; var lo = 0f; var hi = 0f
-        val goal = t.volume * t.volume * 1.4f * fade
+        val goal = t.volume * t.volume * 1.12f * fade
+        val aroundGoal = t.room * t.room * 1.12f * fade
+        val muffle = if (shut > 0f) (1.0 - exp(-2 * PI * 14000.0 * (500.0 / 14000.0).pow(shut.toDouble()) / RATE)).toFloat() else 1f
         for (i in 0 until frames) {
             volume += (goal - volume) * 0.002f
-            // crackle: little ticks of the needle, now and then a duller pop
-            if (rnd.nextFloat() < t.crackle * 0.00035f) {
-                val big = rnd.nextFloat() < 0.04f
-                pop = noise() * (if (big) 0.22f else 0.02f + rnd.nextFloat() * rnd.nextFloat() * 0.12f) * (0.4f + t.crackle)
-                popDecay = if (big) 0.985f else 0.5f + rnd.nextFloat() * 0.4f
-            }
-            pop *= popDecay
-            val hiss = noise() * 0.0025f * t.crackle
-            // the cafe: a few talkers too far off to make out, and now and then a cup set down on its saucer
-            var babble = 0f
-            for (v in talkers) babble += v.run(rnd)
-            val murmur = roomTop.run(babble) * t.cafe
-            if (rnd.nextFloat() < t.cafe * 0.000004f) { cup = 0.0; cupLevel = 0.012f + rnd.nextFloat() * 0.02f }
-            cup += 1.0 / RATE
-            cupLevel *= 0.9988f
-            val cups = if (cupLevel > 0.0003f) (sin(2 * PI * 1870 * cup) + 0.7 * sin(2 * PI * 2930 * cup) + 0.4 * sin(2 * PI * 4610 * cup)).toFloat() * cupLevel else 0f
+            around += (aroundGoal - around) * 0.002f
+            ambience?.step(t, beds)
+            hall.run(if (record) (buf[i * 2] + buf[i * 2 + 1]) * 0.17f else 0f)
             val fx = extra?.invoke(i) ?: 0f
             // the turntable is never perfectly steady
             wow += 2 * PI * 0.55 / RATE
@@ -184,10 +171,10 @@ class Chain(private val rnd: Random = Random(7)) {
                 val toned = treble[c].run(bass[c].run(dry))
                 if (record) {
                     // a finished record is already mixed: one gentle valve, so it arrives as it was made
-                    played[c] = roll[c].run(valve(deep[c].run(toned), t.warmth * 0.3f))
+                    played[c] = roll[c].run(valve(honk[c].run(body[c].run(deep[c].run(toned))) * 0.8f, t.warmth * 0.75f))
                 } else {
                     // two valve stages, then the transformer and the cone
-                    val first = valve(box[c].run(deep[c].run(air[c].run(toned))), t.warmth * 0.7f)
+                    val first = valve(honk[c].run(body[c].run(box[c].run(deep[c].run(air[c].run(toned))))) * 0.75f, t.warmth * 0.85f)
                     played[c] = cone[c].run(roll[c].run(valve(first, t.warmth)))
                 }
                 peak = maxOf(peak, abs(played[c]))
@@ -196,11 +183,13 @@ class Chain(private val rnd: Random = Random(7)) {
             // the sag of a valve supply: loud moments are held back, which glues the band together
             envelope += (peak - envelope) * (if (peak > envelope) 0.0015f else 0.00012f)
             val glue = if (record) 1.5f else 1.55f * (if (envelope > 0.2f) (0.2f / envelope).toDouble().pow(0.3).toFloat() else 1f)
+            if (record) { played[0] = played[0] * 0.92f + hall.left * 0.42f; played[1] = played[1] * 0.92f + hall.right * 0.42f }
             var mono = 0f
             for (c in 0..1) {
                 val warm = played[c] * glue
-                val rain = (rainLo[c].run(rainHi[c].run(noise())) * 0.06f + drop[c].run(rnd)) * t.rain
-                val out = (warm + (rain + murmur + cups + tick[c].run(pop) + hiss)) * volume + fx * (0.35f + 0.65f * t.volume)
+                var out = warm * volume + beds[c] * around
+                if (shut > 0f) { door[c] += muffle * (out - door[c]); out = door[c] } else door[c] = out
+                out += fx * (0.35f + 0.65f * t.room)
                 buf[i * 2 + c] = if (abs(out) < 0.9f) out else (if (out > 0) 1f else -1f) * (0.9f + 0.1f * tanh((abs(out) - 0.9f) * 10f))
                 mono += warm * volume * 0.5f
             }
@@ -212,57 +201,31 @@ class Chain(private val rnd: Random = Random(7)) {
     }
 }
 
-/** Single drops on the window: tiny bursts of noise ringing a pane at its own pitch each time. */
-private class Drop {
-    private var y1 = 0f
-    private var y2 = 0f
-    private var c = 0f
-    private var burst = 0f
-    fun run(rnd: Random): Float {
-        if (rnd.nextFloat() < 0.0016f) {
-            c = (2 * 0.93 * cos(2 * PI * (700.0 + rnd.nextDouble() * 3400.0) / RATE)).toFloat()
-            burst = rnd.nextFloat() * rnd.nextFloat() * rnd.nextFloat() * 0.07f
-        }
-        val x = if (burst > 0.0002f) burst * (rnd.nextFloat() * 2f - 1f) else 0f
-        burst *= 0.97f
-        val y = x + c * y1 - 0.8649f * y2
-        y2 = y1
-        y1 = y
-        return y * 0.5f
-    }
-}
-
-/** One far-off voice: a buzz through a moving vowel, in syllables with pauses between sentences. */
-private class Talker(n: Int) {
-    private val pitch = 105.0 + 34.0 * n
-    private val formant = Biquad()
-    private var phase = 0.0
-    private var level = 0f
-    private var goal = 0f
-    private var left = 0
-    fun run(rnd: Random): Float {
-        if (left-- <= 0) {
-            left = RATE / 9 + rnd.nextInt(RATE / 6)
-            goal = if (rnd.nextFloat() < 0.4f) 0f else 0.3f + rnd.nextFloat() * 0.7f
-            formant.peak(350.0 + rnd.nextDouble() * 650.0, 3.0, 14.0)
-        }
-        level += (goal - level) * 0.0007f
-        phase += pitch / RATE
-        if (phase >= 1) phase -= 1.0
-        val buzz = (phase - 0.5).toFloat() * 0.6f + (rnd.nextFloat() - 0.5f) * 0.5f
-        return formant.run(buzz) * level * 0.012f
-    }
-}
-
-/** The small noises of the set: a bakelite key, a knob detent, tuning between stations. */
+/** The small noises of the set: a piano key, a knob detent, tuning between stations, and closing time. */
 object Fx {
-    /** A wooden thock: a heavy bakelite key landing in its cabinet. */
-    fun key(seed: Int = 1): FloatArray = make(0.22, seed, 700.0) { t, n ->
-        sin(2 * PI * 78 * t) * exp(-t * 30) * 0.55 + sin(2 * PI * 163 * t) * exp(-t * 46) * 0.25 +
-            sin(2 * PI * 420 * t) * exp(-t * 95) * 0.1 + n * exp(-t * 130) * 0.5
+    /** A piano key: down with a clunk, the latch catching, the cabinet answering. */
+    fun key(seed: Int = 4): FloatArray = make(0.32, seed, 2600.0) { t, n ->
+        click(t, 0.0, n, 900.0, 170.0, 0.8) + click(t, 0.045, n, 1700.0, 96.0, 1.0) + sin(2 * PI * 62 * t) * exp(-t * 22) * 0.3
     }
 
-    fun knob(seed: Int = 2): FloatArray = make(0.05, seed, 1200.0) { t, n -> n * exp(-t * 260) * 0.35 + sin(2 * PI * 260 * t) * exp(-t * 140) * 0.14 }
+    /** A detent: the spring ball drops in, then settles back once. */
+    fun knob(seed: Int = 4): FloatArray = make(0.07, seed, 5200.0) { t, n -> click(t, 0.0, n, 2300.0, 310.0, 0.9) + click(t, 0.017, n, 3100.0, 420.0, 0.35) }
+
+    /** A click that starts [at] seconds in: a snap of noise, a metal ring and the wood under it. */
+    private fun click(t: Double, at: Double, n: Float, ring: Double, wood: Double, size: Double): Double {
+        val x = t - at
+        if (x < 0) return 0.0
+        return (n * exp(-x * 900) * 0.7 + sin(2 * PI * ring * x) * exp(-x * 260) * 0.22 + sin(2 * PI * wood * x) * exp(-x * 90) * 0.3) * size
+    }
+
+    /** A cup put away at closing time. */
+    fun cup(pitch: Double, level: Double): FloatArray = FloatArray(RATE / 2) {
+        val t = it.toDouble() / RATE
+        ((sin(2 * PI * pitch * t) + 0.6 * sin(2 * PI * pitch * 1.57 * t) + 0.3 * sin(2 * PI * pitch * 2.47 * t)) * exp(-t * 16) * level).toFloat()
+    }
+
+    /** The set switching itself off. */
+    fun off(seed: Int = 1): FloatArray = make(0.2, seed, 8000.0) { t, n -> n * exp(-t * 700) * 0.3 + sin(2 * PI * 110 * t) * exp(-t * 40) * 0.2 }
 
     /** Between stations: soft static that swells, with a faraway whistle sliding through it. */
     fun tuning(seed: Int = 3): FloatArray = make(0.9, seed, 1500.0) { t, n ->
@@ -277,10 +240,71 @@ object Fx {
         val frames = (seconds * RATE).toInt()
         return FloatArray(frames) {
             val x = s(it.toDouble() / RATE, soften.run(r.nextFloat() * 2 - 1)).toFloat()
-            valve(x, 0.6f) * minOf(1f, (frames - it) / 480f)
+            valve(x, 0.45f) * minOf(1f, (frames - it) / 480f)
         }
     }
 }
 
-/** How much the music is turned down with [left] ms of the sleep timer to go; it fades over the last 40 s. */
-fun sleepFade(left: Long): Float = (left / 40000f).coerceIn(0f, 1f)
+/** How long closing time takes at the end of the sleep timer. */
+const val CLOSING = 40_000L
+
+private fun closed(left: Long) = (1f - left.toFloat() / CLOSING).coerceIn(0f, 1f)
+
+/** How much the music is turned down with [left] ms of the sleep timer to go: the door shuts first, then it fades. */
+fun sleepFade(left: Long): Float = (1f - (closed(left) - 0.08f) / 0.88f).coerceIn(0f, 1f).pow(1.7f)
+
+/** How far the top has shut, 0 open to 1 closed. */
+fun sleepShut(left: Long): Float = (closed(left) / 0.67f).coerceIn(0f, 1f)
+
+/** The sounds of closing time that fall between two readings of the sleep timer. */
+fun closingCues(before: Long, left: Long): List<FloatArray> {
+    val cues = listOf(29_000L to (1900.0 to 0.05), 20_000L to (2300.0 to 0.04), 19_400L to (1700.0 to 0.03), 10_000L to (2100.0 to 0.03))
+    val out = cues.filter { before > it.first && left <= it.first }.map { Fx.cup(it.second.first, it.second.second) }
+    return if (before > 0 && left <= 0) out + Fx.off() else out
+}
+
+
+/** A small wooden room: four combs into two all-passes each side. */
+class Reverb {
+    private class Comb(size: Int) {
+        private val buf = FloatArray(size)
+        private var at = 0
+        private var damp = 0f
+        fun run(x: Float): Float {
+            val y = buf[at]
+            damp += 0.55f * (y - damp)
+            buf[at] = x + damp * 0.87f
+            at = (at + 1) % buf.size
+            return y
+        }
+    }
+
+    private class AllPass(size: Int) {
+        private val buf = FloatArray(size)
+        private var at = 0
+        fun run(x: Float): Float {
+            val y = buf[at]
+            buf[at] = x + y * 0.5f
+            at = (at + 1) % buf.size
+            return y - x
+        }
+    }
+
+    private val combsL = arrayOf(Comb(1214), Comb(1293), Comb(1390), Comb(1476))
+    private val combsR = arrayOf(Comb(1237), Comb(1316), Comb(1413), Comb(1499))
+    private val passL = arrayOf(AllPass(605), AllPass(480))
+    private val passR = arrayOf(AllPass(628), AllPass(503))
+    var left = 0f; private set
+    var right = 0f; private set
+
+    fun run(x: Float) {
+        var l = 0f
+        var r = 0f
+        for (c in combsL) l += c.run(x)
+        for (c in combsR) r += c.run(x)
+        for (p in passL) l = p.run(l)
+        for (p in passR) r = p.run(r)
+        left = l * 0.22f
+        right = r * 0.22f
+    }
+}

@@ -2,7 +2,7 @@
 ; Installs for the one person who runs it, so no administrator is asked for.
 [Setup]
 AppId={{7D0E6B52-3C1F-4B8E-9A57-2C3E9C1B7A41}
-AppName=Cinder&&Cream Time
+AppName=Cinder&Cream Time
 AppVersion=1.0.0
 AppPublisher=Crescendo_BLYAT
 DefaultDirName={localappdata}\Programs\CinderCreamTime
@@ -26,14 +26,18 @@ Name: desktopicon; Description: "Create a desktop shortcut"; Flags: unchecked
 [Files]
 Source: "..\build\stage\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 
+; the models are fetched by the app when it first opens; these shortcuts are from before that, and the doubled &
+[InstallDelete]
+Type: files; Name: "{userprograms}\Get the music models.lnk"
+Type: files; Name: "{userprograms}\Cinder&&Cream Time.lnk"
+Type: files; Name: "{userdesktop}\Cinder&&Cream Time.lnk"
+
 [Icons]
-Name: "{userprograms}\Cinder&&Cream Time"; Filename: "{app}\CinderCreamTime.exe"
-Name: "{userprograms}\Get the music models"; Filename: "{app}\python\python.exe"; Parameters: "-I -X utf8 ""{app}\setup\download_models.py"""
-Name: "{userdesktop}\Cinder&&Cream Time"; Filename: "{app}\CinderCreamTime.exe"; Tasks: desktopicon
+Name: "{userprograms}\Cinder&Cream Time"; Filename: "{app}\CinderCreamTime.exe"
+Name: "{userdesktop}\Cinder&Cream Time"; Filename: "{app}\CinderCreamTime.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\python\python.exe"; Parameters: "-I -X utf8 ""{app}\setup\download_models.py"""; Description: "Download the music models now (about 6 GB)"; Flags: postinstall nowait
-Filename: "{app}\CinderCreamTime.exe"; Description: "Open Cinder&&Cream Time"; Flags: postinstall nowait skipifsilent unchecked
+Filename: "{app}\CinderCreamTime.exe"; Description: "Open Cinder&Cream Time"; Flags: postinstall nowait skipifsilent
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\python"

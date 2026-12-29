@@ -29,8 +29,9 @@ private fun Context.updateMemory() = object : Memory {
     override fun put(name: String, value: String) { p.edit().putString(name, value).apply() }
 }
 
-/** Not for the UI thread. */
-fun Context.lookForUpdate(always: Boolean = false) = Updates.check(updateMemory(), versionName(), "apk", ::apkName, always)
+/** Not for the UI thread. Google Play does its own updating, so its build never looks. */
+fun Context.lookForUpdate(always: Boolean = false) =
+    if (BuildConfig.PLAY_STORE) null else Updates.check(updateMemory(), versionName(), "apk", ::apkName, always)
 
 fun Context.apkFile(version: String) = File(File(cacheDir, "updates"), apkName(version))
 
@@ -77,6 +78,7 @@ class UpdateJob : JobService() {
 
     companion object {
         fun schedule(context: Context) {
+            if (BuildConfig.PLAY_STORE) return
             val jobs = context.getSystemService(JobScheduler::class.java)
             if (jobs.getPendingJob(1) != null) return
             jobs.schedule(

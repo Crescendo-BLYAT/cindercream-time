@@ -1,5 +1,8 @@
 package com.crescendo.cindertime
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -22,6 +25,76 @@ private const val LARGEST = 20_000_000L
 object Link {
     @Volatile private var busy = false
 
+    /** Whether the paired computer is there now; null until it has been asked. Watched only while the app is on screen. */
+    var online by mutableStateOf<Boolean?>(null)
+        private set
+
+    @Volatile private var watching: Thread? = null
+    @Volatile private var line: HttpURLConnection? = null
+
+    /**
+     * Holds a line to the computer, which says "still here" every 10 seconds: it going away or coming back shows by
+     * itself, and it coming back is a good moment to fetch. No service runs for this; [unwatch] drops it.
+     */
+    @Synchronized
+    fun watch(context: Context) {
+        if (watching != null) return
+        val app = context.applicationContext
+        watching = thread(name = "watch", isDaemon = true) {
+            val me = Thread.currentThread()
+            while (watching === me) {
+                val pairing = pairing(app)
+                var wait = 5_000L
+                if (pairing == null) online = null
+                else {
+                    var answered = false
+                    for (url in pairing.urls) {
+                        if (watching !== me) break
+                        try {
+                            val c = open("$url/events", pairing.token)
+                            c.readTimeout = 25_000
+                            line = c
+                            try {
+                                val code = c.responseCode
+                                answered = true
+                                if (code == 200) c.inputStream.bufferedReader().forEachLine {
+                                    if (online != true) { online = true; fetch(app) }
+                                } else {
+                                    // it answers but has no such page (an older computer app): just look now and then
+                                    online = code == 404
+                                    wait = 30_000L
+                                }
+                            } finally {
+                                c.disconnect()
+                            }
+                        } catch (e: Exception) {
+                            // off, asleep or out of reach
+                        }
+                        if (answered) break
+                    }
+                    if (watching === me && wait == 5_000L) online = false
+                }
+                try { Thread.sleep(wait) } catch (e: InterruptedException) { break }
+            }
+        }
+    }
+
+    @Synchronized
+    fun unwatch() {
+        val old = watching ?: return
+        watching = null
+        old.interrupt()
+        val open = line
+        thread { open?.disconnect() } // closing a socket is not for the UI thread
+    }
+
+    /** Lets go of the line, so the next one goes to the computer now paired. */
+    private fun redial() {
+        val open = line
+        online = null
+        thread { open?.disconnect() }
+    }
+
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences("link", Context.MODE_PRIVATE)
 
     /** Reads a cindercream://pair link, or null if it is not a usable one. */
@@ -40,19 +113,30 @@ object Link {
 
     fun pair(context: Context, pairing: Pairing) {
         prefs(context).edit().putString("urls", pairing.urls.joinToString(" ")).putString("token", pairing.token).apply()
+        redial()
         fetch(context)
     }
 
-    fun unpair(context: Context) = prefs(context).edit().clear().apply()
+    fun unpair(context: Context) {
+        prefs(context).edit().clear().apply()
+        redial()
+    }
 
-    /** Wi-Fi or a network that does not count its bytes: half a gigabyte must not come over mobile data. */
+    /** Wi-Fi or a network that does not count its bytes: gigabytes must not come over mobile data. */
     private fun cheap(context: Context): Boolean {
         val manager = context.getSystemService(ConnectivityManager::class.java)
         val c = manager.getNetworkCapabilities(manager.activeNetwork) ?: return false
         return c.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) || c.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
     }
 
-    private fun open(url: String, token: String) = (URL(url).openConnection() as HttpURLConnection).apply {
+    /** A name of this device's own, so the computer can tell its listeners apart. */
+    private fun device(context: Context): String {
+        val p = context.applicationContext.getSharedPreferences("device", Context.MODE_PRIVATE)
+        return p.getString("id", null) ?: java.util.UUID.randomUUID().toString().also { p.edit().putString("id", it).apply() }
+    }
+
+    private fun open(url: String, token: String, device: String = "") = (URL(url).openConnection() as HttpURLConnection).apply {
+        if (device.isNotEmpty()) setRequestProperty("X-Device", device)
         connectTimeout = 4000
         readTimeout = 20000
         instanceFollowRedirects = false
@@ -83,6 +167,23 @@ object Link {
         } ?: return
         val list = listing!!
         val folder = Library.folder(context)
+        // a record the line dropped in the middle of is thrown away, and asked for again from the start
+        folder.listFiles().orEmpty().filter { it.name.endsWith(".part") }.forEach { it.delete() }
+        val me = device(context)
+        for (name in Library.played(context) - Library.told(context)) {
+            val c = open("$base/played?file=$name", pairing.token, me)
+            try { if (c.responseCode == 200) Library.told(context, name) } finally { c.disconnect() }
+        }
+        // what another paired device has played counts as played here too
+        for (i in 0 until list.length()) {
+            val item = list.getJSONObject(i)
+            val name = item.getString("file")
+            if (item.optBoolean("played") && isRecordName(name) && name !in Library.played(context)) {
+                Library.heard(context, name)
+                Library.told(context, name)
+            }
+        }
+        val played = Library.played(context)
         // newest first, and no further than the cache is deep: older ones would only push these out again
         var room = CACHE_LIMIT
         for (i in 0 until list.length()) {
@@ -93,10 +194,11 @@ object Link {
             room -= size
             if (room < 0) break
             val file = File(folder, name)
-            if (file.exists()) continue
+            // heard ones are not fetched again, unless the phone is short of its hundred
+            if (file.exists() || (name in played && Library.names(context).size >= KEEP)) continue
             if (folder.usableSpace < 1_000_000_000L || Link.pairing(context)?.token != pairing.token || !cheap(context)) break
             val part = File(folder, "$name.part")
-            val c = open("$base/record/$name", pairing.token)
+            val c = open("$base/record/$name", pairing.token, me)
             try {
                 c.inputStream.use { from ->
                     part.outputStream().use { to ->
@@ -119,5 +221,8 @@ object Link {
                 c.disconnect()
             }
         }
+        val listed = (0 until list.length()).map { list.getJSONObject(it).getString("file") }.toSet()
+        val spare = Library.names(context).size - KEEP
+        for (name in replaced(Library.cached(context).map { it.name }, listed, Library.played(context), spare)) Library.drop(context, name)
     }
 }

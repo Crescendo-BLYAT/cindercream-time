@@ -6,21 +6,28 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// -PplayStore=true is the Google Play build (Release-G.cmd). Same package name and signing key, so either installs over
+// the other. Play forbids apps that update themselves and requires a newer target.
+val playStore = project.findProperty("playStore") == "true"
+
 android {
     namespace = "com.crescendo.cindertime"
-    compileSdk = 35
+    compileSdk = if (playStore) 36 else 35
     defaultConfig {
-        applicationId = "com.crescendo.cindertime"
+        applicationId = "com.crescendotime.cindercreamtime"
         minSdk = 29
-        targetSdk = 35
-        versionCode = 1
+        targetSdk = if (playStore) 36 else 35
+        versionCode = 1000000 // 1.2.3 is 1020300: every upload to Play needs a higher one
         versionName = "1.0.0"
+        buildConfigField("boolean", "PLAY_STORE", "$playStore")
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
-    buildFeatures { compose = true }
-    // the models and instrument sounds are mapped or copied as they are
-    androidResources { noCompress += listOf("sf2", "m4a") }
+    buildFeatures { compose = true; buildConfig = true }
+    // takes the install permission out of the Play build
+    if (playStore) sourceSets.getByName("release").manifest.srcFile("src/play/AndroidManifest.xml")
+    // the records are read straight out of the package
+    androidResources { noCompress += listOf("m4a") }
     // one APK for phones and tablets; x86_64 is there for emulators, and -PphoneOnly leaves it out
     defaultConfig { ndk { abiFilters += if (hasProperty("phoneOnly")) listOf("arm64-v8a") else listOf("arm64-v8a", "x86_64") } }
     // the release key is named in signing.properties, which stays out of git; without one, this computer's debug key signs
@@ -42,11 +49,8 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.10.1")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.1")
 
-    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.32.0")
     // the camera reads the pairing code, as in TailPrint Time
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
 
     testImplementation("junit:junit:4.13.2")
-    // the same model runtime for the computer the tests run on
-    testImplementation("com.microsoft.onnxruntime:onnxruntime:1.32.0")
 }

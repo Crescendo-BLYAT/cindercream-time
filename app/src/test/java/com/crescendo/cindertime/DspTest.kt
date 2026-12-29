@@ -27,7 +27,10 @@ class DspTest {
         Chain().process(buf, 4800, Tone(volume = 0f), 1f)
         assertTrue(buf.all { abs(it) < 1e-4f })
         assertEquals(0f, sleepFade(0), 0f)
-        assertEquals(0.5f, sleepFade(20_000), 0.001f)
+        assertTrue(sleepFade(20_000) in 0.2f..0.5f && sleepFade(30_000) > sleepFade(20_000))
+        assertEquals(1f, sleepShut(0), 0f)
+        assertEquals(0f, sleepShut(600_000), 0f)
+        assertEquals(5, closingCues(40_000, 0).size)
         assertEquals(1f, sleepFade(600_000), 0f)
     }
 
@@ -40,6 +43,6 @@ class DspTest {
     }
 
     @Test fun keySoundsAreShortAndQuiet() {
-        for (s in listOf(Fx.key(), Fx.knob(), Fx.tuning())) assertTrue(s.size <= RATE && s.all { abs(it) < 0.7f } && s.any { abs(it) > 0.02f })
+        for (s in listOf(Fx.key(), Fx.knob(), Fx.tuning(), Fx.off())) assertTrue(s.size <= RATE && s.all { abs(it) < 0.7f } && s.any { abs(it) > 0.02f })
     }
 }

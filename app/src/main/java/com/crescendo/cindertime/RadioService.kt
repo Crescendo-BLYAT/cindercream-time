@@ -1,10 +1,17 @@
 package com.crescendo.cindertime
 
+import android.service.media.MediaBrowserService
+import android.os.Bundle
+import android.media.browse.MediaBrowser
+import android.media.MediaDescription
+import android.graphics.Path
+import android.graphics.Canvas
+import android.graphics.BitmapFactory
+import android.graphics.Bitmap
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
-import android.app.Service
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -16,7 +23,6 @@ import android.media.AudioManager
 import android.media.MediaMetadata
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
-import android.os.IBinder
 import android.os.SystemClock
 
 const val TOGGLE = "com.crescendo.cindertime.TOGGLE"
@@ -24,11 +30,17 @@ const val NEXT = "com.crescendo.cindertime.NEXT"
 const val STOP = "com.crescendo.cindertime.STOP"
 const val SHOW = "com.crescendo.cindertime.SHOW"
 
-/** Keeps the music going with the screen off, and answers the widget, the lock screen and headphones. */
-class RadioService : Service() {
+private const val SLEEP = "sleep"
+private const val RAIN = "rain"
+private const val CAR = "com.google.android.projection.gearhead"
+
+/** Keeps the music going with the screen off, and answers the widget, the lock screen, headphones and the car. */
+class RadioService : MediaBrowserService() {
     private lateinit var session: MediaSession
     private val audio by lazy { getSystemService(AudioManager::class.java) }
     private var resumeOnFocus = false
+    private var inCar = false
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
 
     private val focus by lazy {
         AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
@@ -46,7 +58,29 @@ class RadioService : Service() {
         override fun onReceive(c: Context, i: Intent) = pause()
     }
 
-    override fun onBind(intent: Intent?): IBinder? = null
+    override fun onGetRoot(clientPackageName: String, clientUid: Int, rootHints: Bundle?): BrowserRoot {
+        if (clientPackageName == CAR) { inCar = true; describe() }
+        return BrowserRoot("stations", null)
+    }
+
+    /** What the car lists: the stations on the dial, in the order they stand on it. */
+    override fun onLoadChildren(parentId: String, result: Result<MutableList<MediaBrowser.MediaItem>>) {
+        val icon = BitmapFactory.decodeResource(resources, R.drawable.cover)
+        result.sendResult(
+            Stations.indices.sortedBy { Frequencies[it] }.map { i ->
+                val about = MediaDescription.Builder().setMediaId(Stations[i].first).setTitle(Stations[i].second)
+                    .setSubtitle(dialLabel(Frequencies[i])).setIconBitmap(icon).build()
+                MediaBrowser.MediaItem(about, MediaBrowser.MediaItem.FLAG_PLAYABLE)
+            }.toMutableList(),
+        )
+    }
+
+    private fun tuneTo(station: Int) {
+        if (station < 0) return
+        Radio.station = station
+        Radio.save()
+        play()
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -55,14 +89,27 @@ class RadioService : Service() {
         session.setCallback(object : MediaSession.Callback() {
             override fun onPlay() = play()
             override fun onPause() = pause()
-            override fun onSkipToNext() = next()
+            override fun onSkipToNext() { next(); if (!Radio.playing) play() else show() }
+            override fun onSkipToPrevious() = tuneTo((Radio.station + Stations.size - 1) % Stations.size)
+            override fun onPlayFromMediaId(mediaId: String?, extras: Bundle?) = tuneTo(Stations.indexOfFirst { it.first == mediaId })
+            override fun onPlayFromSearch(query: String?, extras: Bundle?) =
+                tuneTo(Stations.indexOfFirst { query != null && it.second.contains(query, true) }.takeIf { it >= 0 } ?: Radio.station)
+            override fun onCustomAction(action: String, extras: Bundle?) {
+                if (action == SLEEP) Radio.nextSleep()
+                if (action == RAIN) { Radio.tone = Radio.tone.copy(rain = if (Radio.tone.rain > 0f) 0f else 0.25f); Radio.save() }
+                show()
+            }
             override fun onStop() = quit()
         })
         session.isActive = true
+        sessionToken = session.sessionToken
+        describe()
         registerReceiver(noisy, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY))
         getSystemService(NotificationManager::class.java)
             .createNotificationChannel(NotificationChannel("radio", "Playing", NotificationManager.IMPORTANCE_LOW))
         Engine.onSleep = { show() }
+        // the record's name arrives a moment after it is put on
+        Engine.onRecord = { if (Radio.playing) show() }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -80,6 +127,8 @@ class RadioService : Service() {
         if (Radio.sleepAt != 0L && SystemClock.elapsedRealtime() >= Radio.sleepAt) Radio.clearSleep()
         if (audio.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return
         Engine.play(this)
+        // the car only binds to us; the music must outlive that
+        runCatching { startForegroundService(Intent(this, RadioService::class.java).setAction(SHOW)) }
         show()
     }
 
@@ -100,17 +149,52 @@ class RadioService : Service() {
         PendingIntent.getService(this, act.hashCode(), Intent(this, RadioService::class.java).setAction(act), PendingIntent.FLAG_IMMUTABLE),
     ).build()
 
+    /** The cover a player shows: our own round mark, or in the car the dial. */
+    private val cover by lazy {
+        val size = 512
+        val round = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(round)
+        canvas.clipPath(Path().apply { addCircle(size / 2f, size / 2f, size / 2f, Path.Direction.CW) })
+        packageManager.getApplicationIcon(packageName).apply {
+            // drawn a little large, so the sign fills the circle
+            val spill = size / 6
+            setBounds(-spill, -spill, size + spill, size + spill)
+        }.draw(canvas)
+        round
+    }
+
+    /** Tells the lock screen, the Now Bar and the car what is on. */
+    private fun describe() {
+        val station = Stations[Radio.station].second
+        session.setMetadata(
+            MediaMetadata.Builder()
+                .putString(MediaMetadata.METADATA_KEY_TITLE, Radio.record.ifEmpty { station })
+                .putString(MediaMetadata.METADATA_KEY_ARTIST, station)
+                .putString(MediaMetadata.METADATA_KEY_ALBUM, "Cinder&Cream Time")
+                .putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, if (inCar) BitmapFactory.decodeResource(resources, R.drawable.cover) else cover)
+                .build(),
+        )
+        session.setPlaybackState(
+            PlaybackState.Builder()
+                .setActions(
+                    PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_STOP or
+                        PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS or PlaybackState.ACTION_PLAY_FROM_MEDIA_ID or PlaybackState.ACTION_PLAY_FROM_SEARCH,
+                )
+                .addCustomAction(PlaybackState.CustomAction.Builder(SLEEP, if (Radio.sleepMinutes == 0) "Sleep timer" else "Sleep in ${Radio.sleepMinutes} min", R.drawable.ic_moon).build())
+                .addCustomAction(PlaybackState.CustomAction.Builder(RAIN, if (Radio.tone.rain > 0f) "Stop the rain" else "Rain", R.drawable.ic_rain).build())
+                .setState(if (Radio.playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f)
+                .build(),
+        )
+    }
+
     private fun show() {
         val playing = Radio.playing
         val station = Stations[Radio.station].second
-        session.setMetadata(MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, station).putString(MediaMetadata.METADATA_KEY_ARTIST, "Cinder&Cream Time").build())
-        session.setPlaybackState(
-            PlaybackState.Builder().setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_STOP)
-                .setState(if (playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f).build(),
-        )
+        describe()
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val note = Notification.Builder(this, "radio")
-            .setSmallIcon(R.drawable.ic_note)
+            .setSmallIcon(R.drawable.ic_flask)
+            .setLargeIcon(cover)
             .setContentTitle(station)
             .setContentText("Cinder&Cream Time")
             .setContentIntent(open)

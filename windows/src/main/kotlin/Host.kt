@@ -54,9 +54,6 @@ object Places {
     val source = File(System.getProperty("cinder.source") ?: File(home, "ace-step").path)
     val ffmpeg = System.getProperty("cinder.ffmpeg") ?: File(home, "ffmpeg/ffmpeg.exe").takeIf { it.exists() }?.path ?: "ffmpeg"
     val records = File(System.getProperty("cinder.records") ?: File(home, "records").path)
-    val sounds = File(System.getProperty("cinder.sounds") ?: File(home, "sounds.sf2").path)
-    /** The band's models, fetched by the installer. */
-    val models = File(System.getProperty("cinder.models") ?: File(data, "model").path)
     /** What the companion composes: played here and handed to the phone. */
     val library = File(data, "library")
 }
@@ -70,6 +67,8 @@ object FileStore : Store {
 
     override fun put(values: Map<String, Float>) {
         for ((name, value) in values) this.values.setProperty(name, value.toString())
-        file.outputStream().use { this.values.store(it, null) }
+        save()
     }
+
+    private fun save() = file.outputStream().use { values.store(it, null) }
 }

@@ -1,10 +1,11 @@
 package com.crescendo.cindertime
 
-// The records that came ready pressed: bossa and jazz composed on a computer with ACE-Step
-// (tools/make_music.py) and packed into the app. The other stations are played live by the band.
+// The records of each station: composed on a computer with ACE-Step (pc/make_music.py), some packed into the app
+// and more fetched from the paired computer.
 
-/** The record files of [station], empty for a station the band plays live. */
-fun recordsOf(files: List<String>, station: String): List<String> = files.filter { it.startsWith("$station-") && it.endsWith(".m4a") }.sorted()
+/** The record files of [station]. */
+fun recordsOf(files: List<String>, station: String): List<String> =
+    files.filter { it.startsWith("$station-") && it.endsWith(".m4a") }.sorted()
 
 /** "bossa-slow-ferry.m4a" is "Slow Ferry" on the card. */
 fun recordTitle(file: String): String =

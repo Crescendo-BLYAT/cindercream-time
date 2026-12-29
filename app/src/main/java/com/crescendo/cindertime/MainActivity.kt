@@ -14,6 +14,8 @@ import kotlin.concurrent.thread
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import androidx.compose.runtime.LaunchedEffect
 import android.graphics.Color
 import android.os.Bundle
@@ -47,10 +49,29 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** A phone stands upright and a tablet lies on its side. An open folding phone is nearly square, so it may stand either way. */
+    private var handheld by mutableStateOf(true)
+
+    private fun stand() {
+        // the whole screen decides, not the window, which may be only half of it
+        val (short, long) = if (Build.VERSION.SDK_INT >= 30) windowManager.maximumWindowMetrics.bounds.let { minOf(it.width(), it.height()) to maxOf(it.width(), it.height()) }
+        else android.content.res.Resources.getSystem().displayMetrics.let { minOf(it.widthPixels, it.heightPixels) to maxOf(it.widthPixels, it.heightPixels) }
+        handheld = short / resources.displayMetrics.density < 600
+        val turn = when {
+            handheld -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            long < short * 1.25f -> ActivityInfo.SCREEN_ORIENTATION_FULL_USER
+            else -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        }
+        if (requestedOrientation != turn) requestedOrientation = turn
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        stand()
+    }
+
     override fun onStart() {
         super.onStart()
-        // a tablet stands on its side, with the wide cabinet
-        if (resources.configuration.smallestScreenWidthDp >= 600) requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         poll.run()
         Link.watch(this)
         thread { lookForUpdate() }
@@ -58,6 +79,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        stand()
         // nothing is kept until the overlay has been shown: an update brings its settings along, an uninstall takes them away
         val fresh = getSharedPreferences("radio", MODE_PRIVATE).all.isEmpty()
         Radio.load(radioStore())
@@ -93,7 +115,7 @@ class MainActivity : ComponentActivity() {
                 Deck(
                     onAbout = { Engine.key(this); about = true },
                     send = { startForegroundService(Intent(this, RadioService::class.java).setAction(it)) },
-                    brew = Link.brew,
+                    brew = Link.brew, handheld = handheld,
                 )
                 if (intro) {
                     // seen once is enough, however the app is left

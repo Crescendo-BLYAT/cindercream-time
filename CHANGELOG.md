@@ -16,7 +16,10 @@ have to do for it. Put the names of buttons and settings in bold.
 
 **Android app**
 
-- Nothing new. It only carries the same number as the Windows app.
+- The home screen widget is now the radio itself, four by four. The needle points at your station, the dial glows while it plays and goes dark when it is off, and **Play**, **Next** and **Sleep** are the same keys as in the app. Tap a station on the dial to tune in. If you already have the widget, remove it and add it again to get the new size.
+- Android Auto shows the new dial on its walnut, and the needle points at the station you are playing.
+- The radio keeps its proportions on every screen. Walnut fills the space around it, also behind the status bar and the navigation bar.
+- Phones stay upright and tablets stay on their side.
 
 ## 1.0.1
 

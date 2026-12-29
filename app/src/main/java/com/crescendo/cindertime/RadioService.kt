@@ -6,7 +6,6 @@ import android.media.browse.MediaBrowser
 import android.media.MediaDescription
 import android.graphics.Path
 import android.graphics.Canvas
-import android.graphics.BitmapFactory
 import android.graphics.Bitmap
 import android.app.Notification
 import android.app.NotificationChannel
@@ -36,6 +35,13 @@ private const val CAR = "com.google.android.projection.gearhead"
 
 /** Keeps the music going with the screen off, and answers the widget, the lock screen, headphones and the car. */
 class RadioService : MediaBrowserService() {
+    companion object {
+        private var live: RadioService? = null
+
+        /** Shows everywhere what the widget has just changed; false when the service is not there to do it. */
+        fun refresh(): Boolean = live?.let { runCatching { it.show() }.isSuccess } ?: false
+    }
+
     private lateinit var session: MediaSession
     private val audio by lazy { getSystemService(AudioManager::class.java) }
     private var resumeOnFocus = false
@@ -65,14 +71,16 @@ class RadioService : MediaBrowserService() {
 
     /** What the car lists: the stations on the dial, in the order they stand on it. */
     override fun onLoadChildren(parentId: String, result: Result<MutableList<MediaBrowser.MediaItem>>) {
-        val icon = BitmapFactory.decodeResource(resources, R.drawable.cover)
-        result.sendResult(
-            Stations.indices.sortedBy { Frequencies[it] }.map { i ->
-                val about = MediaDescription.Builder().setMediaId(Stations[i].first).setTitle(Stations[i].second)
-                    .setSubtitle(dialLabel(Frequencies[i])).setIconBitmap(icon).build()
-                MediaBrowser.MediaItem(about, MediaBrowser.MediaItem.FLAG_PLAYABLE)
-            }.toMutableList(),
-        )
+        result.detach()
+        draw {
+            result.sendResult(
+                Stations.indices.sortedBy { Frequencies[it] }.map { i ->
+                    val about = MediaDescription.Builder().setMediaId(Stations[i].first).setTitle(Stations[i].second)
+                        .setSubtitle(dialLabel(Frequencies[i])).setIconBitmap(coverPicture(this, Look(i, true), 320)).build()
+                    MediaBrowser.MediaItem(about, MediaBrowser.MediaItem.FLAG_PLAYABLE)
+                }.toMutableList(),
+            )
+        }
     }
 
     private fun tuneTo(station: Int) {
@@ -84,6 +92,7 @@ class RadioService : MediaBrowserService() {
 
     override fun onCreate() {
         super.onCreate()
+        live = this
         Radio.load(radioStore())
         session = MediaSession(this, "cindertime")
         session.setCallback(object : MediaSession.Callback() {
@@ -149,6 +158,20 @@ class RadioService : MediaBrowserService() {
         PendingIntent.getService(this, act.hashCode(), Intent(this, RadioService::class.java).setAction(act), PendingIntent.FLAG_IMMUTABLE),
     ).build()
 
+    /** The car's cover, and the station and state it was drawn for. */
+    private var dial: Pair<Look, Bitmap>? = null
+
+    /** The dial as it stands now; while a new one is being drawn the last one stays, and [describe] is called again. */
+    private fun carCover(): Bitmap {
+        val look = Look(Radio.station, Radio.playing)
+        dial?.let { if (it.first == look) return it.second }
+        draw {
+            val fresh = coverPicture(this, look, 720)
+            main.post { if (Look(Radio.station, Radio.playing) == look && dial?.first != look) { dial = look to fresh; describe() } }
+        }
+        return dial?.second ?: cover
+    }
+
     /** The cover a player shows: our own round mark, or in the car the dial. */
     private val cover by lazy {
         val size = 512
@@ -171,7 +194,7 @@ class RadioService : MediaBrowserService() {
                 .putString(MediaMetadata.METADATA_KEY_TITLE, Radio.record.ifEmpty { station })
                 .putString(MediaMetadata.METADATA_KEY_ARTIST, station)
                 .putString(MediaMetadata.METADATA_KEY_ALBUM, "Cinder&Cream Time")
-                .putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, if (inCar) BitmapFactory.decodeResource(resources, R.drawable.cover) else cover)
+                .putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, if (inCar) carCover() else cover)
                 .build(),
         )
         session.setPlaybackState(
@@ -209,6 +232,7 @@ class RadioService : MediaBrowserService() {
     }
 
     override fun onDestroy() {
+        live = null
         unregisterReceiver(noisy)
         Engine.onSleep = {}
         session.release()

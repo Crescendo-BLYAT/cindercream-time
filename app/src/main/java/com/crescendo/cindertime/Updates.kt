@@ -95,12 +95,13 @@ object Updates {
         return newest
     }
 
-    /** Every release after [current], newest first. Throws without internet. Not for the UI thread. */
+    /** Every release after [current] with a file for this machine, newest first: a release may be for the other app alone. Throws without internet. Not for the UI thread. */
     fun missed(current: String, asset: (String) -> String): List<Release> {
         val all = JSONArray(get("$API?per_page=50"))
         return (0 until all.length()).map { all.getJSONObject(it) }
             .filter { !it.optBoolean("draft") && !it.optBoolean("prerelease") && newer(it.getString("tag_name"), current) }
             .map { release(it, asset) }
+            .let { found -> found.filter { it.url != null }.ifEmpty { found } }
             .sortedWith { a, b -> if (newer(a.version, b.version)) -1 else if (newer(b.version, a.version)) 1 else 0 }
     }
 

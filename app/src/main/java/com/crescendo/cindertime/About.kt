@@ -141,7 +141,7 @@ private fun PairedCard(changed: Int, onScanned: (String) -> Unit) {
         // one button: it pairs, and once paired it unpairs
         BrassKey(if (pairing == null) "Pair to PC" else "Unpair", if (pairing == null) "computer" else "unpair", Walnut, Modifier.fillMaxWidth().padding(top = 6.dp)) {
             if (pairing != null) leaving = true
-            else scanner.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setBeepEnabled(false).setOrientationLocked(false).setPrompt("Point at the code on your computer"))
+            else scanner.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setBeepEnabled(false).setOrientationLocked(true).setPrompt("Point at the code on your computer"))
         }
         if (leaving) Ask("Unpair this computer?", "New records will stop arriving until you scan its code again. The records you already have stay on your phone.", "Unpair", { leaving = false }, Ember) {
             Link.unpair(context); pairing = null; leaving = false

@@ -52,8 +52,32 @@ def nameplate(source, w, h):
     return rounded(out, 15)
 
 
+def patina(im):
+    """Mock: the v4 ageing on the song plate: olive-brown mottling, dirt round the screws, faint rubbed edges."""
+    w, h = im.size
+    a = np.asarray(im.convert("RGB"), float)
+    rng = np.random.default_rng(7)
+    def noise(cell):
+        g = Image.fromarray((rng.random((h // cell + 3, w // cell + 3)) * 255).astype(np.uint8))
+        return np.asarray(g.resize((w, h), Image.BICUBIC), float) / 255
+    cloud = 0.7 * noise(70) + 0.3 * noise(26)
+    mix = lambda f, c: a * (1 - f[..., None]) + np.array(c, float) * f[..., None]
+    a = mix(np.clip((cloud - 0.38) * 0.8, 0, 0.22), (156, 122, 66))
+    a = mix(np.clip((noise(2) - 0.74) * 0.6, 0, 0.10), (112, 80, 38))
+    y, x = np.mgrid[0:h, 0:w].astype(float)
+    for cx in (19, w - 19):
+        d = np.hypot(x - cx, (y - 53) * 1.05)
+        a = mix(0.62 * np.exp(-((d - 12) / 6.0) ** 2) * (0.55 + 0.45 * noise(5)), (70, 46, 18))
+    edge = np.minimum(np.minimum(x, w - 1 - x), np.minimum(y, h - 1 - y))
+    a = mix(0.55 * np.exp(-(edge / 7.0) ** 2) * (0.5 + 0.5 * noise(17)), (92, 64, 28))
+    a = mix(0.50 * np.exp(-((edge - 4) / 2.0) ** 2) * np.clip((noise(23) - 0.35) * 2, 0, 1), (250, 226, 164))
+    out = Image.fromarray(a.clip(0, 255).astype(np.uint8)).convert("RGBA")
+    out.putalpha(im.getchannel("A"))
+    return out
+
+
 widget = stack((72, 1022), (1572, 1742), (2270, 2358))
-brass, at = nameplate(sys.argv[1], 600, 104), (240, 843)
+brass, at = patina(nameplate(sys.argv[1], 600, 104)), (240, 843)
 shade = Image.new("RGBA", widget.size)
 shade.paste((10, 4, 0, 190), (at[0] + 4, at[1] + 7), brass.getchannel("A"))
 widget.alpha_composite(shade.filter(ImageFilter.GaussianBlur(6)))
@@ -63,5 +87,5 @@ save("pocket_cover", stack((72, 1022), (2270, 2358)).crop((21, 0, 1059, 1038)).c
 
 grain = np.asarray(Image.open(os.path.join(HERE, "tex/smoked_walnut_veneer_diff_2k.jpg")).convert("RGB")).astype(np.float32).mean(2)
 grain = np.clip((grain - grain.mean()) / grain.std(), -2.6, 2.6)[..., None]
-wood = np.array([84, 51, 34], np.float32) * (1 + 0.20 * grain)
+wood = np.array([79, 44, 32], np.float32) * (1 + 0.20 * grain)
 save("walnut", Image.fromarray(wood.clip(0, 255).astype(np.uint8)), 88)

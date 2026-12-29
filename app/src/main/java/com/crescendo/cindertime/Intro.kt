@@ -56,7 +56,7 @@ import kotlin.math.roundToInt
 // The first-time overlay: the radio dims except its dial and its flask, and a card says what they are for.
 
 private val Gold = Color(0xFFFFC766)
-private val Gilt = Brush.linearGradient(listOf(Color(0xFFFFEDB4), Color(0xFFC9932F), Color(0xFF7A5016), Color(0xFFE2B35A), Color(0xFF6B4410)))
+private val Gilt = Brush.linearGradient(listOf(Color(0xFFFFF3C1), Color(0xFFBF9852), Color(0xFF72542B), Color(0xFFDBB977), Color(0xFF634723)))
 private val Milk = Color(0xFFF6E7C8)
 
 /** An arrow along [path], its head at [tip] with barbs towards [a] and [b]. */
@@ -133,18 +133,18 @@ fun Intro(title: String, lines: List<String>, go: String, later: String, onGo: (
                 Column(
                     place.padding(bottom = 6.dp).width((across / k).dp).heightIn(max = with(density) { (tall - top).toDp() })
                         .clip(RoundedCornerShape(25.dp)).background(Gilt).padding(if (upright) 4.dp else 5.dp).clip(RoundedCornerShape(21.dp))
-                        .background(Brush.verticalGradient(listOf(Color(0xFF3A220E), Color(0xFF1A0E05))))
+                        .background(Brush.verticalGradient(listOf(Color(0xFF311B09), Color(0xFF160B03))))
                         .verticalScroll(rememberScrollState()).padding(horizontal = if (upright || low) 20.dp else 30.dp, vertical = if (low) 10.dp else 16.dp),
                     Arrangement.spacedBy(if (low) 6.dp else 10.dp), Alignment.CenterHorizontally,
                 ) {
                     val size = if (low) 14 else 16
-                    BasicText(title, style = TextStyle(color = Color(0xFFFFDC8C), fontFamily = yellowtail(), fontSize = if (low) 28.sp else 36.sp, textAlign = TextAlign.Center))
+                    BasicText(title, style = TextStyle(color = Color(0xFFFDE2A3), fontFamily = yellowtail(), fontSize = if (low) 28.sp else 36.sp, textAlign = TextAlign.Center))
                     for (line in lines) BasicText(line, style = TextStyle(color = Milk, fontSize = size.sp, lineHeight = (size * 1.45f).sp, textAlign = TextAlign.Center))
                     Box(
                         Modifier.padding(top = 2.dp).clip(CircleShape).background(Gilt).clickable(role = Role.Button, onClick = onGo).padding(3.dp)
-                            .clip(CircleShape).background(Color(0xFF4A2A10)).padding(horizontal = 30.dp, vertical = 7.dp),
+                            .clip(CircleShape).background(Color(0xFF3E210B)).padding(horizontal = 30.dp, vertical = 7.dp),
                     ) { BasicText(go, style = TextStyle(color = Milk, fontFamily = yellowtail(), fontSize = 24.sp)) }
-                    BasicText(later, Modifier.clip(CircleShape).border(1.5.dp, Color(0xFF9A7434), CircleShape).clickable(role = Role.Button, onClick = onLeave).padding(horizontal = 22.dp, vertical = 7.dp), TextStyle(color = Color(0xFFE8D2A4), fontFamily = yellowtail(), fontSize = 18.sp))
+                    BasicText(later, Modifier.clip(CircleShape).border(1.5.dp, Color(0xFF94784A), CircleShape).clickable(role = Role.Button, onClick = onLeave).padding(horizontal = 22.dp, vertical = 7.dp), TextStyle(color = Color(0xFFE8D2A4), fontFamily = yellowtail(), fontSize = 18.sp))
                 }
             }
         }

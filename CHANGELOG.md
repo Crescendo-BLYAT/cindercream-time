@@ -7,6 +7,21 @@ Write it the way TailPrint Time's release notes are written: short bold headings
 (**Android app**, **Windows app**, **Both apps**), then plain bullets that say what you can now do and anything you
 have to do for it. Put the names of buttons and settings in bold.
 
+## 1.0.3
+
+**Both apps**
+
+- The radio has aged. The brass is older and softer, the dial is stained parchment under new glass, the speaker is covered in burlap, and the panel behind the levers is wood.
+- Buttons, pop-ups, the first-time guide and the update page have the same older brass and darker walnut.
+
+**Android app**
+
+- The home screen widget and the picture in Android Auto have the aged look too.
+
+**Windows app**
+
+- The radio keeps its proportions when you resize the window, and walnut fills the space around it.
+
 ## 1.0.2
 
 **Windows app**

@@ -104,7 +104,7 @@ fun UpdatePage(
                 Column(Modifier.widthIn(max = 720.dp).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp), Arrangement.spacedBy(12.dp)) {
                     Row(Modifier.padding(top = 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                         BrassBack(onClick = back)
-                        BasicText("Update", style = TextStyle(color = Color(0xFFF0CF86), fontFamily = yellowtail(), fontSize = 30.sp))
+                        BasicText("Update", style = TextStyle(color = Color(0xFFEED59B), fontFamily = yellowtail(), fontSize = 30.sp))
                     }
                     Card {
                         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -120,7 +120,7 @@ fun UpdatePage(
                     releases?.forEach { r ->
                         Row(Modifier.padding(horizontal = 4.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                             T(r.version, 17.sp, weight = FontWeight.SemiBold, modifier = Modifier)
-                            T("New", 12.sp, Color(0xFFFFD98A), FontWeight.SemiBold, Modifier.clip(CircleShape).background(Color(0xFF4A2A10)).padding(horizontal = 9.dp, vertical = 2.dp))
+                            T("New", 12.sp, Color(0xFFFCDFA1), FontWeight.SemiBold, Modifier.clip(CircleShape).background(Color(0xFF3E210B)).padding(horizontal = 9.dp, vertical = 2.dp))
                             T(r.date, 13.sp, Faint, align = TextAlign.End)
                         }
                         Card { T(plain(r.notes), 15.sp) }
@@ -156,7 +156,7 @@ fun UpdatePage(
                                     else -> install(top)
                                 }
                             }
-                            .padding(2.5.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFF1C1006))
+                            .padding(2.5.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFF180D04))
                             // while it downloads the key fills like a cup
                             .drawBehind { drawRect(if (state == Download.State.RUNNING) Pour else Walnut, size = Size(size.width * filled, size.height)) },
                         Alignment.Center,

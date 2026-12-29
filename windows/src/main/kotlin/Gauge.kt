@@ -59,7 +59,7 @@ private fun DrawScope.ring(x: Float, y: Float, r: Float, width: Float, color: Co
 
 private fun DrawScope.screw(x: Float, y: Float, r: Float, turn: Float) {
     disc(x, y, r + 4, Color(0xFF040202))
-    disc(x, y, r, glow(x - r * 0.4f, y - r * 0.4f, r * 1.6f, 0f to Color(0xFFFFF0BC), 0.45f to Color(0xFFB9883A), 1f to Color(0xFF3A2306)))
+    disc(x, y, r, glow(x - r * 0.4f, y - r * 0.4f, r * 1.6f, 0f to Color(0xFFFFF6C7), 0.45f to Color(0xFFB08D55), 1f to Color(0xFF352511)))
     line(x - cos(turn) * r * 0.82f, y - sin(turn) * r * 0.82f, x + cos(turn) * r * 0.82f, y + sin(turn) * r * 0.82f, r * 0.3f, Color(0xFF171107))
 }
 
@@ -67,8 +67,8 @@ private fun DrawScope.screw(x: Float, y: Float, r: Float, turn: Float) {
 private fun DrawScope.turned(r: Float, shift: Float) {
     val centre = Offset(CX, CY)
     val bands = Brush.sweepGradient(
-        0f to Color(0xFF7A5418), 0.09f to Color(0xFFF7DC93), 0.19f to Color(0xFFA8782A), 0.33f to Color(0xFF4E3209), 0.47f to Color(0xFFC99A45),
-        0.6f to Color(0xFFFFE9AC), 0.72f to Color(0xFF8C601E), 0.86f to Color(0xFF3F2807), 1f to Color(0xFF7A5418), center = centre,
+        0f to Color(0xFF73582D), 0.09f to Color(0xFFF7E2A7), 0.19f to Color(0xFF9F7D45), 0.33f to Color(0xFF483418), 0.47f to Color(0xFFC19F61),
+        0.6f to Color(0xFFFFEFBB), 0.72f to Color(0xFF836436), 0.86f to Color(0xFF3A2A13), 1f to Color(0xFF73582D), center = centre,
     )
     rotate(degrees(shift), centre) { drawCircle(bands, r, centre) }
 }
@@ -102,19 +102,19 @@ fun BrassGauge(at: Float, now: Float, part: Float, modifier: Modifier) {
             ring(CX, CY, 361f, 3f, rgba(46, 26, 2, 0.8f))
             turned(338f, 5.1f); ring(CX, CY, 338f, 3f, rgba(255, 238, 184, 0.8f), 3.3f, 5.4f); ring(CX, CY, 340f, 3f, rgba(40, 22, 0, 0.75f), 0.2f, 2.4f)
             turned(317f, 0.9f); ring(CX, CY, 317f, 3f, rgba(40, 22, 0, 0.8f), 3.3f, 5.6f); ring(CX, CY, 316f, 2f, rgba(255, 238, 184, 0.7f), 0.3f, 2.2f)
-            disc(CX, CY, 300f, Color(0xFF1C1004)); ring(CX, CY, 296f, 7f, Color(0xFF5D3D0E)); ring(CX, CY, 293f, 2f, rgba(255, 230, 160, 0.5f), 0.2f, 2.6f)
+            disc(CX, CY, 300f, Color(0xFF191109)); ring(CX, CY, 296f, 7f, Color(0xFF57401F)); ring(CX, CY, 293f, 2f, rgba(255, 230, 160, 0.5f), 0.2f, 2.6f)
             for (i in 0 until 24) {
                 val a = (i * PI / 12 + 0.13).toFloat()
                 val x = CX + cos(a) * 327.5f
                 val y = CY + sin(a) * 327.5f
                 disc(x + 1, y + 2, 6.5f, rgba(30, 16, 0, 0.6f))
-                disc(x, y, 6f, glow(x - 2, y - 2, 9f, 0f to Color(0xFFFFF2C4), 0.5f to Color(0xFFB5842F), 1f to Color(0xFF452A05)))
+                disc(x, y, 6f, glow(x - 2, y - 2, 9f, 0f to Color(0xFFFFF8CC), 0.5f to Color(0xFFAC894C), 1f to Color(0xFF3F2C13)))
             }
             for ((a, turn) in listOf(-PI / 2 to 0.4f, PI * 0.833 to -0.8f, PI * 0.167 to 1.2f)) screw(CX + cos(a).toFloat() * 350, CY + sin(a).toFloat() * 350, 12f, turn)
 
             // the paper face, lit from behind
             clipPath(circle(CX, CY, F + 8)) {
-                disc(CX, CY, F + 8, Color(0xFFC9A066))
+                disc(CX, CY, F + 8, Color(0xFFC4A678))
                 disc(CX, CY, F + 8, glow(CX, 592f, 430f, 0f to rgba(255, 216, 110, warm * flick), 0.2f to rgba(255, 160, 32, 0.9f * warm * flick), 0.5f to rgba(214, 112, 22, 0.55f * warm), 1f to rgba(70, 34, 6, 0.1f)))
                 disc(CX, CY, F + 8, glow(CX, 540f, 440f, 0f to Color.Transparent, 0.55f to rgba(60, 26, 2, 0.08f), 0.82f to rgba(58, 24, 0, 0.42f), 1f to rgba(22, 8, 0, 0.82f)))
                 val dice = Dice(7)
@@ -197,11 +197,11 @@ fun BrassGauge(at: Float, now: Float, part: Float, modifier: Modifier) {
                 arcTo(Rect(Offset(CX, CY), 318f), degrees(1.11f), degrees(0.92f), false)
                 close()
             }
-            drawPath(lobe, Brush.linearGradient(0f to Color(0xFF6D4A14), 0.3f to Color(0xFFE6C174), 0.55f to Color(0xFF9A6C22), 1f to Color(0xFF4A2F08), start = Offset(240f, 590f), end = Offset(520f, 700f)))
+            drawPath(lobe, Brush.linearGradient(0f to Color(0xFF664D27), 0.3f to Color(0xFFE2C78B), 0.55f to Color(0xFF91703C), 1f to Color(0xFF443116), start = Offset(240f, 590f), end = Offset(520f, 700f)))
             drawPath(lobe, rgba(52, 30, 2, 0.85f), style = Stroke(2f))
-            disc(380f, 643f, 33f, Color(0xFF2A1903))
-            disc(380f, 643f, 28f, glow(368f, 630f, 40f, 0f to Color(0xFFFFEFBD), 0.55f to Color(0xFFB3822F), 1f to Color(0xFF4A2E07)))
-            line(362f, 652f, 398f, 634f, 7f, Color(0xFF2A1903))
+            disc(380f, 643f, 33f, Color(0xFF261A0B))
+            disc(380f, 643f, 28f, glow(368f, 630f, 40f, 0f to Color(0xFFFFF5C7), 0.55f to Color(0xFFAA874C), 1f to Color(0xFF443016)))
+            line(362f, 652f, 398f, 634f, 7f, Color(0xFF261A0B))
             // old glass: the window catches the light in one broad sweep
             clipPath(circle(CX, CY, F + 8)) {
                 disc(CX, CY, F + 8, glow(CX, CY, F + 8, 0.72f to Color.Transparent, 1f to rgba(40, 14, 0, 0.55f)))

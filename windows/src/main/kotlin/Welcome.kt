@@ -121,8 +121,8 @@ object Setup {
 }
 
 private val Milk = Color(0xFFF6E7C8)
-private val Roast = Color(0xFF3A2008)
-private val Gilt = listOf(Color(0xFFFFE6A8), Color(0xFFC08A32), Color(0xFF7A5016), Color(0xFFE2B35A))
+private val Roast = Color(0xFF311905)
+private val Gilt = listOf(Color(0xFFFFECB8), Color(0xFFB68F51), Color(0xFF72542B), Color(0xFFDBB977))
 
 @Composable
 private fun Words(text: String, size: TextUnit, family: FontFamily = FontFamily.Serif, color: Color = Milk, modifier: Modifier = Modifier.fillMaxWidth()) =
@@ -131,13 +131,13 @@ private fun Words(text: String, size: TextUnit, family: FontFamily = FontFamily.
 /** A sentence with the flask of the title standing for the button that opens About Me. */
 @Composable
 private fun Title(text: String, size: TextUnit) =
-    BasicText(text, style = TextStyle(color = Color(0xFFFFDC8C), fontFamily = yellowtail(), fontSize = size, shadow = Shadow(Color(0x99FF8C1E), Offset(0f, 2f), 18f)))
+    BasicText(text, style = TextStyle(color = Color(0xFFFDE2A3), fontFamily = yellowtail(), fontSize = size, shadow = Shadow(Color(0x99FF8C1E), Offset(0f, 2f), 18f)))
 
 @Composable
 private fun Key(text: String, onClick: () -> Unit) {
     Box(
         Modifier.clip(CircleShape).background(Brush.verticalGradient(Gilt)).clickable(role = Role.Button, onClick = onClick).padding(3.dp)
-            .clip(CircleShape).background(Color(0xFF4A2A10)).padding(horizontal = 30.dp, vertical = 8.dp),
+            .clip(CircleShape).background(Color(0xFF3E210B)).padding(horizontal = 30.dp, vertical = 8.dp),
     ) { Words(text, 24.sp, yellowtail(), Milk, Modifier) }
 }
 
@@ -182,7 +182,7 @@ fun Welcome(
         Column(
             Modifier.widthIn(max = 640.dp).fillMaxWidth()
                 .shadow(34.dp, card, ambientColor = Color(0xFFFF8014), spotColor = Color(0xFFFF8014))
-                .clip(card).background(Brush.linearGradient(listOf(Color(0xFFFFEDB4), Color(0xFFC9932F), Color(0xFF7A5016), Color(0xFFE2B35A), Color(0xFF6B4410))))
+                .clip(card).background(Brush.linearGradient(listOf(Color(0xFFFFF3C1), Color(0xFFBF9852), Color(0xFF72542B), Color(0xFFDBB977), Color(0xFF634723))))
                 .padding(7.dp).clip(RoundedCornerShape(23.dp))
                 .drawBehind {
                     val over = maxOf(size.width / wood.width, size.height / wood.height)
@@ -203,8 +203,8 @@ fun Welcome(
                     val part = if (total > 0) done.toFloat() / total else 0f
                     Words(Moods[(part * 6).toInt().coerceIn(0, 5)] + "\u2026", 25.sp, yellowtail(), Color(0xFFFFC766))
                     Box(
-                        Modifier.clip(RoundedCornerShape(8.dp)).background(Brush.verticalGradient(listOf(Color(0xFFFFEDB4), Color(0xFFC9932F))))
-                            .border(2.dp, Color(0xFF6B4410), RoundedCornerShape(8.dp)).padding(horizontal = 24.dp, vertical = 4.dp),
+                        Modifier.clip(RoundedCornerShape(8.dp)).background(Brush.verticalGradient(listOf(Color(0xFFFFF3C1), Color(0xFFBF9852))))
+                            .border(2.dp, Color(0xFF634723), RoundedCornerShape(8.dp)).padding(horizontal = 24.dp, vertical = 4.dp),
                     ) { Words(if (total > 0) "${gigabytes(done)} of ${gigabytes(total)} GB  \u00B7  ${done * 100 / total}% poured" else "Measuring the pot", 17.sp, limelight(), Roast, Modifier) }
                     Words("The house band only moves in once. Stay online with this window open; if you slip away, we'll carry on where we left off.", 13.sp, color = Color(0xFFCBB08A))
                 }

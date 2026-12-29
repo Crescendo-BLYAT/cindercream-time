@@ -64,10 +64,10 @@ private fun T(text: String, size: TextUnit, color: Color = Text1, weight: FontWe
     BasicText(text, modifier, TextStyle(color = color, fontSize = size, fontWeight = weight))
 
 @Composable
-private fun Heading(text: String) = BasicText(text, style = TextStyle(color = Color(0xFFF0CF86), fontFamily = yellowtail(), fontSize = 26.sp))
+private fun Heading(text: String) = BasicText(text, style = TextStyle(color = Color(0xFFEED59B), fontFamily = yellowtail(), fontSize = 26.sp))
 
 @Composable
-private fun Tagline() = BasicText("Lofi caf\u00E9 jazz for late nights", style = TextStyle(color = Color(0xFFD9B56C), fontFamily = yellowtail(), fontSize = 24.sp))
+private fun Tagline() = BasicText("Lofi caf\u00E9 jazz for late nights", style = TextStyle(color = Color(0xFFD5BA82), fontFamily = yellowtail(), fontSize = 24.sp))
 
 @Composable
 private fun Picture(name: String, description: String, modifier: Modifier) {

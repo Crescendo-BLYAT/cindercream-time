@@ -91,6 +91,42 @@ def glass(size):
     return out.convert("RGBa").resize(size, Image.LANCZOS).convert("RGBA")
 
 
+def glass(size, k=3):
+    """Clear old glass: one soft window pane showing in its upper left shoulder, its bar just seen, and hardly a rim."""
+    import math
+    W, H = size[0] * k, size[1] * k
+    w, h = W * 590 / 635, H * 403 / 448
+    px, py = np.meshgrid(np.arange(W) + 0.5 - W / 2, np.arange(H) + 0.5 - H / 2)
+    r = 0.47 * h
+    qx, qy = np.abs(px) - (w / 2 - r), np.abs(py) - (h / 2 - r)
+    deep = -(np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) + np.minimum(np.maximum(qx, qy), 0) - r) / h
+    step = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1))
+    turn = np.degrees(np.arctan2(-py, px)) % 360
+    out = np.zeros((H, W, 4))
+    def lay(alpha, colour):
+        a = np.clip(alpha, 0, 1)[..., None]
+        under = out[..., 3:] * (1 - a); total = a + under
+        out[..., :3] = np.where(total > 0, (np.array(colour, float) * a + out[..., :3] * under) / np.maximum(total, 1e-6), 0)
+        out[..., 3:] = total
+    side = 0.5 + 0.5 * np.cos(np.radians(turn - 125))
+    lay((1 - step(0.0, 0.085, deep)) * (0.34 + 0.24 * side), (46, 20, 2))
+    lay((1 - step(0.0, 0.018, deep)) * 0.35, (24, 10, 2))
+    lay(step(0.010, 0.016, deep) * (1 - step(0.018, 0.026, deep)) * step(0.55, 1.0, 1 - side) * 0.20, (255, 236, 208))
+    along = (turn - 126) / (173 - 126)
+    t = np.clip(along, 0, 1)
+    thick = 0.082 + 0.056 * np.sin(math.pi * np.clip(t * 0.92 + 0.04, 0, 1))
+    band = step(0.012, 0.020, deep) * (1 - step(thick - 0.007, thick + 0.007, deep))
+    ends = step(-0.012, 0.012, along) * (1 - step(0.985, 1.015, along))
+    light = 0.60 - 0.20 * t + 0.10 * (1 - np.clip(deep / thick, 0, 1))
+    bar = 1 - 0.42 * np.exp(-((along - 0.46 - (deep - 0.08) * 0.9) / 0.016) ** 2)
+    lay(band * ends * light * bar, (246, 238, 230))
+    along2 = (turn - 318) / 36
+    lay(step(0.05, 0.056, deep) * (1 - step(0.10, 0.17, deep)) * step(0.0, 0.25, along2) * (1 - step(0.75, 1.0, along2)) * 0.10, (255, 240, 220))
+    out[..., 3:] *= np.clip(deep * h / k + 0.5, 0, 1)[..., None]
+    out[..., 3] *= 255
+    return Image.fromarray(out.clip(0, 255).round().astype("uint8"), "RGBA").convert("RGBa").resize(size, Image.LANCZOS).convert("RGBA")
+
+
 if __name__ == "__main__":
     for pre in "dp":
         for i in range(5):

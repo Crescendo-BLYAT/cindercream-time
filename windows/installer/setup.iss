@@ -3,7 +3,7 @@
 [Setup]
 AppId={{7D0E6B52-3C1F-4B8E-9A57-2C3E9C1B7A41}
 AppName=Cinder&Cream Time
-AppVersion=1.0.2
+AppVersion=1.0.3
 AppPublisher=Crescendo_BLYAT
 DefaultDirName={localappdata}\Programs\CinderCreamTime
 DisableProgramGroupPage=yes
@@ -11,7 +11,7 @@ PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=..\build\installer
-OutputBaseFilename=CinderCreamTime-Setup-1.0.2
+OutputBaseFilename=CinderCreamTime-Setup-1.0.3
 SetupIconFile=..\icon.ico
 ; Windows shows the version on its own line: the name stays plain
 UninstallDisplayName=Cinder&Cream Time

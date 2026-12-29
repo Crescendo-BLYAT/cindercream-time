@@ -39,7 +39,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Exe)
             packageName = "CinderCreamTime"
-            packageVersion = "1.0.2"
+            packageVersion = "1.0.3"
             vendor = "Crescendo_BLYAT"
             copyright = "Copyright \u00A9 2026 Crescendo_BLYAT"
             modules("java.desktop", "java.logging", "jdk.crypto.ec", "jdk.unsupported")

@@ -114,7 +114,7 @@ private fun PairedCard(changed: Int, onScanned: (String) -> Unit) {
     val context = LocalContext.current
     var pairing by remember(changed) { mutableStateOf(Link.pairing(context)) }
     val scanner = rememberLauncherForActivityResult(ScanContract()) { result -> result.contents?.let(onScanned) }
-    var kept by remember { mutableStateOf(Library.cached(context)) }
+    val kept = remember(changed) { Library.cached(context) }
     var leaving by remember { mutableStateOf(false) }
     val card = RoundedCornerShape(24.dp)
     Column(Modifier.fillMaxWidth().clip(card).background(CardFill).border(1.dp, Edge, card).padding(16.dp), Arrangement.spacedBy(6.dp)) {
@@ -149,9 +149,6 @@ private fun PairedCard(changed: Int, onScanned: (String) -> Unit) {
             if (pairing != null) leaving = true
             else scanner.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setBeepEnabled(false).setOrientationLocked(false).setPrompt("Point at the code on your computer"))
         }
-        if (kept.isNotEmpty()) T("Clear records", 15.sp, weight = FontWeight.SemiBold, modifier = Modifier.clickable(role = Role.Button) {
-            Library.trim(context, 0); kept = Library.cached(context)
-        }.padding(vertical = 10.dp))
         if (leaving) UnpairBox({ leaving = false }) { Link.unpair(context); pairing = null; leaving = false }
     }
 }

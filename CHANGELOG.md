@@ -19,6 +19,7 @@ have to do for it. Put the names of buttons and settings in bold.
 - The flask in the title shows your computer. Dark: not connected. Lit: connected. Lit with rising steam: connected and brewing new songs.
 - The About page tells you when your computer is on but not brewing.
 - **Scan QR code** turns into **Unpair** once you are paired, and asks before it unpairs.
+- **Clear records** is gone. The app already keeps its songs within 2 GB by itself.
 
 **Windows app**
 

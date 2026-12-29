@@ -13,6 +13,8 @@ ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=..\build\installer
 OutputBaseFilename=CinderCreamTime-Setup-1.0.1
 SetupIconFile=..\icon.ico
+; Windows shows the version on its own line: the name stays plain
+UninstallDisplayName=Cinder&Cream Time
 UninstallDisplayIcon={app}\CinderCreamTime.exe
 Compression=lzma2/normal
 SolidCompression=yes

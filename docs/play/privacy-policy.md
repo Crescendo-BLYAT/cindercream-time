@@ -12,7 +12,7 @@ Pairing is optional. A paired phone talks only to your computer, over your home 
 
 ## What stays on your phone
 
-Your computer's addresses, the pairing code, your settings and the songs are stored on your phone. Android backup is turned off for this app. **Unpair** forgets the computer, **Clear records** removes the fetched songs, and uninstalling removes everything.
+Your computer's addresses, the pairing code, your settings and the songs are stored on your phone. Android backup is turned off for this app. **Unpair** forgets the computer. The fetched songs stay within 2 GB, with songs you have already heard making room for new ones, and uninstalling removes everything.
 
 ## Camera
 

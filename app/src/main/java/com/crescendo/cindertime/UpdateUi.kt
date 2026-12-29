@@ -48,7 +48,7 @@ private val Fill = Color(0xFF18181D)
 private val Line = Color(0xFF292930)
 private val Words = Color(0xFFF5F5F8)
 private val Faint = Color(0xFFA5A6B3)
-private val Blue = Color(0xFF3CBEFA)
+private val Pour = Brush.verticalGradient(listOf(Color(0xFFB5651D), Color(0xFF6E3810)))
 
 @Composable
 private fun T(text: String, size: TextUnit, color: Color = Words, weight: FontWeight = FontWeight.Normal, modifier: Modifier = Modifier.fillMaxWidth(), align: TextAlign = TextAlign.Start) =
@@ -103,16 +103,14 @@ fun UpdatePage(
             Box(Modifier.weight(1f).fillMaxWidth(), Alignment.TopCenter) {
                 Column(Modifier.widthIn(max = 720.dp).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp), Arrangement.spacedBy(12.dp)) {
                     Row(Modifier.padding(top = 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                        Box(Modifier.clip(CircleShape).background(Fill).clickable(role = Role.Button, onClick = back).padding(horizontal = 16.dp, vertical = 10.dp)) {
-                            T("\u2039 Back", 15.sp, modifier = Modifier)
-                        }
-                        T("Update", 22.sp, weight = FontWeight.Bold)
+                        BrassBack(onClick = back)
+                        BasicText("Update", style = TextStyle(color = Color(0xFFF0CF86), fontFamily = yellowtail(), fontSize = 30.sp))
                     }
                     Card {
                         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
                             Image(sign, "Cinder&Cream Time", Modifier.size(62.dp).clip(RoundedCornerShape(18.dp)))
                             Column {
-                                T(top?.let { "Version ${it.version}" } ?: if (failed) "Version unknown" else if (releases == null) "Looking..." else "You're up to date", 18.sp, weight = FontWeight.SemiBold)
+                                T(top?.let { "Version ${it.version}" } ?: if (failed) "Version unknown" else if (releases == null) "Looking\u2026" else "You're up to date", 18.sp, weight = FontWeight.SemiBold)
                                 val weight = top?.takeIf { it.size > 0 }?.let { " \u00B7 ${maxOf(1L, (it.size + 500_000) / 1_000_000)} MB" }.orEmpty()
                                 T("You have $current$weight", 14.sp, Faint)
                             }
@@ -122,7 +120,7 @@ fun UpdatePage(
                     releases?.forEach { r ->
                         Row(Modifier.padding(horizontal = 4.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                             T(r.version, 17.sp, weight = FontWeight.SemiBold, modifier = Modifier)
-                            T("New", 12.sp, Blue, FontWeight.SemiBold, Modifier.clip(CircleShape).background(Color(0xFF222634)).padding(horizontal = 9.dp, vertical = 2.dp))
+                            T("New", 12.sp, Color(0xFFFFD98A), FontWeight.SemiBold, Modifier.clip(CircleShape).background(Color(0xFF4A2A10)).padding(horizontal = 9.dp, vertical = 2.dp))
                             T(r.date, 13.sp, Faint, align = TextAlign.End)
                         }
                         Card { T(plain(r.notes), 15.sp) }
@@ -134,10 +132,10 @@ fun UpdatePage(
             }
             val label = when {
                 failed -> "Try again"
-                releases == null -> "Checking..."
+                releases == null -> "Checking\u2026"
                 top == null -> null
                 top.url == null -> "Open the Releases page"
-                state == Download.State.RUNNING -> "Downloading... $percent%"
+                state == Download.State.RUNNING -> "Downloading\u2026 $percent%"
                 state == Download.State.READY -> "Install"
                 else -> "Download"
             }
@@ -151,17 +149,18 @@ fun UpdatePage(
                 if (label != null) {
                     val filled = if (state == Download.State.RUNNING) percent / 100f else 1f
                     Box(
-                        Modifier.widthIn(max = 684.dp).fillMaxWidth().height(58.dp).clip(CircleShape).background(Color(0xFF222634))
-                            .drawBehind { drawRect(Brush.horizontalGradient(listOf(Color(0xFF19CDF5), Color(0xFF2E78FF))), size = Size(size.width * filled, size.height)) }
-                            .clickable(enabled = state != Download.State.RUNNING && (releases != null || failed), role = Role.Button) {
+                        Modifier.widthIn(max = 684.dp).fillMaxWidth().height(60.dp).clip(RoundedCornerShape(16.dp)).background(Rim).clickable(enabled = state != Download.State.RUNNING && (releases != null || failed), role = Role.Button) {
                                 when {
                                     failed -> retry()
                                     top?.url == null -> openPage()
                                     else -> install(top)
                                 }
-                            },
+                            }
+                            .padding(2.5.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFF1C1006))
+                            // while it downloads the key fills like a cup
+                            .drawBehind { drawRect(if (state == Download.State.RUNNING) Pour else Walnut, size = Size(size.width * filled, size.height)) },
                         Alignment.Center,
-                    ) { T(label, 17.sp, Color.White, FontWeight.Bold, Modifier) }
+                    ) { BasicText(label, style = TextStyle(color = Color(0xFFF6E7C8), fontFamily = yellowtail(), fontSize = 24.sp)) }
                 }
             }
         }

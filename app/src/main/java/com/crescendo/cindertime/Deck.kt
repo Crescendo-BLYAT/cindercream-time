@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -67,6 +68,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlin.math.atan2
 import kotlin.math.roundToInt
+import kotlin.math.sin
 import kotlin.random.Random
 import kotlinx.coroutines.delay
 
@@ -83,7 +85,7 @@ private var room by mutableStateOf(false)
 
 private class Pictures(
     val plate: ImageBitmap, val down: List<ImageBitmap>, val tabDown: List<ImageBitmap>, val faces: List<ImageBitmap>,
-    val cold: ImageBitmap, val room: ImageBitmap?, val needle: ImageBitmap, val hub: ImageBitmap, val caps: List<ImageBitmap>,
+    val glass: ImageBitmap, val cold: ImageBitmap, val room: ImageBitmap?, val needle: ImageBitmap, val hub: ImageBitmap, val caps: List<ImageBitmap>,
 )
 
 @Composable
@@ -93,12 +95,13 @@ private fun pictures(plate: Plate): Pictures {
     val down = List(3) { loadPicture("${p}_down_key$it") }
     val tabs = List(plate.tabs.size) { loadPicture("${p}_down_tab$it") }
     val faces = List(5) { loadPicture("${p}_face$it") }
+    val glass = loadPicture("${p}_glass")
     val cold = loadPicture("${p}_cold")
     val bank = if (plate.panel != null) loadPicture("${p}_room") else null
     val needle = loadPicture("${p}_needle")
     val hub = loadPicture("${p}_hub")
     val caps = List(plate.capAt.size) { loadPicture("${p}_cap$it") }
-    return remember(p) { Pictures(still, down, tabs, faces, cold, bank, needle, hub, caps) }
+    return remember(p) { Pictures(still, down, tabs, faces, glass, cold, bank, needle, hub, caps) }
 }
 
 /** The degrees, clockwise from three o'clock, of [at] seen from the needle's hub. */
@@ -143,27 +146,33 @@ private fun flicker(): Float {
     return lamp
 }
 
-/** The whole set on one screen. It never scrolls. */
+/** Where [plate] lies on a screen of [wide] by [tall] pixels: its picture's corner, and how much it is enlarged. */
+class Lay(plate: Plate, wide: Float, tall: Float) {
+    private val seen = plate.visible
+    private val fit = minOf(wide / seen.width, tall / seen.height)
+    // a hair of stretch is not seen, and saves a sliver of blank at the sides
+    val sx = minOf(wide / seen.width, fit * 1.04f)
+    val sy = minOf(tall / seen.height, fit * 1.04f)
+    val origin = Offset((wide - seen.width * sx) / 2 - seen.left * sx, (tall - seen.height * sy) / 2 - seen.top * sy)
+    fun on(p: Offset) = Offset(origin.x + p.x * sx, origin.y + p.y * sy)
+    fun on(r: Rect) = Rect(on(r.topLeft), on(r.bottomRight))
+}
+
+/** The whole set on one screen. It never scrolls. [sign] is a picture hung under the title of the wide cabinet, and what it says. */
 @Composable
-fun Deck(onAbout: () -> Unit, send: (String) -> Unit) {
+fun Deck(onAbout: () -> Unit, send: (String) -> Unit, brew: Brew, sign: Pair<ImageBitmap, String>? = null) {
     BoxWithConstraints(Modifier.fillMaxSize().background(Beyond).windowInsetsPadding(WindowInsets.safeDrawing)) {
         // the upright phone has its own cabinet; a tablet, a computer and a phone on its side share the wide one
         val plate = if (maxHeight > maxWidth) Plates.Phone else Plates.Desk
-        val wide = constraints.maxWidth.toFloat()
-        val tall = constraints.maxHeight.toFloat()
-        val seen = plate.visible
-        val fit = minOf(wide / seen.width, tall / seen.height)
-        // a hair of stretch is not seen, and saves a sliver of blank at the sides
-        val sx = minOf(wide / seen.width, fit * 1.04f)
-        val sy = minOf(tall / seen.height, fit * 1.04f)
-        val left = (wide - seen.width * sx) / 2 - seen.left * sx
-        val top = (tall - seen.height * sy) / 2 - seen.top * sy
-        Face(plate, onAbout, send, Offset(left, top), sx, sy)
+        Face(plate, onAbout, send, Lay(plate, constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat()), brew, sign.takeIf { plate.panel == null })
     }
 }
 
 @Composable
-private fun Face(plate: Plate, onAbout: () -> Unit, send: (String) -> Unit, origin: Offset, sx: Float, sy: Float) {
+private fun Face(plate: Plate, onAbout: () -> Unit, send: (String) -> Unit, lay: Lay, brew: Brew, sign: Pair<ImageBitmap, String>?) {
+    val origin = lay.origin
+    val sx = lay.sx
+    val sy = lay.sy
     val art = pictures(plate)
     val hands = rememberHands()
     val script = yellowtail()
@@ -230,6 +239,15 @@ private fun Face(plate: Plate, onAbout: () -> Unit, send: (String) -> Unit, orig
                     val bulb = plate.hub + Offset(0f, plate.dial.height * 0.04f)
                     val spread = plate.dial.width * 0.3f
                     drawCircle(Brush.radialGradient(listOf(Color(0xFFFF8418).copy(alpha = (0.05f + 0.07f * loud) * lit * waver), Color.Transparent), bulb, spread), spread, bulb, blendMode = BlendMode.Plus)
+                    // the lamp itself sits low behind the card, under the needle's hub
+                    val lamp = plate.hub + Offset(0f, plate.dial.height * 0.215f)
+                    val across = plate.dial.width * 0.2f
+                    val burn = lit * waver
+                    withTransform({ scale(1f, 0.66f, lamp) }) {
+                        drawCircle(Brush.radialGradient(0f to Color(0xFFFF5A1E).copy(alpha = 0.70f * burn), 0.4f to Color(0xFFFF5A1E).copy(alpha = 0.46f * burn), 0.72f to Color(0xFFFF6420).copy(alpha = 0.18f * burn), 1f to Color(0x00FF6420), center = lamp, radius = across), across, lamp, blendMode = BlendMode.Overlay)
+                        drawCircle(Brush.radialGradient(0f to Color(0xFFFF6252).copy(alpha = 0.40f * burn), 1f to Color(0x00FF6252), center = lamp, radius = across), across, lamp, blendMode = BlendMode.Screen)
+                        drawCircle(Brush.radialGradient(0f to Color(0xFFFFB45A).copy(alpha = 0.22f * burn), 1f to Color(0x00FFB45A), center = lamp, radius = across * 0.55f), across * 0.55f, lamp, blendMode = BlendMode.Screen)
+                    }
                 }
                 // the needle, with its shadow on the card under it
                 val turn = needle - dots[3]
@@ -240,6 +258,7 @@ private fun Face(plate: Plate, onAbout: () -> Unit, send: (String) -> Unit, orig
                     }
                 }
                 drawImage(art.hub, plate.hubAt)
+                patch(art.glass, plate.dial)
 
                 // the valve cools when the set is quiet and breathes with the music
                 val heat = warm * (0.72f + 0.28f * loud)
@@ -249,6 +268,9 @@ private fun Face(plate: Plate, onAbout: () -> Unit, send: (String) -> Unit, orig
                     val r = plate.tube.width * 0.3f
                     drawCircle(Brush.radialGradient(listOf(Color(0xFFE87A20).copy(alpha = 0.16f * loud * warm), Color.Transparent), c, r), r, c, blendMode = BlendMode.Plus)
                 }
+
+                // hung 1542, 230 in a picture of 2200, where it was drawn
+                sign?.let { (picture, _) -> plaque(picture, Rect(Offset(1402f, 209f), Size(picture.width / 1.1f, picture.height / 1.1f))) }
 
                 lettering(words, script, Radio.record.ifEmpty { "Press play" }, Engrave, plate.title - Offset(0f, plate.titleSize * 0.07f), plate.titleSize * 0.77f, plate.titleWidth * 0.78f)
 
@@ -265,8 +287,10 @@ private fun Face(plate: Plate, onAbout: () -> Unit, send: (String) -> Unit, orig
         }
     }
 
+    Flask(plate, lay, brew)
+
     // what can be touched, laid over the picture
-    fun on(r: Rect) = Rect(origin.x + r.left * sx, origin.y + r.top * sy, origin.x + r.right * sx, origin.y + r.bottom * sy)
+    fun on(r: Rect) = lay.on(r)
     val keyDoes = listOf({ send(TOGGLE) }, { send(NEXT) }, { Radio.nextSleep() })
     for (i in 0..2) Box(
         Modifier.at(on(plate.keys[i]), density)
@@ -278,11 +302,19 @@ private fun Face(plate: Plate, onAbout: () -> Unit, send: (String) -> Unit, orig
             .clickable(remember { MutableInteractionSource() }, null, role = Role.Tab) { if (room != (i == 1)) { hands.key(); room = i == 1 } }
             .semantics { contentDescription = if (i == 0) "Sound levers" else "Room levers"; selected = (i == 1) == room },
     )
+    val told = listOfNotNull(
+        "About Cinder&Cream Time",
+        sign?.second ?: when (brew) {
+            Brew.AWAY -> null
+            Brew.RESTING -> "Your computer is on, but not brewing"
+            Brew.BREWING -> "Your computer is brewing"
+        },
+    ).joinToString(". ")
     val flask = Rect(plate.flask.x - 70f, plate.flask.y - 100f, plate.flask.x + 70f, plate.flask.y + 100f)
     Box(
         Modifier.at(on(flask), density)
             .clickable(remember { MutableInteractionSource() }, null, role = Role.Button, onClickLabel = "About this app", onClick = onAbout)
-            .semantics { contentDescription = "About Cinder&Cream Time" },
+            .semantics { contentDescription = told },
     )
     Tuner(plate, on(plate.dial), dots, send)
     for (lever in sliders) {
@@ -297,6 +329,58 @@ private fun Face(plate: Plate, onAbout: () -> Unit, send: (String) -> Unit, orig
 /** Places a part's touch area, given in pixels. */
 private fun Modifier.at(r: Rect, density: androidx.compose.ui.unit.Density) = with(density) {
     offset { IntOffset(r.left.roundToInt(), r.top.roundToInt()) }.requiredSize(r.width.toDp(), r.height.toDp())
+}
+
+/** A plate screwed to the wood, with the shadow it throws. */
+private fun DrawScope.plaque(image: ImageBitmap, box: Rect) {
+    for (i in 1..4) drawRoundRect(Color(0xFF140800).copy(alpha = 0.16f), box.topLeft + Offset(3f - i, 5f - i), Size(box.width + i * 2f, box.height + i * 2f), CornerRadius(10f + i))
+    patch(image, box)
+}
+
+/** Lights the title's flask, or leaves it dark; its steam rises only while there is a brew on. */
+@Composable
+private fun Flask(plate: Plate, lay: Lay, brew: Brew) {
+    val glow by animateFloatAsState(if (brew == Brew.AWAY) 0f else 1f, spring(stiffness = 12f), label = "flask")
+    val steam by animateFloatAsState(if (brew == Brew.BREWING) 1f else 0f, spring(stiffness = 12f), label = "steam")
+    var time by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(brew) { while (brew == Brew.BREWING) { time = (time + 0.05f) % 3600f; delay(50) } }
+    val upright = plate.panel != null
+    Canvas(Modifier.fillMaxSize()) {
+        withTransform({ translate(lay.origin.x, lay.origin.y); scale(lay.sx, lay.sy, Offset.Zero) }) {
+            val at = plate.flask
+            if (glow < 0.995f) {
+                val r = if (upright) 84f else 105f
+                val dark = 1f - glow
+                withTransform({ scale(if (upright) 0.62f else 1f, 1f, at) }) {
+                    drawCircle(Brush.radialGradient(0f to Color(0xFF140A04).copy(alpha = 0.75f * dark), 0.65f to Color(0xFF140A04).copy(alpha = 0.58f * dark), 1f to Color(0x00140A04), center = at, radius = r), r, at)
+                }
+            }
+            if (glow > 0.005f) {
+                val r = if (upright) 98f else 140f
+                drawCircle(Brush.radialGradient(0f to Color(0xFFFF9A30).copy(alpha = 0.6f * glow), 0.52f to Color(0xFFFF7A18).copy(alpha = 0.28f * glow), 1f to Color(0x00FF7A18), center = at, radius = r), r, at, blendMode = BlendMode.Plus)
+            }
+            if (steam > 0.01f) {
+                // each wisp climbs from the flask's mouth, sways, and thins out before the frame above
+                val foot = if (upright) 56f else 70f
+                val climb = if (upright) 26f else 28f
+                val tall = if (upright) 20f else 24f
+                for (i in 0..2) {
+                    val x = at.x + (if (upright) listOf(-24f, 4f, 28f) else listOf(-34f, 6f, 40f))[i]
+                    val age = (time / 2.6f + i * 0.37f) % 1f
+                    val y = at.y - foot - age * climb
+                    val lean = (if (i == 1) 1f else -1f) * (1f + 0.35f * sin(time * 1.7f + i))
+                    val wisp = Path().apply {
+                        moveTo(x, y)
+                        cubicTo(x - 9f * lean, y - tall * 0.33f, x + 10f * lean, y - tall * 0.67f, x + 2f * lean, y - tall)
+                    }
+                    val seen = steam * sin(age * Math.PI.toFloat())
+                    val thick = if (upright) 3.6f else 5f
+                    drawPath(wisp, Color(0xFFFFF3DC).copy(alpha = 0.33f * seen), style = Stroke(thick * 2.5f, cap = StrokeCap.Round))
+                    drawPath(wisp, Color(0xFFFFF3DC).copy(alpha = 0.88f * seen), style = Stroke(thick, cap = StrokeCap.Round))
+                }
+            }
+        }
+    }
 }
 
 private fun DrawScope.patch(image: ImageBitmap, box: Rect, alpha: Float = 1f) = drawImage(

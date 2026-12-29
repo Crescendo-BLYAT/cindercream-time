@@ -1,5 +1,9 @@
 package com.crescendo.cindertime
 
+import androidx.compose.foundation.layout.Box
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Brush
@@ -66,10 +70,6 @@ private fun Heading(text: String) = BasicText(text, style = TextStyle(color = Co
 private fun Tagline() = BasicText("Lofi caf\u00E9 jazz for late nights", style = TextStyle(color = Color(0xFFD9B56C), fontFamily = yellowtail(), fontSize = 24.sp))
 
 @Composable
-private fun Press(text: String, onClick: () -> Unit) =
-    T(text, 15.sp, weight = FontWeight.SemiBold, modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Color(0xFF2A2A33)).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp))
-
-@Composable
 private fun Picture(name: String, description: String, modifier: Modifier) {
     val image = remember(name) { org.jetbrains.skia.Image.makeFromEncoded(packed(name)).toComposeImageBitmap() }
     Image(image, description, modifier)
@@ -99,36 +99,58 @@ private fun Modifier.fade(sides: Boolean) = graphicsLayer { compositingStrategy 
 
 private fun open(url: String) = Desktop.getDesktop().browse(URI(url))
 
+/** What came of the last press of Check update. */
+private enum class Asked { NOT, ASKING, NEWEST, FOUND, FAILED }
+
 @Composable
 private fun ServerCard() {
     var records by remember { mutableStateOf(Server.records()) }
     var link by remember { mutableStateOf(Server.pairingLink()) }
     var showing by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { while (true) { records = Server.records(); link = Server.pairingLink(); kotlinx.coroutines.delay(1000) } }
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Card).padding(18.dp),
-        Arrangement.spacedBy(10.dp),
-    ) {
+    var asked by remember { mutableStateOf(Asked.NOT) }
+    LaunchedEffect(Unit) { while (true) { records = Server.records(); link = Server.pairingLink(); delay(1000) } }
+    if (asked == Asked.ASKING) LaunchedEffect(Unit) {
+        val answered = withContext(Dispatchers.IO) { askForUpdate() }
+        asked = if (!answered) Asked.FAILED else if (Updates.newest != null) Asked.FOUND else Asked.NEWEST
+    }
+    val brewing = Server.brewing
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Card).padding(18.dp), Arrangement.spacedBy(10.dp)) {
         Heading("Pour one for your phone")
         val missing = Server.missing
         T(
-            missing ?: if (Server.running) "Brewing and pouring. It brews until there are at least 100 records, then keeps fresh ones coming as your phone plays them."
+            missing ?: if (brewing) "Brewing and pouring. It brews until there are at least 100 records, then keeps fresh ones coming as your phone plays them."
             else "Your computer is the roaster here. It brews fresh records and pours them to your phone over your own Wi-Fi or Tailscale.",
             14.sp, Text2,
         )
-        if (missing == null) T("A good brew takes a few minutes a record, so let it simmer.", 14.sp, Text2)
-        T("$records records brewed so far", 14.sp, Text2)
-        if (Server.running) T(Server.lastLine, 12.sp, Text2)
-        if (missing == null) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (Server.running) {
-                Press(if (showing) "Hide the code" else "Pair a phone") { showing = !showing }
-                Press("Stop") { Server.stop() }
-            } else Press("Start") { Server.start() }
+        if (missing == null) {
+            T("A good brew takes a few minutes a record, so let it simmer.", 14.sp, Text2)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (brewing) Box(Modifier.size(9.dp).clip(RoundedCornerShape(5.dp)).background(Color(0xFFFF9A3C)))
+                T(if (brewing) Server.stage.words(records) else "Not brewing, so no new records. Press Start brewing.", 14.sp, if (brewing) Color(0xFFFFC766) else Text2)
+            }
         }
-        val code = link
-        if (showing && Server.running && code != null) {
-            QrCode(code, Modifier.size(240.dp).align(Alignment.CenterHorizontally))
-            T("On your phone open About, press Scan QR code, and point it here.", 14.sp, Text2)
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
+            if (brewing) BrassKey("Stop brewing", "stop", Ember, Modifier.weight(1f)) { Server.rest() }
+            else BrassKey("Start brewing", "cup", Walnut, Modifier.weight(1f)) { Server.brew() }
+            BrassKey(if (showing) "Hide code" else "Pair phone", "phone", Walnut, Modifier.weight(1f)) {
+                showing = !showing
+                // a phone can be paired without a brew on: the computer only has to answer it
+                if (showing && !Server.running) Server.rest()
+            }
+            BrassKey(if (asked == Asked.ASKING) "Checking\u2026" else "Check update", "again", Walnut, Modifier.weight(1f)) { asked = Asked.ASKING }
+        }
+        when (asked) {
+            Asked.NEWEST -> T("\u2713  You have the newest version (v$Version).", 14.sp, Color(0xFF5FD38D))
+            Asked.FOUND -> T("Version ${Updates.newest} is out. Press Get the update above.", 14.sp, Color(0xFFFFC766))
+            Asked.FAILED -> T("Couldn't reach GitHub. Check the internet and try again.", 14.sp, Color(0xFFF25C6A))
+            else -> {}
+        }
+        if (showing && missing == null) {
+            val code = link
+            if (code != null) {
+                Box(Modifier.align(Alignment.CenterHorizontally).clip(RoundedCornerShape(14.dp)).background(Rim).padding(5.dp)) { QrCode(code, Modifier.size(200.dp).clip(RoundedCornerShape(10.dp))) }
+                T("On your phone open About, press Pair to PC, and point it here. If Windows asks about Python, choose Allow.", 14.sp, Text2)
+            } else T("Getting the code ready\u2026", 14.sp, Text2)
         }
     }
 }
@@ -174,6 +196,6 @@ fun About(back: () -> Unit, onUpdate: () -> Unit) {
                 }
             }
         }
-        Column(Modifier.padding(16.dp)) { Press("\u2039 Back", back) }
+        Column(Modifier.padding(16.dp)) { BrassBack(onClick = back) }
     }
 }

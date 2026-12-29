@@ -104,10 +104,14 @@ def keep_making(folder, args, stop, plays):
         unheard = [n for n in names if not plays.heard(n)]
         short = len(names) < args.keep
         if not short and len(unheard) >= args.per_run:
+            print("STATE full", flush=True)
             stop.wait(30)
             continue
         try:
-            composer = composer or Composer(args.source, args.work)
+            if not composer:
+                print("STATE warming", flush=True)
+                composer = Composer(args.source, args.work)
+            print("STATE composing", flush=True)
             # whichever station has fewest
             station = min(STATIONS, key=lambda s: sum(n.startswith(s + "-") for n in (names if short else unheard)))
             seed = secrets.randbelow(10 ** 6)
@@ -125,6 +129,7 @@ def keep_making(folder, args, stop, plays):
             trim(folder, args.limit_mb * 1_000_000, plays)
         except Exception as e:  # a failed record must not take the server down
             print(f"could not make a record: {e}", flush=True)
+            print("STATE failed", flush=True)
             stop.wait(60)
 
 
@@ -142,7 +147,7 @@ def pairing_link(urls, token):
     return "cindercream://pair?" + urllib.parse.urlencode([("url", u) for u in urls] + [("token", token)])
 
 
-def handler(folder, token, port, plays):
+def handler(folder, token, port, plays, brewing):
     class Handler(BaseHTTPRequestHandler):
         timeout = 60
 
@@ -175,14 +180,15 @@ def handler(folder, token, port, plays):
             if not secrets.compare_digest(given.encode(), f"Bearer {token}".encode()):
                 return self.reply(401)
             if path == "/events":
-                # an open phone stays on this line: one "still here" every 10 seconds, and it knows the moment we go
+                # an open phone stays on this line: one "still here" every 10 seconds, and it knows the moment we go.
+                # It is told too whether anything new is being made
                 self.send_response(200)
                 self.send_header("Content-Type", "application/x-ndjson")
                 self.send_header("Cache-Control", "no-store")
                 self.end_headers()
                 try:
                     while True:
-                        self.wfile.write(b"{}\n")
+                        self.wfile.write(json.dumps({"brewing": brewing}).encode() + b"\n")
                         self.wfile.flush()
                         time.sleep(10)
                 except OSError:
@@ -230,7 +236,7 @@ def main():
         token = f.read().strip()
 
     plays = Plays(os.path.join(args.work, "plays.json"))
-    server = ThreadingHTTPServer((args.host, args.port), handler(folder, token, args.port, plays))
+    server = ThreadingHTTPServer((args.host, args.port), handler(folder, token, args.port, plays, not args.no_make))
     stop = threading.Event()
     if not args.no_make:
         if not args.source:

@@ -17,8 +17,8 @@ android {
         applicationId = "com.crescendotime.cindercreamtime"
         minSdk = 29
         targetSdk = if (playStore) 36 else 35
-        versionCode = 1000100 // 1.2.3 is 1020300: every upload to Play needs a higher one
-        versionName = "1.0.1"
+        versionCode = 1000200 // 1.2.3 is 1020300: every upload to Play needs a higher one
+        versionName = "1.0.2"
         buildConfigField("boolean", "PLAY_STORE", "$playStore")
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }

@@ -7,6 +7,20 @@ Write it the way TailPrint Time's release notes are written: short bold headings
 (**Android app**, **Windows app**, **Both apps**), then plain bullets that say what you can now do and anything you
 have to do for it. Put the names of buttons and settings in bold.
 
+## 1.0.2
+
+**Windows app**
+
+- Pairing no longer needs you to answer a question about Python. The installer lets your phone through Windows Firewall for you: Windows asks once whether to allow changes, and you choose **Yes**.
+- If you choose **No**, everything else still works. Windows will then ask about Python when you brew or pair a phone, and you choose **Allow**.
+
+**Android app**
+
+- The home screen widget is now the radio itself, four by four. The needle points at your station, the dial glows while it plays and goes dark when it is off, and **Play**, **Next** and **Sleep** are the same keys as in the app. Tap a station on the dial to tune in. If you already have the widget, remove it and add it again to get the new size.
+- Android Auto shows the new dial on its walnut, and the needle points at the station you are playing.
+- The radio keeps its proportions on every screen. Walnut fills the space around it, also behind the status bar and the navigation bar.
+- Phones stay upright and tablets stay on their side.
+
 ## 1.0.1
 
 **Both apps**

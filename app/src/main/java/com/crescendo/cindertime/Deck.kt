@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -67,6 +68,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlin.math.atan2
+import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
@@ -149,22 +151,60 @@ private fun flicker(): Float {
 /** Where [plate] lies on a screen of [wide] by [tall] pixels: its picture's corner, and how much it is enlarged. */
 class Lay(plate: Plate, wide: Float, tall: Float) {
     private val seen = plate.visible
+    // never stretched: what is left over shows the wood behind
     private val fit = minOf(wide / seen.width, tall / seen.height)
-    // a hair of stretch is not seen, and saves a sliver of blank at the sides
-    val sx = minOf(wide / seen.width, fit * 1.04f)
-    val sy = minOf(tall / seen.height, fit * 1.04f)
+    val sx = fit
+    val sy = fit
     val origin = Offset((wide - seen.width * sx) / 2 - seen.left * sx, (tall - seen.height * sy) / 2 - seen.top * sy)
+    /** The whole cabinet on the screen. */
+    val set get() = on(seen)
     fun on(p: Offset) = Offset(origin.x + p.x * sx, origin.y + p.y * sy)
     fun on(r: Rect) = Rect(on(r.topLeft), on(r.bottomRight))
 }
 
-/** The whole set on one screen. It never scrolls. [sign] is a picture hung under the title of the wide cabinet, and what it says. */
+/** The wall of walnut the set stands against. It reaches past [safe] behind the system's bars, and darkens towards the edge. */
 @Composable
-fun Deck(onAbout: () -> Unit, send: (String) -> Unit, brew: Brew, sign: Pair<ImageBitmap, String>? = null) {
+private fun Wall(set: Rect, safe: WindowInsets) {
+    val wood = loadPicture("walnut")
+    val turned = LocalLayoutDirection.current
+    Canvas(Modifier.fillMaxSize()) {
+        val all = Rect(-safe.getLeft(this, turned).toFloat(), -safe.getTop(this).toFloat(), size.width + safe.getRight(this, turned), size.height + safe.getBottom(this))
+        val side = maxOf(all.width, all.height)
+        val short = minOf(all.width, all.height)
+        clipRect(all.left, all.top, all.right, all.bottom) {
+            patch(wood, Rect(all.center - Offset(side / 2, side / 2), Size(side, side)))
+            // a narrow strip only dims, a wide one is dark by the edge
+            fun shade(room: Float, from: Offset, to: Offset, box: Rect) {
+                if (room < 1f) return
+                val deep = 0.55f + 0.38f * ((room / short - 0.03f) / 0.17f).coerceIn(0f, 1f)
+                val steps = Array(6) { i -> (i / 5f) to Color.Black.copy(alpha = deep * (i / 5f).pow(1.15f)) }
+                drawRect(Brush.linearGradient(*steps, start = from, end = to), box.topLeft, box.size)
+            }
+            shade(set.left - all.left, Offset(set.left, 0f), Offset(all.left, 0f), Rect(all.left, all.top, set.left, all.bottom))
+            shade(all.right - set.right, Offset(set.right, 0f), Offset(all.right, 0f), Rect(set.right, all.top, all.right, all.bottom))
+            shade(set.top - all.top, Offset(0f, set.top), Offset(0f, all.top), Rect(all.left, all.top, all.right, set.top))
+            shade(all.bottom - set.bottom, Offset(0f, set.bottom), Offset(0f, all.bottom), Rect(all.left, set.bottom, all.right, all.bottom))
+            // the shadow of the cabinet on it
+            for (i in 1..7) {
+                val out = short * 0.0028f * i
+                drawRoundRect(Color.Black.copy(alpha = 0.085f), set.topLeft - Offset(out, out), Size(set.width + out * 2, set.height + out * 2), CornerRadius(out))
+            }
+        }
+    }
+}
+
+/**
+ * The whole set on one screen. It never scrolls. [sign] is a picture hung under the title of the wide cabinet, and what
+ * it says. A [handheld] set is a phone, which has the upright cabinet whatever the shape of its window.
+ */
+@Composable
+fun Deck(onAbout: () -> Unit, send: (String) -> Unit, brew: Brew, sign: Pair<ImageBitmap, String>? = null, handheld: Boolean = false) {
     BoxWithConstraints(Modifier.fillMaxSize().background(Beyond).windowInsetsPadding(WindowInsets.safeDrawing)) {
-        // the upright phone has its own cabinet; a tablet, a computer and a phone on its side share the wide one
-        val plate = if (maxHeight > maxWidth) Plates.Phone else Plates.Desk
-        Face(plate, onAbout, send, Lay(plate, constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat()), brew, sign.takeIf { plate.panel == null })
+        // a phone has its own upright cabinet; a tablet and a computer share the wide one, unless their window is narrow
+        val plate = if (handheld || maxHeight > maxWidth * 1.2f) Plates.Phone else Plates.Desk
+        val lay = Lay(plate, constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
+        Wall(lay.set, WindowInsets.safeDrawing)
+        Face(plate, onAbout, send, lay, brew, sign.takeIf { plate.panel == null })
     }
 }
 

@@ -107,6 +107,12 @@ object Server {
     fun pairingLink(): String? = linkFile.takeIf { running && it.exists() }?.readText()?.trim()?.ifEmpty { null }
 }
 
+/** Whether the installer has let phones through Windows Firewall. Where it has not, Windows asks about Python itself. */
+fun phonesLetIn(): Boolean = runCatching {
+    ProcessBuilder("netsh", "advfirewall", "firewall", "show", "rule", "name=Cinder&Cream Time")
+        .redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start().waitFor() == 0
+}.getOrDefault(false)
+
 /** When to show the overlay again: once a day, until the brew has been started once. */
 object Reminder {
     private val file = File(Places.data, "intro.properties")

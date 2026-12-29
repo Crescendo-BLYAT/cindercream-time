@@ -108,6 +108,8 @@ private fun ServerCard() {
     var link by remember { mutableStateOf(Server.pairingLink()) }
     var showing by remember { mutableStateOf(false) }
     var asked by remember { mutableStateOf(Asked.NOT) }
+    var letIn by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) { letIn = withContext(Dispatchers.IO) { phonesLetIn() } }
     LaunchedEffect(Unit) { while (true) { records = Server.records(); link = Server.pairingLink(); delay(1000) } }
     if (asked == Asked.ASKING) LaunchedEffect(Unit) {
         val answered = withContext(Dispatchers.IO) { askForUpdate() }
@@ -149,7 +151,7 @@ private fun ServerCard() {
             val code = link
             if (code != null) {
                 Box(Modifier.align(Alignment.CenterHorizontally).clip(RoundedCornerShape(14.dp)).background(Rim).padding(5.dp)) { QrCode(code, Modifier.size(200.dp).clip(RoundedCornerShape(10.dp))) }
-                T("On your phone open About, press Pair to PC, and point it here. If Windows asks about Python, choose Allow.", 14.sp, Text2)
+                T("On your phone open About, press Pair to PC, and point it here." + if (letIn) "" else " If Windows asks about Python, choose Allow.", 14.sp, Text2)
             } else T("Getting the code ready\u2026", 14.sp, Text2)
         }
     }

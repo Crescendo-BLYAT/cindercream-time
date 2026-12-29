@@ -8,7 +8,7 @@ import kotlin.system.exitProcess
 
 // The computer's side of updating: which file it takes and how the installer is started.
 
-val Version: String = System.getProperty("jpackage.app-version") ?: "1.0.1"
+val Version: String = System.getProperty("jpackage.app-version") ?: "1.0.2"
 
 fun setupName(version: String) = "CinderCreamTime-Setup-$version.exe"
 

@@ -7,6 +7,17 @@ Write it the way TailPrint Time's release notes are written: short bold headings
 (**Android app**, **Windows app**, **Both apps**), then plain bullets that say what you can now do and anything you
 have to do for it. Put the names of buttons and settings in bold.
 
+## 1.0.2
+
+**Windows app**
+
+- Pairing no longer needs you to answer a question about Python. The installer lets your phone through Windows Firewall for you: Windows asks once whether to allow changes, and you choose **Yes**.
+- If you choose **No**, everything else still works. Windows will then ask about Python when you brew or pair a phone, and you choose **Allow**.
+
+**Android app**
+
+- Nothing new. It only carries the same number as the Windows app.
+
 ## 1.0.1
 
 **Both apps**

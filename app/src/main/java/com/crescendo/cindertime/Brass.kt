@@ -37,8 +37,8 @@ import androidx.compose.ui.unit.sp
 // The brass keys of both About pages.
 
 /** The brass of every rim. */
-val Rim = Brush.verticalGradient(listOf(Color(0xFFFFE9B0), Color(0xFFC9932F), Color(0xFF7A5016), Color(0xFFE2B35A)))
-val Walnut = Brush.verticalGradient(listOf(Color(0xFF5A3516), Color(0xFF2E1A09)))
+val Rim = Brush.verticalGradient(listOf(Color(0xFFFFEFBD), Color(0xFFBF9852), Color(0xFF72542B), Color(0xFFDBB977)))
+val Walnut = Brush.verticalGradient(listOf(Color(0xFF4C2A0F), Color(0xFF271406)))
 val Ember = Brush.verticalGradient(listOf(Color(0xFFA63A1C), Color(0xFF5A1C0C)))
 
 /** A brass-rimmed key: an engraved [mark] over its name, or without one, the name alone on a lower key. */
@@ -70,7 +70,7 @@ fun BrassBack(round: Boolean = false, onClick: () -> Unit) {
 }
 
 private fun DrawScope.mark(kind: String) {
-    val gold = Color(0xFFFFD98A)
+    val gold = Color(0xFFFCDFA1)
     val u = size.width / 24f
     val line = Stroke(2f * u, cap = StrokeCap.Round, join = StrokeJoin.Round)
     fun p(build: Path.() -> Unit) = drawPath(Path().apply(build), gold, style = line)

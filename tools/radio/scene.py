@@ -227,6 +227,65 @@ def thumbed(m, cx, cy, hw, hh):
     return m
 
 # ---------- materials ----------
+
+# ---- mock: softer, older ageing. The dials to turn while matching the reference: ----
+DULL = 0.96                          # how far every brass is pulled to old brown brass
+OLD_BRASS = (0.235, 0.195, 0.112)
+RUBBED = (0.740, 0.625, 0.400)       # edges and handled places: paler, never gold
+DIRT = (0.030, 0.019, 0.009)
+SCRATCH = 0.92                       # strength of the fine scuffs in the wood
+
+def hairlines(w, turn, along=0.55, across=34.0, lo=0.66, hi=0.72):
+    """Very fine scuffs lying one way, broken into patches."""
+    mp = w.n.new("ShaderNodeMapping"); mp.inputs["Rotation"].default_value = (0, 0, turn); w.link(w.n.new("ShaderNodeNewGeometry").outputs["Position"], mp.inputs["Vector"])
+    st = w.n.new("ShaderNodeMapping"); st.inputs["Scale"].default_value = (along, across, 1.0); w.link(mp.outputs["Vector"], st.inputs["Vector"])
+    t = w.n.new("ShaderNodeTexNoise"); t.inputs["Scale"].default_value, t.inputs["Detail"].default_value = 1.0, 2.0
+    w.link(st.outputs["Vector"], t.inputs["Vector"])
+    return w.math("MULTIPLY", w.ramp(t.outputs["Fac"], lo, hi), w.ramp(w.noise(0.9 + abs(turn), 4), 0.48, 0.66))
+
+def aged(m, wear=1.0):
+    """Brown, dull brass: dirt settled in every recess, a soft paler rub on edges and open places."""
+    w = N(m)
+    base = w.now("Base Color"); rough = w.b.inputs["Roughness"].default_value
+    wide = w.ramp(w.ao(0.26), 0.40, 0.98, 1.0, 0.0)
+    tight = w.ramp(w.ao(0.09), 0.45, 0.95, 1.0, 0.0)
+    cloud = w.noise(1.3, 9); mott = w.noise(5.5, 7)
+    dull = w.mix(w.math("MULTIPLY", w.ramp(cloud, 0.25, 0.70, 1.0, 0.82), DULL), base, OLD_BRASS)
+    # broad, quiet tarnish: brown clouds, no spots
+    tarnish = w.math("MULTIPLY", w.math("ADD", w.math("MULTIPLY", w.ramp(cloud, 0.42, 0.72), 0.38), w.math("MULTIPLY", w.ramp(mott, 0.42, 0.72), 0.26)), min(0.55 + 0.6 * wear, 1.15))
+    col = w.mix(tarnish, dull, (0.105, 0.068, 0.030))
+    point = w.n.new("ShaderNodeNewGeometry").outputs["Pointiness"]
+    rub = w.math("MULTIPLY", w.ramp(point, 0.502, 0.57), w.ramp(w.noise(2.2, 5), 0.32, 0.62, 0.35, 1.0))
+    rub = w.math("MULTIPLY", rub, w.math("SUBTRACT", 1.0, tight))
+    bv = w.n.new("ShaderNodeBevel"); bv.samples = 6; bv.inputs["Radius"].default_value = 0.10
+    turn_ = w.n.new("ShaderNodeVectorMath"); turn_.operation = "DOT_PRODUCT"
+    w.link(bv.outputs["Normal"], turn_.inputs[0]); w.link(w.n.new("ShaderNodeNewGeometry").outputs["Normal"], turn_.inputs[1])
+    edge = w.math("MULTIPLY", w.ramp(w.math("SUBTRACT", 1.0, turn_.outputs["Value"]), 0.004, 0.05), w.ramp(w.noise(2.6, 4), 0.30, 0.62, 0.55, 1.0))
+    rub = w.math("MAXIMUM", rub, w.math("MULTIPLY", edge, w.math("SUBTRACT", 1.0, tight)))
+    col = w.mix(w.math("MINIMUM", w.math("MULTIPLY", rub, 1.0), 1.0), col, RUBBED)
+    col = w.mix(w.math("MULTIPLY", w.math("MULTIPLY", edge, w.math("SUBTRACT", 1.0, tight)), 0.75), col, (0.90, 0.78, 0.52))
+    # where hands have been: broad soft patches of paler satin brass, no edges drawn
+    soft = w.math("MULTIPLY", w.ramp(w.noise(0.85, 1), 0.34, 0.64), w.ramp(w.ao(0.14), 0.70, 0.99))
+    col = w.mix(w.math("MULTIPLY", soft, 0.72), col, RUBBED)
+    rub = w.math("MAXIMUM", rub, soft)
+    dirt = w.math("MINIMUM", w.math("ADD", w.math("MULTIPLY", tight, 0.80), w.math("MULTIPLY", w.math("MULTIPLY", wide, w.ramp(mott, 0.28, 0.62, 0.55, 1.0)), 0.72)), 0.96)
+    col = w.mix(dirt, col, DIRT)
+    # a trace of verdigris, only in the very deepest corners
+    col = w.mix(w.math("MULTIPLY", w.math("MULTIPLY", tight, w.ramp(w.noise(2.6, 6), 0.56, 0.68)), 0.22), col, (0.050, 0.085, 0.055))
+    w.set("Base Color", col)
+    r_ = w.math("ADD", max(rough, 0.24) + 0.13, w.math("ADD", w.math("MULTIPLY", tarnish, 0.22), w.math("MULTIPLY", dirt, 0.34)))
+    w.set("Roughness", w.math("MINIMUM", w.math("SUBTRACT", r_, w.math("MULTIPLY", rub, 0.10)), 0.92))
+    w.set("Metallic", w.math("SUBTRACT", w.b.inputs["Metallic"].default_value, w.math("MULTIPLY", dirt, 0.75)))
+    return m
+
+def soiled(m, amount=1.0):
+    """Handling dirt on something that is not metal: a brown film in its hollows and in faint clouds."""
+    w = N(m)
+    f = w.math("ADD", w.math("MULTIPLY", w.ramp(w.ao(0.12), 0.40, 0.97, 1.0, 0.0), 0.65), w.math("MULTIPLY", w.ramp(w.noise(1.7, 8), 0.45, 0.72), 0.32))
+    w.set("Base Color", w.mix(w.math("MINIMUM", w.math("MULTIPLY", f, amount), 0.9), w.now("Base Color"), (0.075, 0.050, 0.026)))
+    w.set("Roughness", w.math("ADD", w.b.inputs["Roughness"].default_value + 0.10, w.math("MULTIPLY", f, 0.30)))
+    return m
+
 def brass_m(rough=0.22, color=(0.66, 0.43, 0.15), wear=0.55, name="brass"):
     return aged(bumpy(material(name, color, rough, 1.0), 45, 0.025), wear)
 BRASS = brass_m(0.22)
@@ -282,7 +341,7 @@ def sink(x, y, z, r):
 def scuff(x, y, w_, h, z, amount, seed):
     """Fine bright scratches beside the slot, and little dark nail marks."""
     r_ = random.Random(seed)
-    light = material("scratch%d" % seed, (1.0, 0.82, 0.48), 0.2, 1.0)
+    light = material("scratch%d" % seed, (0.80, 0.66, 0.40), 0.2, 1.0)
     nail = material("nail%d" % seed, (0.035, 0.018, 0.005), 0.55, 0.3)
     for i in range(int(150 * amount)):
         px = x + r_.choice((-1, 1)) * r_.triangular(w_ * 0.11, w_ * 0.46, w_ * 0.14)
@@ -294,7 +353,7 @@ def scuff(x, y, w_, h, z, amount, seed):
 
 def slip(x, y, z, ang):
     """Where a screwdriver once jumped out of the slot: a bright gouge with its dark furrow beside it."""
-    m_ = material("slip", (1.0, 0.90, 0.66), 0.18, 1.0)
+    m_ = material("slip", (0.82, 0.70, 0.46), 0.18, 1.0)
     d_ = material("slipdark", (0.05, 0.025, 0.006), 0.5, 0.3)
     for off, ln in ((0, 38), (8, 25), (-7, 17)):
         x0, y0 = x + 8 * math.cos(ang) - off * math.sin(ang), y + 8 * math.sin(ang) + off * math.cos(ang)
@@ -302,13 +361,36 @@ def slip(x, y, z, ang):
             xa, ya = x0 - side * math.sin(ang), y0 + side * math.cos(ang)
             taper([P(xa, ya, z - 0.005), P(xa + ln * 0.5 * math.cos(ang + 0.10), ya + ln * 0.5 * math.sin(ang + 0.10), z - 0.006), P(xa + ln * math.cos(ang + 0.13), ya + ln * math.sin(ang + 0.13), z - 0.006)], [r_, r_ * 0.75, r_ * 0.2], mat_)
 
+
+_drawn = scuff
+PLATES = []
+def scuff(x, y, w_, h, z, amount, seed):
+    """No drawn scratches: the plate itself is rubbed paler and smoother round the cap, where fingers slide."""
+    _drawn(x, y, w_, h, z, amount, seed)
+    m = PLATES[-1]; w = N(m); xyz = w.xyz(w.coords())
+    u = w.math("DIVIDE", w.math("SUBTRACT", xyz[0], X(x)), w_ * 0.60 / 100); v = w.math("DIVIDE", w.math("SUBTRACT", xyz[1], Y(y)), h * 0.46 / 100)
+    d = w.math("SQRT", w.math("ADD", w.math("POWER", u, 2), w.math("POWER", v, 2)))
+    f = w.math("MULTIPLY", w.ramp(d, 0.25, 1.15, 1.0, 0.0), w.ramp(w.noise(3.0, 6), 0.28, 0.62, 0.45, 1.0))
+    f = w.math("MULTIPLY", w.math("MULTIPLY", f, w.ramp(w.ao(0.09), 0.6, 0.97)), 0.75 + 0.35 * amount)
+    fine = w.math("MULTIPLY", hairlines(w, 1.45, 1.2, 46.0, 0.60, 0.70), 0.30 + 0.35 * amount)
+    f = w.math("MINIMUM", w.math("ADD", f, w.math("MULTIPLY", fine, 0.5)), 0.95)
+    w.set("Base Color", w.mix(f, w.now("Base Color"), (0.72, 0.62, 0.41)))
+    w.set("Roughness", w.math("SUBTRACT", w.now("Roughness"), w.math("MULTIPLY", f, 0.12)))
+
+def lit(m):
+    """A name plate: the same dull brass, wiped paler so its lettering stands out."""
+    w = N(m); f = w.math("MULTIPLY", w.ramp(w.ao(0.09), 0.45, 0.95), 0.80)
+    w.set("Base Color", w.mix(f, w.now("Base Color"), (0.66, 0.55, 0.33)))
+    return m
+
 WORN = {"Volume": 1.0, "Warmth": 0.9, "Bass": 0.45, "Treble": 0.35, "Rain": 0.25, "Crackle": 0.0, "Café": 0.0}
 def plate_metal(i, wear=None):
     """Each plate has its own shade, polish and patina."""
     tone = random.uniform(0.86, 1.08)
     m = material("plate_%d" % i, (0.80 * tone, 0.57 * tone * random.uniform(0.95, 1.04), 0.24 * tone), random.uniform(0.27, 0.40), 1.0)
     curved(m, random.uniform(1.8, 3.0), 0.09, random.uniform(4.0, 7.0), 0.06, random.uniform(0, 6))
-    return aged(m, wear if wear is not None else random.uniform(0.4, 0.95))
+    PLATES.append(aged(m, wear if wear is not None else random.uniform(0.4, 0.95)))
+    return PLATES[-1]
 
 def screw(x, y, z, r=9, turn=None):
     sphere(r / 100, P(x, y, z), POLISH, (1, 1, 0.45))
@@ -368,14 +450,14 @@ def veneer(name, asset, tint, rough=0.2, coat=0.55, relief=0.25):
     m = material(name, coat=coat)
     n, link = m.node_tree.nodes, m.node_tree.links.new
     b = n["Principled BSDF"]
-    b.inputs["Coat Roughness"].default_value = 0.14
+    b.inputs["Coat Roughness"].default_value = 0.38; coat *= 0.40; relief *= 2.4; rough += 0.12
     uv = n.new("ShaderNodeUVMap")
     def image(kind, data):
         t = n.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(f"{TEX}/{asset}_{kind}_2k.jpg", check_existing=True)
         if data: t.image.colorspace_settings.name = "Non-Color"
         link(uv.outputs["UV"], t.inputs["Vector"]); return t
     mx = n.new("ShaderNodeMix"); mx.data_type, mx.blend_type = "RGBA", "MULTIPLY"; mx.inputs["Factor"].default_value = 1
-    g = n.new("ShaderNodeGamma"); g.inputs["Gamma"].default_value = 1.45
+    g = n.new("ShaderNodeGamma"); g.inputs["Gamma"].default_value = 1.7
     link(image("diff", False).outputs["Color"], g.inputs["Color"])
     link(g.outputs["Color"], mx.inputs["A"]); mx.inputs["B"].default_value = (*tint, 1)
     ao = n.new("ShaderNodeAmbientOcclusion"); ao.inputs["Distance"].default_value = 0.6; ao.samples = 8
@@ -405,11 +487,23 @@ def veneer(name, asset, tint, rough=0.2, coat=0.55, relief=0.25):
         w.link(w.math("MULTIPLY", w.math("SUBTRACT", 1.0, dry), coat), b.inputs["Coat Weight"])
         vor = w.n.new("ShaderNodeTexVoronoi"); vor.inputs["Scale"].default_value = 2.1
         w.link(w.n.new("ShaderNodeNewGeometry").outputs["Position"], vor.inputs["Vector"])
-        pick = w.math("GREATER_THAN", w.xyz(vor.outputs["Color"])[0], 0.66)
+        pick = w.math("GREATER_THAN", w.xyz(vor.outputs["Color"])[0], 0.94)
         pit = w.math("MULTIPLY", w.ramp(vor.outputs["Distance"], 0.03, 0.13, 1.0, 0.0), pick)
         bump = w.n.new("ShaderNodeBump"); bump.invert = True; bump.inputs["Strength"].default_value = 0.9; bump.inputs["Distance"].default_value = 0.05
         w.link(pit, bump.inputs["Height"]); w.link(nm.outputs["Normal"], bump.inputs["Normal"])
         w.link(bump.outputs["Normal"], b.inputs["Normal"]); w.link(bump.outputs["Normal"], b.inputs["Coat Normal"])
+        # fine scuffs all over, three ways, and a satin that has gone dull with handling
+        fine = w.math("MAXIMUM", hairlines(w, 0.35, lo=0.638, hi=0.705), w.math("MAXIMUM", hairlines(w, -0.8, lo=0.638, hi=0.705), hairlines(w, 1.9, lo=0.638, hi=0.705)))
+        w.set("Base Color", w.mix(w.math("MULTIPLY", fine, SCRATCH), w.now("Base Color"), (0.50, 0.355, 0.225)))
+        w.set("Roughness", w.math("MINIMUM", w.math("ADD", w.now("Roughness"), w.math("MULTIPLY", fine, 0.18)), 0.9))
+        # heat darkening: smoky brown rising from the top of the tube surround, no outline
+        hx, hy, hw_ = (2.70, 1.65, 1.71) if PHONE else (7.50, 3.43, 2.06)
+        pos = w.xyz(w.n.new("ShaderNodeNewGeometry").outputs["Position"])
+        du = w.math("DIVIDE", w.math("SUBTRACT", pos[0], hx), hw_ * 2.00); dv = w.math("DIVIDE", w.math("SUBTRACT", pos[1], hy - 0.45), 2.75)
+        dh = w.math("SQRT", w.math("ADD", w.math("POWER", du, 2), w.math("POWER", dv, 2)))
+        smoke = w.math("MULTIPLY", w.ramp(dh, 0.70, 1.10, 1.0, 0.0), w.ramp(w.noise(2.3, 6), 0.30, 0.66, 0.75, 1.0))
+        w.set("Base Color", w.mix(w.math("MINIMUM", w.math("MULTIPLY", smoke, 1.15), 0.96), w.now("Base Color"), (0.012, 0.006, 0.003)))
+        w.set("Roughness", w.math("MINIMUM", w.math("ADD", w.now("Roughness"), w.math("MULTIPLY", smoke, 0.25)), 0.92))
     return m
 
 def set_uv(o, angle, scale, off):
@@ -421,8 +515,20 @@ def set_uv(o, angle, scale, off):
             v = me.vertices[me.loops[li].vertex_index].co
             layer.data[li].uv = ((v.x * c - v.y * s) * scale + off[0], (v.x * s + v.y * c) * scale + off[1])
 
-WALNUT_A = veneer("walnutA", "smoked_walnut_veneer", (0.36, 0.20, 0.125))
-WALNUT_B = veneer("walnutB", "smoked_walnut_veneer", (0.17, 0.085, 0.052))
+WALNUT_A = veneer("walnutA", "smoked_walnut_veneer", (0.52, 0.385, 0.48))
+WALNUT_B = veneer("walnutB", "smoked_walnut_veneer", (0.34, 0.24, 0.295))
+WALNUT_P = veneer("walnutP", "smoked_walnut_veneer", (0.42, 0.30, 0.41))
+
+def scorched(m):
+    """Brass above the valve, browned by its heat."""
+    w = N(m); hx, hy, hw_ = (2.70, 1.65, 1.71) if PHONE else (7.50, 3.43, 2.06)
+    pos = w.xyz(w.n.new("ShaderNodeNewGeometry").outputs["Position"])
+    du = w.math("DIVIDE", w.math("SUBTRACT", pos[0], hx), hw_ * 2.00); dv = w.math("DIVIDE", w.math("SUBTRACT", pos[1], hy - 0.45), 2.75)
+    dh = w.math("SQRT", w.math("ADD", w.math("POWER", du, 2), w.math("POWER", dv, 2)))
+    f = w.math("MULTIPLY", w.ramp(dh, 0.60, 1.10, 1.0, 0.0), w.ramp(w.noise(3.0, 5), 0.30, 0.66, 0.70, 1.0))
+    w.set("Base Color", w.mix(f, w.now("Base Color"), (0.050, 0.022, 0.006)))
+    w.set("Roughness", w.math("MINIMUM", w.math("ADD", w.now("Roughness"), w.math("MULTIPLY", f, 0.45)), 0.92))
+scorched(OLD)
 
 # the valve opening: cut through the panel
 def oblong(w, h, n=14, cx=1750, cy=690):
@@ -444,7 +550,7 @@ for i in range(RAYS):
     if math.cos(a0) > 0.6: cut(s, window_cut)
 
 # the cabinet edge: a heavy rounded moulding of darker wood, with a brass line inside it
-EDGE = veneer("edge", "smoked_walnut_veneer", (0.20, 0.11, 0.07), 0.12, 0.9)
+EDGE = veneer("edge", "smoked_walnut_veneer", (0.31, 0.225, 0.28), 0.16, 0.7)
 for (x, y, w, h, ang) in ((1000, 0, 2060, 62, 0), (1000, 1440, 2060, 62, 0), (0, 720, 62, 1470, math.pi / 2), (2000, 720, 62, 1470, math.pi / 2)):
     o = rrect(x, y, w, h, 28, -0.3, 0.42, EDGE, 0)
     m = o.modifiers.new("b", "BEVEL"); m.width, m.segments = 0.27, 8
@@ -580,7 +686,7 @@ if PHONE:    # centre the lockup by its own measured edges
 else:
     group()
 # ---------- the mint bar in its brass channel, badge bolted over ----------
-MINT = material("mint", (0.20, 0.52, 0.36), 0.05, coat=1.0, transmission=0.25, ior=1.5)
+MINT = soiled(material("mint", (0.20, 0.47, 0.34), 0.12, coat=0.5, transmission=0.15, ior=1.5), 0.8)
 def flare(x, off):   # ribs drawn in at the middle, flaring to the sides
     return 310 + off * (0.34 + 0.66 * min(abs(x - 1000) / 955, 1) ** 1.5)
 def rib(off, rad, mat, z):
@@ -600,58 +706,61 @@ for x in (934, 1066): screw(x, 310, 0.31, 7)
 
 group((1000, 310), (540, 968), 0.95)
 # ---------- the speaker: woven cloth, thick bars standing clear of it ----------
+# mock: fine burlap, open weave, a few snags and thick spots
 def straw(i, color):
-    m = material("straw%d" % i, color, 0.62)
-    n, link = m.node_tree.nodes, m.node_tree.links.new
-    bs = n["Principled BSDF"]
-    tc = n.new("ShaderNodeTexCoord")
-    mp = n.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (22, 22, 22); link(tc.outputs["Object"], mp.inputs["Vector"])
-    nz = n.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 1.0; nz.inputs["Detail"].default_value = 3
-    link(mp.outputs["Vector"], nz.inputs["Vector"])
-    # spun fibres, and the loudspeaker showing faintly as a shade behind the weave
-    d = n.new("ShaderNodeVectorMath"); d.operation = "DISTANCE"; d.inputs[1].default_value = P(330, 650, 0.1)
-    link(tc.outputs["Object"], d.inputs[0])
-    mr = n.new("ShaderNodeMapRange"); mr.interpolation_type = "SMOOTHSTEP"
-    mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value = 1.2, 2.7
-    mr.inputs["To Min"].default_value, mr.inputs["To Max"].default_value = 0.68, 1.05
-    link(d.outputs["Value"], mr.inputs["Value"])
-    var = n.new("ShaderNodeMapRange"); var.inputs["From Min"].default_value, var.inputs["From Max"].default_value = 0.3, 0.7
-    var.inputs["To Min"].default_value, var.inputs["To Max"].default_value = 0.62, 1.25
-    link(nz.outputs["Fac"], var.inputs["Value"])
-    k = n.new("ShaderNodeMath"); k.operation = "MULTIPLY"; link(mr.outputs["Result"], k.inputs[0]); link(var.outputs["Result"], k.inputs[1])
-    mx = n.new("ShaderNodeVectorMath"); mx.operation = "SCALE"; mx.inputs[0].default_value = color
-    link(k.outputs[0], mx.inputs["Scale"]); link(mx.outputs["Vector"], bs.inputs["Base Color"])
-    w = N(m); xyz = w.xyz(w.coords())
+    m = material("straw%d" % i, color, 0.85); w = N(m); xyz = w.xyz(w.coords())
     ax = w.math("ABSOLUTE", w.math("DIVIDE", w.math("SUBTRACT", xyz[0], X(330)), 2.55))
     ay = w.math("ABSOLUTE", w.math("DIVIDE", w.math("SUBTRACT", xyz[1], Y(692)), 2.80))
-    far = w.math("MAXIMUM", w.ramp(w.math("MAXIMUM", ax, ay), 0.45, 1.0), w.ramp(w.math("MULTIPLY", ax, ay), 0.25, 0.75))
-    # a few real water marks with a darker tide line, and nicotine browning that gathers at edges and corners
-    edge_n = w.math("MULTIPLY", w.math("SUBTRACT", w.noise(2.2, 6), 0.5), 1.5)
-    col = w.mix(w.math("MULTIPLY", w.math("MULTIPLY", far, w.ramp(w.noise(2.4, 6), 0.34, 0.66, 0.55, 1.0)), 0.92), w.now("Base Color"), (0.16, 0.065, 0.006))
-    for sx_, sy_, rad in ((140, 470, 125), (515, 560, 105), (120, 790, 100), (470, 885, 130), (330, 455, 60)):
-        dx = w.math("SUBTRACT", xyz[0], X(sx_)); dy = w.math("SUBTRACT", xyz[1], Y(sy_))
-        d_ = w.math("SQRT", w.math("ADD", w.math("POWER", dx, 2), w.math("POWER", dy, 2)))
-        d_ = w.math("ADD", w.math("DIVIDE", d_, rad / 100), edge_n)
-        col = w.mix(w.math("MULTIPLY", w.ramp(d_, 0.92, 1.08, 1.0, 0.0), 0.72), col, (0.13, 0.045, 0.004))
-        tide = w.math("MULTIPLY", w.ramp(d_, 0.70, 0.94), w.ramp(d_, 1.02, 1.16, 1.0, 0.0))
-        col = w.mix(tide, col, (0.028, 0.008, 0.001))
+    # fibre to fibre variation, quiet clouds, and a light browning at the edges only
+    col = w.mix(w.ramp(w.noise(30, 3), 0.35, 0.65, 0.0, 0.55), w.now("Base Color"), tuple(c * 0.55 for c in color))
+    col = w.mix(w.ramp(w.noise(0.9, 5), 0.40, 0.72, 0.0, 0.30), col, (0.150, 0.088, 0.040))
+    col = w.mix(w.math("MULTIPLY", w.ramp(w.math("MAXIMUM", ax, ay), 0.72, 1.0), 0.45), col, (0.085, 0.045, 0.018))
     w.set("Base Color", col)
-    bump = n.new("ShaderNodeBump"); bump.inputs["Strength"].default_value = 0.5; bump.inputs["Distance"].default_value = 0.02
-    link(nz.outputs["Fac"], bump.inputs["Height"]); link(bump.outputs["Normal"], bs.inputs["Normal"])
+    w.b.inputs["Specular IOR Level"].default_value = 0.15
     return m
-STRAWS = [straw(i, c) for i, c in enumerate(((0.62, 0.42, 0.18), (0.70, 0.50, 0.23), (0.55, 0.36, 0.15), (0.66, 0.47, 0.22), (0.74, 0.55, 0.28)))]
-rrect(330, 692, 540, 590, 30, -0.1, 0.03, material("behind", (0.012, 0.007, 0.003), 0.9), 0)
-PITCH_C, AMP = 15.0, 0.036
+STRAWS = [straw(i, c) for i, c in enumerate(((0.47, 0.315, 0.175), (0.53, 0.365, 0.210), (0.40, 0.260, 0.140), (0.50, 0.335, 0.185), (0.58, 0.410, 0.245)))]
+rrect(330, 692, 540, 590, 30, -0.1, 0.03, material("behind", (0.020, 0.012, 0.006), 0.95), 0)
+PITCH_C, AMP = 6.25, 0.013
+SNAGS = ((250, 505, 15, 1), (439, 456, 17, 1), (402, 497, 6, 0), (323, 679, 17, 0), (133, 681, 12, 0), (537, 681, 13, 1))   # x, y, size, torn
 def weave(x0, x1, y0, y1):
+    r_ = random.Random(77)
+    def thread(pts, rad):
+        """One spun thread: a wandering thickness, with a slub here and there; pushed aside round a tear."""
+        phase, slub = r_.uniform(0, 6.28), {r_.randrange(len(pts)) for _ in range(r_.choice((0, 0, 1, 2)))}
+        out, radii = [], []
+        for k, (x, y, z) in enumerate(pts):
+            for sx_, sy_, size, torn in SNAGS:
+                d = math.hypot(x - sx_, y - sy_)
+                if d < size * 1.6:
+                    f = (1 - d / (size * 1.6)) ** 2
+                    if torn: x += (x - sx_) / max(d, 1) * 3.4 * f; y += (y - sy_) / max(d, 1) * 3.4 * f; z -= 0.02 * f
+                    else: z += 0.035 * f
+                    x += r_.uniform(-1.4, 1.4) * f; y += r_.uniform(-1.4, 1.4) * f
+            near = min(abs(k - q) for q in slub) if slub else 99
+            out.append(P(x, y, z)); radii.append((1 + 0.13 * math.sin(k * 0.21 + phase) + r_.uniform(-0.09, 0.09)) * (1 + 0.55 * math.exp(-(near / 3.0) ** 2)))
+        o = tube_path(out, rad, r_.choice(STRAWS), cyclic=False, res=1)
+        for q, k in zip(o.data.splines[0].points, radii): q.radius = k
     nx, ny = int((x1 - x0) / PITCH_C), int((y1 - y0) / PITCH_C)
-    for i in range(nx):       # warp
-        x = x0 + (i + 0.5) * PITCH_C + random.uniform(-0.6, 0.6)
-        pts = [P(x + random.uniform(-0.35, 0.35), y0 + j * PITCH_C / 4, 0.12 + AMP * math.cos(math.pi * (j / 4 - 0.5) + math.pi * i)) for j in range(ny * 4 + 1)]
-        tube_path(pts, random.uniform(0.046, 0.056), random.choice(STRAWS), cyclic=False, res=3)
-    for j in range(ny):       # weft
-        y = y0 + (j + 0.5) * PITCH_C + random.uniform(-0.6, 0.6)
-        pts = [P(x0 + i * PITCH_C / 4, y + random.uniform(-0.35, 0.35), 0.12 - AMP * math.cos(math.pi * (i / 4 - 0.5) + math.pi * j)) for i in range(nx * 4 + 1)]
-        tube_path(pts, random.uniform(0.048, 0.060), random.choice(STRAWS), cyclic=False, res=3)
+    for i in range(nx):       # warp, each thread drifting a little
+        x, drift, ph = x0 + (i + 0.5) * PITCH_C + r_.uniform(-0.5, 0.5), r_.uniform(0.2, 0.8), r_.uniform(0, 6.28)
+        thread([(x + drift * math.sin(j * 0.03 + ph) + r_.uniform(-0.22, 0.22), y0 + j * PITCH_C / 2, 0.10 + AMP * math.cos(math.pi * (j / 2 - 0.5) + math.pi * i)) for j in range(ny * 2 + 1)], r_.uniform(0.0185, 0.0235))
+    for j in range(ny):       # weft, a touch thicker
+        y, drift, ph = y0 + (j + 0.5) * PITCH_C + r_.uniform(-0.5, 0.5), r_.uniform(0.2, 0.9), r_.uniform(0, 6.28)
+        thread([(x0 + i * PITCH_C / 2, y + drift * math.sin(i * 0.03 + ph) + r_.uniform(-0.22, 0.22), 0.10 - AMP * math.cos(math.pi * (i / 2 - 0.5) + math.pi * j)) for i in range(nx * 2 + 1)], r_.uniform(0.0195, 0.0255))
+    # frayed ends and little burrs at the snags, and loose fuzz all over
+    def fibre(x, y, ln, rad, z):
+        a_, bend = r_.uniform(0, 6.28), r_.uniform(-1.6, 1.6)
+        tube_path([P(x + ln * t / 5 * math.cos(a_ + bend * t / 5), y + ln * t / 5 * math.sin(a_ + bend * t / 5), z + 0.03 * math.sin(math.pi * t / 5)) for t in range(6)], rad, r_.choice(STRAWS), cyclic=False, res=1)
+    for sx_, sy_, size, torn in SNAGS:
+        for _ in range(int(size * (1.1 if torn else 1.8))):
+            q, a_ = size * (r_.uniform(0.45, 1.0) if torn else r_.uniform(0, 0.75)), r_.uniform(0, 6.28)
+            fibre(sx_ + q * math.cos(a_), sy_ + 0.7 * q * math.sin(a_), r_.uniform(4, 11), r_.uniform(0.007, 0.015), 0.125)
+    for _ in range(420): fibre(r_.uniform(x0, x1), r_.uniform(y0, y1), r_.uniform(4, 13), r_.uniform(0.0025, 0.0045), 0.118)
+# the old cloth's throws of the dice, so leaves, berries and screws after it stay where they were
+for n_, m_ in ((34, 37), (37, 34)):
+    for _ in range(n_):
+        for _ in range(m_ * 4 + 3): random.uniform(0, 1)
+        random.choice(STRAWS)
 weave(75, 585, 412, 972)
 ring(330, 692, 548, 598, 44, 0.3, 22, BRASS)
 ring(330, 692, 496, 546, 22, 0.16, 7, POLISH)
@@ -683,7 +792,7 @@ for side in (-1, 1):
     cylinder(0.12, 0.1, P(fx, fy, 0.71), OLD, bevel=0.03)
     sphere(0.085, P(fx, fy, 0.76), POLISH)
 # now playing plate, on two screws
-PLATE = aged(curved(material("brushed", (0.82, 0.58, 0.24), 0.3, 1.0), 2.0, 0.07, 0.9, 0.05, 1.1), 0.5)
+PLATE = lit(aged(curved(material("brushed", (0.82, 0.58, 0.24), 0.3, 1.0), 2.0, 0.07, 0.9, 0.05, 1.1), 0.5))
 rrect(330, 893, 452, 118, 16, 0.58, 0.80, PLATE, 0.05)
 ENGRAVE = material("engrave", (0.022, 0.010, 0.003), 0.55)
 words("NOW PLAYING", 330, 862, 34, 0.805, ENGRAVE, SERIF, extrude=0.002, round_=0.0, spacing=1.18)
@@ -883,6 +992,8 @@ def moulding_mat():
     col = w.mix(w.math("MULTIPLY", w.math("MULTIPLY", heat, w.ramp(w.noise(5, 6), 0.42, 0.6)), 0.8), col, (0.11, 0.028, 0.002))
     col = w.mix(w.math("MULTIPLY", w.ramp(d, 0.05, 0.6, 1.0, 0.0), 0.45), col, (0.10, 0.035, 0.008))
     col = w.mix(w.math("MULTIPLY", w.ramp(w.ao(0.3), 0.5, 0.97, 0.7, 0.0), w.ramp(w.noise(3, 5), 0.3, 0.6, 0.6, 1.0)), col, (0.22, 0.12, 0.035))
+    top = w.math("MULTIPLY", w.ramp(xyz[1], Y(545), Y(385)), w.ramp(w.noise(2.2, 7), 0.30, 0.66, 0.55, 1.0))
+    col = w.mix(w.math("MULTIPLY", top, 0.88), col, (0.060, 0.022, 0.005))
     w.set("Base Color", col)
     return m
 def loft(sections, mat, name, cx=1750, cy=690, n=24):
@@ -1087,7 +1198,7 @@ for i_, x_ in enumerate((800, 1072, 1350)): key(i_, x_)
 
 group((1073, 931), (540, 1655), 1.13)
 # ---------- sliders: deep slots, ridged Bakelite caps, engraved plates ----------
-panel = rrect(1000, 1204, 1906, 326, 22, -0.05, 0.12, material("panel", (0.014, 0.008, 0.005), 0.22, coat=0.5), 0.03)
+panel = rrect(1000, 1204, 1906, 326, 22, -0.05, 0.12, WALNUT_P, 0.03); set_uv(panel, 0.0, 0.085, (0.13, 0.41))
 ring(1000, 1204, 1908, 328, 22, 0.16, 7, BRASS); ring(1000, 1204, 1880, 300, 12, 0.13, 2.2, POLISH)
 LPL = aged(curved(material("lplate", (0.80, 0.57, 0.24), 0.32, 1.0), 2.4, 0.08, 6.0, 0.05, 0.3), 0.55)
 CAP = bakelite((0.018, 0.009, 0.006))
@@ -1120,7 +1231,7 @@ for x, label, y in zip((225, 484, 742, 1000, 1258, 1516, 1775), ("Volume", "Bass
     anchor("cap%d" % n_, x, y, 0.805); anchor("full%d" % n_, x, 1096, 0.805); anchor("none%d" % n_, x, 1230, 0.805)
     anchor("slot%d_t" % n_, x, 1082, 0.46); anchor("slot%d_b" % n_, x, 1244, 0.46)
     # the engraved name plate
-    rrect(x, 1325, 176, 58, 12, 0.10, 0.30, plate_metal(int(x) + 1), 0.075)
+    rrect(x, 1325, 176, 58, 12, 0.10, 0.30, lit(plate_metal(int(x) + 1)), 0.075)
     words(label, x, 1324, 50, 0.304, ENGRAVE, extrude=0.002, round_=0.0015, width=138)
     sink(x - 74, 1325, 0.30, 6.5); sink(x + 74, 1325, 0.30, 6.5)
 

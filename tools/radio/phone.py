@@ -29,7 +29,7 @@ for cx_, cy_, sx, sy in ((8, 90, 1, 1), (1072, 90, -1, 1), (8, 2336, 1, -1), (10
     corner_mount(cx_, cy_, sx, sy, 0.37)
 
 # tabs, then four levers on their own panel
-rrect(540, 2015, 964, 510, 26, -0.05, 0.12, material("panelp", (0.014, 0.008, 0.005), 0.22, coat=0.5), 0.03)
+panel_ = rrect(540, 2015, 964, 510, 26, -0.05, 0.12, WALNUT_P, 0.03); set_uv(panel_, 0.0, 0.085, (0.13, 0.41))
 ring(540, 2015, 966, 512, 26, 0.16, 7, BRASS); ring(540, 2015, 938, 484, 14, 0.13, 2.2, POLISH)
 for i_, x in enumerate((307, 773)):
     ring(x, 1822, 444, 86, 18, 0.22, 6.5, POLISH)
@@ -69,7 +69,7 @@ def levers(bank, labels, first):
     if bank == "bankA":
         anchor("full%d" % n_, x, 1932, 0.83); anchor("none%d" % n_, x, 2100, 0.83)
         anchor("slot%d_t" % n_, x, 1915, 0.46); anchor("slot%d_b" % n_, x, 2117, 0.46)
-    rrect(x, 2207, 176, 62, 13, 0.10, 0.30, plate_metal(int(x) + 1), 0.08)
+    rrect(x, 2207, 176, 62, 13, 0.10, 0.30, lit(plate_metal(int(x) + 1)), 0.08)
     words(label, x, 2206, 56, 0.304, ENGRAVE, extrude=0.002, round_=0.0015, width=115)
     sink(x - 74, 2207, 0.30, 6.5); sink(x + 74, 2207, 0.30, 6.5)
     TAGS.setdefault(bank, []).extend(o for o in scene.collection.objects if o not in b_ and o not in TAGS["cap%d" % (first + n_)])

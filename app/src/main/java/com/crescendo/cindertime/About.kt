@@ -79,21 +79,21 @@ private fun T(text: String, size: TextUnit, color: Color = Text1, weight: FontWe
 
 @Composable
 private fun Tagline() =
-    BasicText("Lofi café jazz for late nights", Modifier.fillMaxWidth(), TextStyle(color = Color(0xFFD9B56C), fontFamily = FontFamily(Font(R.font.yellowtail)), fontSize = 22.sp, textAlign = TextAlign.Center))
+    BasicText("Lofi café jazz for late nights", Modifier.fillMaxWidth(), TextStyle(color = Color(0xFFD5BA82), fontFamily = FontFamily(Font(R.font.yellowtail)), fontSize = 22.sp, textAlign = TextAlign.Center))
 
 @Composable
 private fun Heading(text: String) =
-    BasicText(text, Modifier.fillMaxWidth().semantics { heading() }, TextStyle(color = Color(0xFFF0CF86), fontFamily = FontFamily(Font(R.font.yellowtail)), fontSize = 24.sp))
+    BasicText(text, Modifier.fillMaxWidth().semantics { heading() }, TextStyle(color = Color(0xFFEED59B), fontFamily = FontFamily(Font(R.font.yellowtail)), fontSize = 24.sp))
 
 /** A question on a walnut card with a brass rim. */
 @Composable
 fun Ask(title: String, words: String, yes: String, no: () -> Unit, fill: Brush = Walnut, onYes: () -> Unit) = Dialog(no) {
     Column(
         Modifier.widthIn(max = 420.dp).fillMaxWidth().clip(RoundedCornerShape(25.dp)).background(Rim).padding(4.dp).clip(RoundedCornerShape(21.dp))
-            .background(Brush.verticalGradient(listOf(Color(0xFF3A220E), Color(0xFF1A0E05)))).padding(horizontal = 18.dp, vertical = 18.dp),
+            .background(Brush.verticalGradient(listOf(Color(0xFF311B09), Color(0xFF160B03)))).padding(horizontal = 18.dp, vertical = 18.dp),
         Arrangement.spacedBy(12.dp),
     ) {
-        BasicText(title, Modifier.fillMaxWidth().semantics { heading() }, TextStyle(color = Color(0xFFFFDC8C), fontFamily = yellowtail(), fontSize = 30.sp, textAlign = TextAlign.Center))
+        BasicText(title, Modifier.fillMaxWidth().semantics { heading() }, TextStyle(color = Color(0xFFFDE2A3), fontFamily = yellowtail(), fontSize = 30.sp, textAlign = TextAlign.Center))
         T(words, 15.sp, Color(0xFFF6E7C8), align = TextAlign.Center)
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), Arrangement.spacedBy(12.dp)) {
             BrassKey("Cancel", null, Walnut, Modifier.weight(1f), no)

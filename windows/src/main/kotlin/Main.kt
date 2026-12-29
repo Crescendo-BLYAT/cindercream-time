@@ -63,6 +63,10 @@ fun main() {
         LaunchedEffect(Unit) { while (true) { withContext(Dispatchers.IO) { lookForUpdate() }; delay(60 * 60 * 1000L) } }
         var welcome by remember { mutableStateOf(Setup.needed) }
         LaunchedEffect(Unit) { if (welcome) Setup.start() }
+        // a phone paired before finds its computer again as soon as this window opens
+        LaunchedEffect(Unit) { if (Server.known) Server.rest() }
+        var intro by remember { mutableStateOf(Reminder.due()) }
+        val sign = if (Server.brewing) loadPicture("plaque_brewing") to "Brewing" else loadPicture("plaque_idle") to "Not brewing. Tap the flask to start"
         Window(
             onCloseRequest = { Radio.save(); Setup.stop(); Server.stop(); exitApplication() },
             title = "Cinder&Cream Time",
@@ -71,10 +75,23 @@ fun main() {
             state = rememberWindowState(size = DpSize(1125.dp, 850.dp)),
             onPreviewKeyEvent = {
                 // nothing behind the welcome can be reached, by keyboard either
-                if (welcome) true else if (it.type == KeyEventType.KeyDown && it.key == Key.Spacebar) { send(TOGGLE); true } else false
+                if (welcome || intro && !about && !updating) true else if (it.type == KeyEventType.KeyDown && it.key == Key.Spacebar) { send(TOGGLE); true } else false
             },
         ) {
-            if (updating) Update { updating = false } else if (about) About({ about = false }, { updating = true }) else Deck(onAbout = { Engine.key(); about = true }, send = ::send)
+            if (updating) Update { updating = false } else if (about) About({ about = false }, { updating = true }) else {
+                Deck(onAbout = { Engine.key(); about = true }, send = ::send, brew = if (Server.brewing) Brew.BREWING else Brew.AWAY, sign = sign)
+                if (intro && !welcome) {
+                    LaunchedEffect(Unit) { Reminder.shown() }
+                    Intro(
+                        "Tune in, then start the brew",
+                        listOf(
+                            "The dial is touchable: drag the needle, or tap a station to tune in.",
+                            "For new music and your phone, tap the flask: press Start brewing, then Pair phone, and scan the code. No brewing, no new records.",
+                        ),
+                        "Show me", "Not today", { intro = false; about = true }, { intro = false },
+                    )
+                }
+            }
             if (welcome) Welcome { welcome = false }
         }
     }

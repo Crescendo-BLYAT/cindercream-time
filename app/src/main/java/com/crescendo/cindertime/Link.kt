@@ -13,6 +13,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import kotlin.concurrent.thread
 import org.json.JSONArray
+import org.json.JSONObject
 
 // The pairing with the companion on a computer (pc/companion.py). When the computer is in reach, the phone
 // fetches the records it lacks and keeps them; when it is not, the set plays on with what it has.
@@ -28,6 +29,13 @@ object Link {
     /** Whether the paired computer is there now; null until it has been asked. Watched only while the app is on screen. */
     var online by mutableStateOf<Boolean?>(null)
         private set
+
+    /** Whether it is composing, or only handing out what it has. */
+    var brewing by mutableStateOf(false)
+        private set
+
+    /** What the flask of the title shows. */
+    val brew get() = if (online != true) Brew.AWAY else if (brewing) Brew.BREWING else Brew.RESTING
 
     @Volatile private var watching: Thread? = null
     @Volatile private var line: HttpURLConnection? = null
@@ -48,6 +56,7 @@ object Link {
                 if (pairing == null) online = null
                 else {
                     var answered = false
+                    var held = false
                     for (url in pairing.urls) {
                         if (watching !== me) break
                         try {
@@ -57,11 +66,16 @@ object Link {
                             try {
                                 val code = c.responseCode
                                 answered = true
-                                if (code == 200) c.inputStream.bufferedReader().forEachLine {
+                                if (code == 200) c.inputStream.bufferedReader().forEachLine { said ->
+                                    if (watching !== me) return@forEachLine
+                                    held = true
+                                    // computer apps before 1.0.1 say nothing of it, and only answer while they brew
+                                    brewing = runCatching { JSONObject(said).optBoolean("brewing", true) }.getOrDefault(true)
                                     if (online != true) { online = true; fetch(app) }
                                 } else {
                                     // it answers but has no such page (an older computer app): just look now and then
                                     online = code == 404
+                                    brewing = true
                                     wait = 30_000L
                                 }
                             } finally {
@@ -72,7 +86,9 @@ object Link {
                         }
                         if (answered) break
                     }
-                    if (watching === me && wait == 5_000L) online = false
+                    // starting or stopping the brew breaks the line for a moment: only a call that fails means it is gone
+                    if (held) wait = 2_000L
+                    else if (watching === me && wait == 5_000L) online = false
                 }
                 try { Thread.sleep(wait) } catch (e: InterruptedException) { break }
             }

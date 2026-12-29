@@ -14,7 +14,7 @@ sourceSets.main {
     kotlin.srcDir("$phone/java")
     kotlin.include(
         "*.kt",
-        *listOf("Ambience", "Deck", "Dsp", "Parts", "Radio", "RadioPlates", "Records", "UpdateUi", "Updates").map { "com/crescendo/cindertime/$it.kt" }.toTypedArray(),
+        *listOf("Ambience", "Deck", "Dsp", "Intro", "Parts", "Radio", "RadioPlates", "Records", "UpdateUi", "Updates").map { "com/crescendo/cindertime/$it.kt" }.toTypedArray(),
     )
     resources.srcDir("$phone/res/drawable-nodpi")
     resources.srcDir("$phone/res/font")
@@ -39,7 +39,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Exe)
             packageName = "CinderCreamTime"
-            packageVersion = "1.0.0"
+            packageVersion = "1.0.1"
             vendor = "Crescendo_BLYAT"
             copyright = "Copyright \u00A9 2026 Crescendo_BLYAT"
             modules("java.desktop", "java.logging", "jdk.crypto.ec", "jdk.unsupported")

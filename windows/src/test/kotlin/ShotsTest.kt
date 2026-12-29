@@ -19,9 +19,9 @@ class ShotsTest {
             override fun get(name: String) = mapOf("latest" to "1.1.0", "checked" to "${System.currentTimeMillis()}")[name]
             override fun put(name: String, value: String) {}
         }, "1.0.0", "windows", ::setupName)
-        for ((name, width, height) in listOf(Triple("desk", 1280, 760), Triple("tab-land", 1280, 800), Triple("tab-port", 800, 1280), Triple("phone", 360, 730), Triple("phone-on", 360, 730), Triple("sax", 360, 730), Triple("wide", 1000, 720), Triple("tall", 480, 900), Triple("about", 1000, 720), Triple("about-tall", 480, 900), Triple("update", 480, 900), Triple("brewing", 1000, 760), Triple("ready", 1000, 760), Triple("cold", 1000, 760))) {
+        for ((name, width, height) in listOf(Triple("desk", 1280, 760), Triple("tab-land", 1280, 800), Triple("tab-port", 800, 1280), Triple("phone", 360, 730), Triple("phone-on", 360, 730), Triple("sax", 360, 730), Triple("wide", 1000, 720), Triple("tall", 480, 900), Triple("about", 1000, 720), Triple("about-tall", 480, 900), Triple("update", 480, 900), Triple("brewing", 1000, 760), Triple("ready", 1000, 760), Triple("cold", 1000, 760), Triple("desk-idle", 1100, 810), Triple("desk-brewing", 1100, 810), Triple("intro", 1100, 810), Triple("intro-big", 1280, 720), Triple("intro-phone", 360, 780), Triple("intro-short", 360, 640), Triple("intro-low", 780, 360), Triple("phone-resting", 360, 780), Triple("phone-brewing", 360, 780))) {
             Radio.sleepAt = if (name == "desk" || name == "wide") now() + 754_000 else 0L
-            Radio.playing = name == "phone-on" || name == "sax" || name == "desk" || name == "wide" || name == "tab-port" || name == "tab-land"; Radio.station = if (name == "sax") 4 else 0; Radio.levels = if (Radio.playing) Levels(0.12f, 0.1f, 0.05f) else Levels(0f, 0f, 0f)
+            Radio.playing = name == "phone-on" || name == "sax" || name == "desk" || name == "wide" || name == "tab-port" || name == "tab-land" || name.endsWith("resting") || name.startsWith("desk-") || name == "phone-brewing"; Radio.station = if (name == "sax") 4 else 0; Radio.levels = if (Radio.playing) Levels(0.12f, 0.1f, 0.05f) else Levels(0f, 0f, 0f)
             Radio.record = "After The Rain"
             val scene = ImageComposeScene(width * 2, height * 2, Density(2f)) {
                 when {
@@ -33,7 +33,18 @@ class ShotsTest {
                         "1.0.0", listOf(Release("1.1.0", "2026-01-15", "- A sample line of what changed, long enough\n  to wrap onto a second one.\n- Another.", "x", 280_000_000, null)),
                         false, org.jetbrains.skia.Image.makeFromEncoded(packed("logo.jpg")).toComposeImageBitmap(), "Your records and settings stay as they are.", {}, {}, {}, {},
                     )
-                    else -> Deck(onAbout = {}, send = {})
+                    else -> {
+                        val brew = if (name.endsWith("-brewing")) Brew.BREWING else if (name.endsWith("resting")) Brew.RESTING else Brew.AWAY
+                        Deck(onAbout = {}, send = {}, brew = brew, sign = loadPicture(if (brew == Brew.BREWING) "plaque_brewing" else "plaque_idle") to "")
+                        if (name.startsWith("intro")) Intro(
+                            "Welcome in",
+                            listOf(
+                                "The dial is touchable: drag the needle, or tap a station to tune in.",
+                                "The flask is where you pair your computer, which brews new records for you. It lights up when you're connected, and steams while it's brewing.",
+                            ),
+                            "Pair my computer", "Just listen for now", {}, {},
+                        )
+                    }
                 }
             }
             var image = scene.render(0)

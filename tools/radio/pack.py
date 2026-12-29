@@ -2,6 +2,8 @@
 import json, os
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
+from glass import glass, tone
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 RES = os.path.join(REPO, "app", "src", "main", "res", "drawable-nodpi")
@@ -29,7 +31,8 @@ for folder, pre, kind in (("desk", "d", "Desk"), ("phone", "p", "Phone")):
     save(load("plate").convert("RGB"), pre + "_plate", 93)
     keys = [n for n in B if n.startswith(("key", "tab"))]
     for n in keys: save(feather(load("down_" + n)), "%s_down_%s" % (pre, n))
-    for i in range(5): save(feather(load("face_%d" % i)), "%s_face%d" % (pre, i))
+    for i in range(5): save(tone(feather(load("face_%d" % i))), "%s_face%d" % (pre, i))
+    save(glass(load("face_0").size), pre + "_glass", 95)
     save(feather(load("cold"), 10), pre + "_cold")
     if folder == "phone": save(feather(load("room"), 4), pre + "_room")
     sprites = {}

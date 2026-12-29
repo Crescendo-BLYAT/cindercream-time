@@ -50,6 +50,7 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -65,6 +66,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 
 // This page alone follows the style of Attendance Time: black, soft cards, the logo and the sponsor card.
 
@@ -85,6 +87,27 @@ private fun Tagline() =
 private fun Heading(text: String) =
     BasicText(text, Modifier.fillMaxWidth().semantics { heading() }, TextStyle(color = Color(0xFFF0CF86), fontFamily = FontFamily(Font(R.font.yellowtail)), fontSize = 24.sp))
 
+private val Blue = Brush.horizontalGradient(listOf(Color(0xFF19CDF5), Color(0xFF2E78FF)))
+
+@Composable
+private fun Pill(text: String, fill: Brush, modifier: Modifier, onClick: () -> Unit) =
+    Box(modifier.height(52.dp).clip(CircleShape).background(fill).clickable(role = Role.Button, onClick = onClick), Alignment.Center) {
+        T(text, 16.sp, weight = FontWeight.Bold, modifier = Modifier)
+    }
+
+@Composable
+private fun UnpairBox(close: () -> Unit, unpair: () -> Unit) = Dialog(close) {
+    val card = RoundedCornerShape(24.dp)
+    Column(Modifier.widthIn(max = 420.dp).fillMaxWidth().clip(card).background(Color(0xFF1F1F25)).border(1.dp, Color(0xFF34343E), card).padding(20.dp), Arrangement.spacedBy(12.dp)) {
+        T("Unpair this computer?", 19.sp, weight = FontWeight.Bold)
+        T("New records will stop arriving until you scan its code again. The records you already have stay on your phone.", 14.sp, Sub)
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp), Arrangement.spacedBy(12.dp)) {
+            Pill("Cancel", SolidColor(Color(0xFF2E2E38)), Modifier.weight(1f), close)
+            Pill("Unpair", Blue, Modifier.weight(1f), unpair)
+        }
+    }
+}
+
 /** Which computer the records come from, and how many are kept. */
 @Composable
 private fun PairedCard(changed: Int, onScanned: (String) -> Unit) {
@@ -92,19 +115,25 @@ private fun PairedCard(changed: Int, onScanned: (String) -> Unit) {
     var pairing by remember(changed) { mutableStateOf(Link.pairing(context)) }
     val scanner = rememberLauncherForActivityResult(ScanContract()) { result -> result.contents?.let(onScanned) }
     var kept by remember { mutableStateOf(Library.cached(context)) }
+    var leaving by remember { mutableStateOf(false) }
     val card = RoundedCornerShape(24.dp)
     Column(Modifier.fillMaxWidth().clip(card).background(CardFill).border(1.dp, Edge, card).padding(16.dp), Arrangement.spacedBy(6.dp)) {
         Heading("Records from your computer")
+        val idle = Link.brew == Brew.RESTING
         if (pairing != null) Link.online?.let { there ->
-            T(if (there) "\u25CF  Online" else "\u25CF  Offline", 14.sp, if (there) Color(0xFF5FD38D) else Color(0xFFFF7A70), FontWeight.SemiBold)
+            T(
+                "\u25CF  " + if (idle) "Your computer is on, but not brewing." else if (there) "Online and brewing" else "Offline", 14.sp,
+                if (idle) Color(0xFFFFC766) else if (there) Color(0xFF5FD38D) else Color(0xFFFF7A70), FontWeight.SemiBold,
+            )
         }
-        if (pairing != null) T("Your table's set. Fresh records drift over whenever your computer is nearby. Each one takes a few minutes to brew, so sip slowly.", 14.sp, Sub)
+        if (pairing != null && idle) T("Open Cinder&Cream there, tap the flask, and press Start brewing for new records.", 14.sp, Sub)
+        else if (pairing != null) T("Your table's set. Fresh records drift over whenever your computer is nearby. Each one takes a few minutes to brew, so sip slowly.", 14.sp, Sub)
         else BasicText(
             // the flask of the title stands for the button that opens About on the computer
             buildAnnotatedString {
                 append("No table booked yet. Open Cinder&Cream Time on your computer, go to ")
                 appendInlineContent("flask", "About")
-                append(", press Start then Pair a phone, and scan the code from here.")
+                append(", press Start brewing then Pair phone, and scan the code from here.")
             },
             Modifier.fillMaxWidth(), TextStyle(color = Sub, fontSize = 14.sp, lineHeight = 23.sp),
             inlineContent = mapOf(
@@ -114,21 +143,16 @@ private fun PairedCard(changed: Int, onScanned: (String) -> Unit) {
             ),
         )
         if (pairing == null) T("Fresh records take a little while to brew, so give the first cup a few minutes.", 14.sp, Sub)
-        if (kept.isNotEmpty()) T("${kept.size} records kept, ${kept.sumOf { it.size } / 1_000_000} MB of ${CACHE_LIMIT / 1_000_000} MB", 14.sp, Sub)
-        Box(
-            Modifier.fillMaxWidth().padding(top = 6.dp).height(52.dp).clip(CircleShape)
-                .background(Brush.horizontalGradient(listOf(Color(0xFF19CDF5), Color(0xFF2E78FF))))
-                .clickable(role = Role.Button) {
-                    scanner.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setBeepEnabled(false).setOrientationLocked(false).setPrompt("Point at the code on your computer"))
-                },
-            Alignment.Center,
-        ) { T("Scan QR code", 16.sp, weight = FontWeight.Bold, modifier = Modifier) }
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(20.dp)) {
-            if (pairing != null) T("Unpair", 15.sp, weight = FontWeight.SemiBold, modifier = Modifier.clickable(role = Role.Button) { Link.unpair(context); pairing = null }.padding(vertical = 10.dp))
-            if (kept.isNotEmpty()) T("Clear records", 15.sp, weight = FontWeight.SemiBold, modifier = Modifier.clickable(role = Role.Button) {
-                Library.trim(context, 0); kept = Library.cached(context)
-            }.padding(vertical = 10.dp))
+        if (kept.isNotEmpty()) T("${kept.size} ${if (kept.size == 1) "record" else "records"} kept, ${kept.sumOf { it.size } / 1_000_000} MB of ${CACHE_LIMIT / 1_000_000} MB", 14.sp, Sub)
+        // one button: it pairs, and once paired it unpairs
+        Pill(if (pairing == null) "Scan QR code" else "Unpair", Blue, Modifier.fillMaxWidth().padding(top = 6.dp)) {
+            if (pairing != null) leaving = true
+            else scanner.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setBeepEnabled(false).setOrientationLocked(false).setPrompt("Point at the code on your computer"))
         }
+        if (kept.isNotEmpty()) T("Clear records", 15.sp, weight = FontWeight.SemiBold, modifier = Modifier.clickable(role = Role.Button) {
+            Library.trim(context, 0); kept = Library.cached(context)
+        }.padding(vertical = 10.dp))
+        if (leaving) UnpairBox({ leaving = false }) { Link.unpair(context); pairing = null; leaving = false }
     }
 }
 

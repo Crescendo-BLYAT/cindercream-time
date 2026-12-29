@@ -7,6 +7,25 @@ Write it the way TailPrint Time's release notes are written: short bold headings
 (**Android app**, **Windows app**, **Both apps**), then plain bullets that say what you can now do and anything you
 have to do for it. Put the names of buttons and settings in bold.
 
+## 1.0.1
+
+**Both apps**
+
+- The dial looks like an old radio's: vintage orange card, curved glass, and a small warm light under the needle whenever the radio is on.
+- The first time you open the app, a short guide points out the dial (drag the needle, or tap a station) and the flask.
+
+**Android app**
+
+- The flask in the title shows your computer. Dark: not connected. Lit: connected. Lit with rising steam: connected and brewing new songs.
+- The About page tells you when your computer is on but not brewing.
+- **Scan QR code** turns into **Unpair** once you are paired, and asks before it unpairs.
+
+**Windows app**
+
+- A brass plate under the title says whether new songs are being brewed. If not, tap the flask to start.
+- **Start brewing**, **Pair phone** and the new **Check update** are always in view on the About page, and a plain line says how the brew is going.
+- You can pair a phone without brewing. Once a phone has been paired, it gets the songs you already have whenever this window is open.
+
 ## 1.0.0
 
 **The radio**

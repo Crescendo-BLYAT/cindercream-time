@@ -41,7 +41,7 @@ Android Auto shows apps installed from outside the Play Store only when **Unknow
 
 ## Fresh songs from your computer
 
-The companion composes new songs with [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) and hands them to a paired phone over your own network or Tailscale. The Windows app runs it for you: open About, press **Start**, then **Pair a phone**. To run it from the source instead:
+The companion composes new songs with [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) and hands them to a paired phone over your own network or Tailscale. The Windows app runs it for you: open About, press **Start brewing**, then **Pair phone**. While the window is open but not brewing it still answers a paired phone, and hands over the songs it already has. To run it from the source instead:
 
 1. Put the ACE-Step source in `music-gen/src`, its checkpoints in `music-gen/checkpoints` and its Python environment in `music-gen/venv`, next to this repository. `pip install segno` into that environment, and have `ffmpeg` on the path.
 2. Run `pc\Start companion.cmd`. Windows may ask whether Python may accept connections: the phone needs it allowed on private networks.

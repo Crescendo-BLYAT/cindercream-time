@@ -218,7 +218,7 @@ fun Welcome(
                     Image(loadPicture("flask"), null, Modifier.height(66.dp))
                     Title("Ready to listen", 44.sp)
                     Words("Your table is set. The very first record may take several minutes to brew, depending on your computer. After that, fresh ones keep arriving.", 15.sp)
-                    Words("To bring the music to your phone, tap the flask at the top of the radio, press Start, then Pair a phone, and scan the code from your phone.", 15.sp)
+                    Words("To bring the music to your phone, tap the flask at the top of the radio, press Start brewing, then Pair phone, and scan the code from your phone.", 15.sp)
                     Key("Take a seat", enter)
                 }
             }

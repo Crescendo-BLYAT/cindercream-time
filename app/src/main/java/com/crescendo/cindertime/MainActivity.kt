@@ -70,6 +70,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // nothing is kept until the overlay has been shown: an update brings its settings along, an uninstall takes them away
+        val fresh = getSharedPreferences("radio", MODE_PRIVATE).all.isEmpty()
         Radio.load(radioStore())
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
         if (savedInstanceState == null) {
@@ -83,6 +85,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             asking?.let { LaunchedEffect(it) { confirm(it) } }
             var about by rememberSaveable { mutableStateOf(false) }
+            var intro by rememberSaveable { mutableStateOf(fresh) }
             if (updating) {
                 BackHandler { updating = false }
                 Update { updating = false }
@@ -97,7 +100,21 @@ class MainActivity : ComponentActivity() {
                 Deck(
                     onAbout = { Engine.key(this); about = true },
                     send = { startForegroundService(Intent(this, RadioService::class.java).setAction(it)) },
+                    brew = Link.brew,
                 )
+                if (intro) {
+                    // seen once is enough, however the app is left
+                    LaunchedEffect(Unit) { Radio.save() }
+                    BackHandler { intro = false }
+                    Intro(
+                        "Welcome in",
+                        listOf(
+                            "The dial is touchable: drag the needle, or tap a station to tune in.",
+                            "The flask is where you pair your computer, which brews new records for you. It lights up when you're connected, and steams while it's brewing.",
+                        ),
+                        "Pair my computer", "Just listen for now", { intro = false; about = true }, { intro = false },
+                    )
+                }
             }
         }
     }

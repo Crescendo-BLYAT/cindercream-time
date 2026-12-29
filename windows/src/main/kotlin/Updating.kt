@@ -8,7 +8,7 @@ import kotlin.system.exitProcess
 
 // The computer's side of updating: which file it takes and how the installer is started.
 
-val Version: String = System.getProperty("jpackage.app-version") ?: "1.0.0"
+val Version: String = System.getProperty("jpackage.app-version") ?: "1.0.1"
 
 fun setupName(version: String) = "CinderCreamTime-Setup-$version.exe"
 
@@ -23,6 +23,13 @@ private object UpdateMemory : Memory {
 
 /** Not for the UI thread. */
 fun lookForUpdate() = Updates.check(UpdateMemory, Version, "windows", ::setupName)
+
+/** Asks now, whatever the last answer was; false if there was none. Not for the UI thread. */
+fun askForUpdate(): Boolean {
+    val before = UpdateMemory.get("checked")
+    Updates.check(UpdateMemory, Version, "windows", ::setupName, always = true)
+    return UpdateMemory.get("checked") != before
+}
 
 /** The installer replaces the program's files, so the server and the window close first. */
 fun runSetup(version: String) {

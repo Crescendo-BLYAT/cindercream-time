@@ -26,6 +26,9 @@ fun reception(bearing: Float, at: List<Float>): Pair<Int, Float> {
     return nearest to ((kotlin.math.abs(off) - 1.5f) / (half - 1.5f)).coerceIn(0f, 1f)
 }
 
+/** What the flask of the title shows: dark while nothing brews or the computer is away, lit while it is there, steaming while it brews. */
+enum class Brew { AWAY, RESTING, BREWING }
+
 val SleepSteps = listOf(0, 15, 30, 45, 60)
 
 /** Where the knobs and the dial are remembered. */

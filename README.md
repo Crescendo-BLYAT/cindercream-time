@@ -1,7 +1,34 @@
-# Cinder&Cream Time
+<div align="center">
+<img width="512" height="512" alt="Cinder&amp;Cream Time logo" src="docs/logo.jpg" />
+</div>
 
-A vintage coffee-house radio for Android and Windows that plays cosy lofi café jazz. It plays offline; the network is only used to fetch songs from your own computer, if you pair one.
+# Cinder&Cream Time ☕📻
 
+A vintage coffee-house radio that plays cosy lofi café jazz, on your phone, tablet or computer. It plays offline; pair it
+with your own computer for fresh songs, at home or away over [Tailscale](https://tailscale.com). Free to use.
+
+| | What it does | Needs |
+|---|---|---|
+| **Android phone and tablet** | The radio; fetches fresh songs from your computer | Android 10 or later |
+| **Windows** | The radio; makes fresh songs and sends them to your phone | 64-bit Windows |
+
+```
+app/        the Android app (Kotlin, Jetpack Compose)
+windows/    the Windows app and its installer
+pc/         the companion that composes songs and serves them to the phone
+tools/      renders the radio's pictures
+docs/       the privacy policy and the logo
+```
+
+## Download
+Downloads are on the [**Releases** page](https://github.com/Crescendo-BLYAT/cindercream-time/releases): the Android app
+(`CinderCreamTime-<version>.apk`) and the Windows installer (`CinderCreamTime-Setup-<version>.exe`). The first time the
+Windows app opens, it downloads the music models (about 11 GB; have about 13 GB free).
+
+Both apps look for a newer release once a day. When there is one, a banner on the About page opens what changed and
+downloads it for you. The check reads `update.json` in this repository, with GitHub's release list as the fallback.
+
+## The radio
 - A Deco radio cabinet rendered in 3D, for phones, and for tablets and computers in landscape
 - Five stations on a glowing dial: Warm Latte, Midnight Bossa, After Hours, Café Jazz and Rainy Ballad
 - 34 songs packed into the app, composed on a computer with ACE-Step. Paired with a computer, the phone keeps at least 100 and up to 2 GB
@@ -11,13 +38,6 @@ A vintage coffee-house radio for Android and Windows that plays cosy lofi café 
 - Android Auto, a home screen widget and lock screen controls
 
 Android Auto shows apps installed from outside the Play Store only when **Unknown sources** is on in its developer settings.
-
-## Build
-
-    ./gradlew :app:assembleDebug :app:testDebugUnitTest
-    ./gradlew -p windows test
-
-The radio's pictures are rendered with Blender and packed into the apps by `sh tools/radio/render.sh`.
 
 ## Fresh songs from your computer
 
@@ -31,11 +51,15 @@ It composes until it holds 100 songs (`--keep`), then keeps 12 unheard (`--per-r
 
 The packed songs are made with `python pc/make_music.py <ace-step source> <music-gen folder>`.
 
-## Releases and updating
+## Build it yourself
 
-Both apps read `update.json` on `main` (GitHub's release list if that fails) once a day, and show a banner on the
-About page when a newer version is out. A release is tagged `v1.2.3`, carries `CinderCreamTime-1.2.3.apk` and
-`CinderCreamTime-Setup-1.2.3.exe`, and takes its notes from `CHANGELOG.md`.
+    ./gradlew :app:assembleDebug :app:testDebugUnitTest
+    ./gradlew -p windows test
+
+The radio's pictures are rendered with Blender and packed into the apps by `sh tools/radio/render.sh`.
+
+## Releases
+A release is tagged `v1.2.3` and takes its notes from [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Credits
 
@@ -46,6 +70,19 @@ About page when a newer version is out. A release is tagged `v1.2.3`, carries `C
 
 Licence texts are in `app/src/main/assets/licenses`.
 
-## License
+## Google Play build
+The Play version of the Android app leaves updating to Google Play, so it cannot install apps itself. Its
+[privacy policy](docs/play/privacy-policy.md) says what the app keeps and sends.
 
-GPL-3.0. The Ko-fi, PayPal and Reddit logos belong to their owners.
+## Support ☕
+Free to use. If it keeps you company, you can buy me a coffee:
+[Ko-fi](https://ko-fi.com/coffeetime_with_crescendo) · [PayPal](https://paypal.me/CrescendoCoffeeTime)
+
+Need help or found a problem? Ask on [r/CrescendoTime](https://www.reddit.com/r/CrescendoTime/).
+
+## License
+Cinder&Cream Time is free software under the [GNU General Public License v3.0](LICENSE). You can use, change and share
+it; if you share a changed version, you must share its source under the same license. The Ko-fi, PayPal and Reddit logos
+belong to their owners.
+
+Made by Crescendo_BLYAT.

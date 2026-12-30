@@ -1,6 +1,9 @@
 """Composes the radio's records on a computer with ACE-Step 1.5 purely from ./recipes/*.json
 (no cover mode, no reference audio files required).
 
+Reads both the nested "variations" schema (caption, bpm, key_scale, lm_temperature) and
+flat top-level recipe JSONs, while completely ignoring any local source_file paths.
+
 Uses the full 3-model hybrid: the 5Hz 1.7B language model plans how the band plays (thinking=True),
 then the SFT model renders it at 48 kHz stereo .m4a (AAC 112k) named <station>-<title>.m4a.
 
@@ -29,7 +32,6 @@ warnings.filterwarnings(
 
 RECIPES_DIR = Path(__file__).resolve().parent / "recipes"
 
-# Pure metadata-driven variation rolling (no reference audio)
 DEFAULT_VARIATION_RANGES = {
     "duration_sec": (180, 240),
     "bpm_jitter": (-4, 4),
@@ -86,52 +88,83 @@ def _apply_windows_rocm_shim() -> None:
         pass
 
 
-# what the stations' songs were filed under up to 1.0.3; the ones made then keep those names
-OLD_NAMES = {"rain": "rainy_ballad", "bossa": "midnight_bossa", "keys": "cafe_jazz", "trio": "warm_latte", "sax": "after_hours"}
+def load_recipes(recipes_dir: Path) -> tuple[dict, dict, dict]:
+    """Load station metadata exclusively from recipes/*.json (supports nested 'variations' schema)."""
+    stations = {}
+    scales = {}
+    raw_recipes = {}
+    if not recipes_dir.exists():
+        print(f"[!] Recipes folder not found: {recipes_dir}", flush=True)
+        return stations, scales, raw_recipes
 
-
-def station_of(file):
-    """The station a song belongs to: "warm_latte" for "warm_latte-back-table.m4a"."""
-    first = file.split("-")[0]
-    return OLD_NAMES.get(first, first)
-
-
-def load_recipes(recipes_dir: Path) -> dict:
-    """One recipe for each station. The file is named after the station on the tuning dial: "Warm Latte" is warm_latte.json."""
-    recipes = {}
     for recipe_file in sorted(recipes_dir.glob("*.json")):
         with open(recipe_file, "r", encoding="utf-8") as f:
-            recipes[recipe_file.stem] = json.load(f)
-    if not recipes:
-        print(f"[!] No recipes found in {recipes_dir}", flush=True)
-    return recipes
+            data = json.load(f)
+
+        name = data.get("station", recipe_file.stem)
+        clean_name = name.replace("_", " ")
+        variations = data.get("variations") if isinstance(data.get("variations"), list) else []
+
+        if variations:
+            first_v = variations[0]
+            prompt = first_v.get("caption") or first_v.get("prompt") or f"{clean_name}, warm vintage cafe lofi jazz, instrumental"
+            bpm = int(round(float(first_v.get("bpm") or data.get("avg_bpm") or data.get("bpm") or 85)))
+            keyscale = first_v.get("key_scale") or first_v.get("keyscale") or data.get("keyscale") or "C major"
+            titles = [v.get("name") or f"take {i}" for i, v in enumerate(variations, 1)]
+        else:
+            prompt = data.get("prompt") or data.get("caption") or f"{clean_name}, warm vintage cafe lofi jazz, instrumental"
+            bpm = int(round(float(data.get("avg_bpm") or data.get("bpm") or 85)))
+            keyscale = data.get("key_scale") or data.get("keyscale") or data.get("scale") or "C major"
+            titles = data.get("titles") if isinstance(data.get("titles"), list) and data.get("titles") else [f"take {i}" for i in range(1, 6)]
+
+        stations[name] = (prompt, bpm, titles)
+        scales[name] = keyscale
+        raw_recipes[name] = data
+
+    return stations, scales, raw_recipes
 
 
-STATIONS = load_recipes(RECIPES_DIR)
+STATIONS, SCALES, RECIPES = load_recipes(RECIPES_DIR)
 
 
-def roll_variation(station: str, seed: int | None = None, duration_override: int | None = None) -> dict:
-    """Picks one of the recipe's variations and rolls the tempo, length and guidance a little.
-
-    What a variation leaves out is taken from the top of the recipe, so one line there can serve them all.
+def roll_variation(station_name: str, recipe: dict, seed: int | None = None, duration_override: int | None = None) -> dict:
+    """Pick a variation from recipe['variations'] (if present) and roll subtle BPM/guidance jitter.
+    Completely ignores any local source_file paths.
     """
     rng = random.Random(seed) if seed is not None else random
-    recipe = STATIONS[station]
-    variation = rng.choice(recipe.get("variations") or [{}])
+    variations = recipe.get("variations") if isinstance(recipe.get("variations"), list) else []
+    clean_name = station_name.replace("_", " ")
+    default_prompt = f"{clean_name}, warm vintage cafe lofi jazz, instrumental"
 
-    def told(*names, default=None):
-        return next((place[n] for place in (variation, recipe) for n in names if place.get(n)), default)
+    if variations:
+        chosen = rng.choice(variations)
+        prompt = chosen.get("caption") or chosen.get("prompt") or recipe.get("prompt") or default_prompt
+        base_bpm = chosen.get("bpm") or recipe.get("avg_bpm") or recipe.get("bpm") or 85.0
+        keyscale = chosen.get("key_scale") or chosen.get("keyscale") or recipe.get("keyscale") or "C major"
+        lm_temp = float(chosen.get("lm_temperature") or DEFAULT_VARIATION_RANGES["lm_temperature"])
+        default_dur = chosen.get("default_duration_sec")
+    else:
+        prompt = recipe.get("prompt") or recipe.get("caption") or default_prompt
+        base_bpm = recipe.get("avg_bpm") or recipe.get("bpm") or 85.0
+        keyscale = recipe.get("key_scale") or recipe.get("keyscale") or recipe.get("scale") or "C major"
+        lm_temp = float(recipe.get("lm_temperature") or DEFAULT_VARIATION_RANGES["lm_temperature"])
+        default_dur = recipe.get("default_duration_sec")
 
-    ranges = DEFAULT_VARIATION_RANGES
+    jitter = rng.uniform(*DEFAULT_VARIATION_RANGES["bpm_jitter"])
+    if duration_override is not None:
+        duration_sec = duration_override
+    elif default_dur:
+        duration_sec = max(60, int(default_dur))
+    else:
+        duration_sec = rng.randint(*DEFAULT_VARIATION_RANGES["duration_sec"])
+
     return {
-        "name": told("name", default="recipe"),
-        "prompt": told("caption", "prompt", default=f"{station.replace('_', ' ')}, warm vintage cafe lofi jazz, instrumental"),
-        "bpm": max(40, round(float(told("bpm", "avg_bpm", default=85)) + rng.uniform(*ranges["bpm_jitter"]))),
-        "keyscale": told("key_scale", "keyscale", "scale", default="C major"),
-        "duration_sec": duration_override if duration_override is not None else rng.randint(*ranges["duration_sec"]),
-        "guidance_scale": round(rng.uniform(*ranges["guidance_scale"]), 2),
-        "lm_temperature": told("lm_temperature", default=ranges["lm_temperature"]),
-        "lm_top_p": told("lm_top_p", default=0.9),
+        "bpm": max(40, int(round(float(base_bpm) + jitter))),
+        "duration_sec": duration_sec,
+        "keyscale": keyscale,
+        "guidance_scale": round(rng.uniform(*DEFAULT_VARIATION_RANGES["guidance_scale"]), 2),
+        "lm_temperature": lm_temp,
+        "prompt": prompt,
     }
 
 
@@ -203,12 +236,13 @@ class Composer:
         import soundfile
         from acestep.inference import GenerationConfig, GenerationParams, generate_music
 
-        variation = roll_variation(station, seed=seed, duration_override=seconds)
+        recipe = RECIPES[station]
+        variation = roll_variation(station, recipe, seed=seed, duration_override=seconds)
 
         print(
-            f"[*] {station} | {variation['name']} | bpm={variation['bpm']} | key={variation['keyscale']} | "
+            f"[*] {station} | mode=text2music | bpm={variation['bpm']} | key={variation['keyscale']} | "
             f"dur={variation['duration_sec']}s | guidance={variation['guidance_scale']} | "
-            f"lm_temp={variation['lm_temperature']} | lm_top_p={variation['lm_top_p']}",
+            f"lm_temp={variation['lm_temperature']}",
             flush=True,
         )
 
@@ -224,7 +258,6 @@ class Composer:
             inference_steps=steps,
             guidance_scale=variation["guidance_scale"],
             lm_temperature=variation["lm_temperature"],
-            lm_top_p=variation["lm_top_p"],
             shift=3.0,
             thinking=True,
             use_cot_metas=False,
@@ -245,16 +278,23 @@ class Composer:
 
         room = "aecho=0.85:0.9:19|31|47:0.16|0.11|0.07"
         fades = f"afade=t=in:d=1.5,afade=t=out:st={actual_seconds - 5:.2f}:d=5"
-        if station == "midnight_bossa":
+        st = station.lower()
+        if "bossa" in st:
             info = subprocess.run(["ffmpeg", "-hide_banner", "-i", wav, "-af", "volumedetect", "-f", "null", "-"], capture_output=True, text=True).stderr
             mean = float(re.search(r"mean_volume: (\S+)", info).group(1))
             filters = f"highpass=f=30,equalizer=f=65:t=q:w=1.1:g=3,equalizer=f=450:t=q:w=0.8:g=2,lowpass=f=10000,volume={-20 - mean:.1f}dB,alimiter=limit=0.89:attack=15:release=200:level=false,{room},{fades}"
-        elif station == "after_hours":
+        elif "sax" in st:
             filters = ("highpass=f=35,equalizer=f=2800:t=q:w=1.0:g=-9,equalizer=f=1400:t=q:w=1.2:g=-4,treble=g=-5:f=4500,lowpass=f=7500,"
                        "acompressor=threshold=-24dB:ratio=2.5:attack=8:release=450,"
                        f"{room},loudnorm=I=-21:TP=-4:LRA=8,{fades}")
-        elif station == "cafe_jazz":
+        elif "keys" in st:
             filters = f"highpass=f=30,lowpass=f=6500,{room},loudnorm=I=-19:TP=-3:LRA=9,{fades}"
+        elif "after" in st:
+            # dark vintage felt-piano warmth with rolled-off treble
+            filters = f"highpass=f=30,equalizer=f=180:t=q:w=0.9:g=2,treble=g=-4:f=4000,lowpass=f=6000,{room},loudnorm=I=-20:TP=-3:LRA=9,{fades}"
+        elif "cafe" in st or "trio" in st:
+            # warm vintage cafe jazz mid-range, soft brushed top
+            filters = f"highpass=f=35,equalizer=f=320:t=q:w=0.9:g=1.5,treble=g=-2.5:f=5000,lowpass=f=8500,{room},loudnorm=I=-18.5:TP=-2.5:LRA=9,{fades}"
         else:
             filters = f"highpass=f=35,treble=g=-2:f=5000,{room},loudnorm=I=-18:TP=-2:LRA=9,{fades}"
 
@@ -269,6 +309,7 @@ class Composer:
 
 def main():
     if not STATIONS:
+        print(f"[!] No recipe JSON files found in {RECIPES_DIR}. Add *.json recipes and try again.", flush=True)
         sys.exit(1)
     ap = argparse.ArgumentParser()
     ap.add_argument("source")
@@ -282,8 +323,8 @@ def main():
     out = os.path.abspath(args.out or os.path.join(args.work, "out"))
     os.makedirs(out, exist_ok=True)
     composer = Composer(args.source, args.work)
-    jobs = [(station, title, 1000 * (n + 1) + i) for n, (station, recipe) in enumerate(STATIONS.items())
-            for i, title in enumerate(recipe.get("titles") or [f"take {i}" for i in range(1, 6)]) if not args.only or station in args.only]
+    jobs = [(station, title, 1000 * (n + 1) + i) for n, (station, (_, _, titles)) in enumerate(STATIONS.items())
+            for i, title in enumerate(titles) if not args.only or station in args.only]
     for station, title, seed in sorted(jobs, key=lambda j: j[2] % 1000):
         final = os.path.join(out, f"{station}-{title.replace(' ', '-')}.m4a")
         if not os.path.exists(final):

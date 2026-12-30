@@ -88,6 +88,16 @@ def _apply_windows_rocm_shim() -> None:
         pass
 
 
+# what the stations' songs were filed under up to 1.0.3; the ones made then keep those names
+OLD_NAMES = {"rain": "rainy_ballad", "bossa": "midnight_bossa", "keys": "cafe_jazz", "trio": "warm_latte", "sax": "after_hours"}
+
+
+def station_of(file):
+    """The station a song belongs to: "warm_latte" for "warm_latte-back-table.m4a"."""
+    first = file.split("-")[0]
+    return OLD_NAMES.get(first, first)
+
+
 def load_recipes(recipes_dir: Path) -> tuple[dict, dict, dict]:
     """Load station metadata exclusively from recipes/*.json (supports nested 'variations' schema)."""
     stations = {}
@@ -127,8 +137,8 @@ def load_recipes(recipes_dir: Path) -> tuple[dict, dict, dict]:
 STATIONS, SCALES, RECIPES = load_recipes(RECIPES_DIR)
 
 
-def roll_variation(station_name: str, recipe: dict, seed: int | None = None, duration_override: int | None = None) -> dict:
-    """Pick a variation from recipe['variations'] (if present) and roll subtle BPM/guidance jitter.
+def roll_variation(station_name: str, recipe: dict, seed: int | None = None, duration_override: int | None = None, title: str | None = None) -> dict:
+    """Pick a variation from recipe['variations'] (if present; the one named [title] if given) and roll subtle BPM/guidance jitter.
     Completely ignores any local source_file paths.
     """
     rng = random.Random(seed) if seed is not None else random
@@ -137,7 +147,7 @@ def roll_variation(station_name: str, recipe: dict, seed: int | None = None, dur
     default_prompt = f"{clean_name}, warm vintage cafe lofi jazz, instrumental"
 
     if variations:
-        chosen = rng.choice(variations)
+        chosen = next((v for v in variations if title and v.get("name") == title), None) or rng.choice(variations)
         prompt = chosen.get("caption") or chosen.get("prompt") or recipe.get("prompt") or default_prompt
         base_bpm = chosen.get("bpm") or recipe.get("avg_bpm") or recipe.get("bpm") or 85.0
         keyscale = chosen.get("key_scale") or chosen.get("keyscale") or recipe.get("keyscale") or "C major"
@@ -154,7 +164,7 @@ def roll_variation(station_name: str, recipe: dict, seed: int | None = None, dur
     if duration_override is not None:
         duration_sec = duration_override
     elif default_dur:
-        duration_sec = max(60, int(default_dur))
+        duration_sec = min(300, max(60, int(default_dur)))  # a song is 3 to 5 minutes; extend() sees to the short ones
     else:
         duration_sec = rng.randint(*DEFAULT_VARIATION_RANGES["duration_sec"])
 
@@ -231,13 +241,13 @@ class Composer:
         if not ok:
             raise RuntimeError(status)
 
-    def make(self, station, seed, final, seconds=None, steps=40):
+    def make(self, station, seed, final, seconds=None, steps=40, title=None):
         """Writes one record of [station] to [final] as 48 kHz stereo .m4a (AAC 112k)."""
         import soundfile
         from acestep.inference import GenerationConfig, GenerationParams, generate_music
 
         recipe = RECIPES[station]
-        variation = roll_variation(station, recipe, seed=seed, duration_override=seconds)
+        variation = roll_variation(station, recipe, seed=seed, duration_override=seconds, title=title)
 
         print(
             f"[*] {station} | mode=text2music | bpm={variation['bpm']} | key={variation['keyscale']} | "
@@ -328,7 +338,7 @@ def main():
     for station, title, seed in sorted(jobs, key=lambda j: j[2] % 1000):
         final = os.path.join(out, f"{station}-{title.replace(' ', '-')}.m4a")
         if not os.path.exists(final):
-            composer.make(station, seed, final, seconds=args.duration, steps=args.steps)
+            composer.make(station, seed, final, seconds=args.duration, steps=args.steps, title=title)
             print(final, flush=True)
     print("done")
 

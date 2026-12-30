@@ -1,9 +1,10 @@
 """Gathers everything the Windows installer carries into windows/build/stage.
 
     gradlew -p windows createDistributable
-    python windows/installer/stage.py <python venv with the composer's packages> <ace-step source> <ffmpeg bin folder>
+    py -3.12 music-gen/prepare.py
+    python windows/installer/stage.py [<python venv with the composer's packages> <ace-step source> <ffmpeg bin folder>]
 
-The Python is copied from the installation the venv was made from, so nothing is fetched.
+Without the three folders it takes the ones in music-gen, and the ffmpeg on the path. The Python is copied from the installation the venv was made from, so nothing is fetched.
 """
 import glob
 import os
@@ -12,7 +13,11 @@ import stat
 import sys
 
 repo = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-venv, source, ffmpeg = (os.path.abspath(p) for p in sys.argv[1:4])
+found = shutil.which("ffmpeg")
+folders = sys.argv[1:4] or [os.path.join(repo, "music-gen", "venv"), os.path.join(repo, "music-gen", "src"), found and os.path.dirname(os.path.realpath(found))]
+if len(folders) != 3 or not all(folders):
+    sys.exit("name all three folders, or none and have ffmpeg on the path")
+venv, source, ffmpeg = (os.path.abspath(p) for p in folders)
 stage = os.path.join(repo, "windows", "build", "stage")
 
 

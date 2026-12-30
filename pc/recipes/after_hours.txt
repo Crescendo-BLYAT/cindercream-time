@@ -1,0 +1,51 @@
+=== Station: after_hours (10 variations) ===
+
+--- Variation: track1 ---
+BPM: 66 | Key/Scale: A minor
+Bands (L/M/H %): 88.8/10.5/0.7 | Onsets/s: 2.47 | Crest: 5.75 | Width: 0.29
+Caption: Instrumental after hours track at 66 BPM in A minor; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, mellow muffled felt-piano tone, expressive dynamic range with natural transients, relaxed steady rhythmic pocket, natural cozy stereo stage, slow intimate ballad tempo.
+
+--- Variation: track10 ---
+BPM: 152 | Key/Scale: C major
+Bands (L/M/H %): 88.1/10.1/1.7 | Onsets/s: 4.18 | Crest: 5.1 | Width: 0.42
+Caption: Instrumental after hours track at 152 BPM in C major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, clean natural acoustic recording, intricate lively note density, natural cozy stereo stage, upbeat brisk tempo.
+
+--- Variation: track2 ---
+BPM: 129 | Key/Scale: A# major
+Bands (L/M/H %): 85.7/12.0/2.2 | Onsets/s: 2.61 | Crest: 6.01 | Width: 0.26
+Caption: Instrumental after hours track at 129 BPM in A# major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, clean natural acoustic recording, expressive dynamic range with natural transients, relaxed steady rhythmic pocket, natural cozy stereo stage, upbeat brisk tempo.
+
+--- Variation: track3 ---
+BPM: 152 | Key/Scale: E minor
+Bands (L/M/H %): 90.6/8.2/1.1 | Onsets/s: 4.05 | Crest: 5.03 | Width: 0.36
+Caption: Instrumental after hours track at 152 BPM in E minor; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, mellow muffled felt-piano tone, intricate lively note density, natural cozy stereo stage, upbeat brisk tempo.
+
+--- Variation: track4 ---
+BPM: 136 | Key/Scale: C major
+Bands (L/M/H %): 89.2/9.9/0.9 | Onsets/s: 3.78 | Crest: 4.98 | Width: 0.41
+Caption: Instrumental after hours track at 136 BPM in C major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, mellow muffled felt-piano tone, relaxed steady rhythmic pocket, natural cozy stereo stage, upbeat brisk tempo.
+
+--- Variation: track5 ---
+BPM: 136 | Key/Scale: F major
+Bands (L/M/H %): 89.2/8.9/1.9 | Onsets/s: 3.03 | Crest: 5.1 | Width: 0.34
+Caption: Instrumental after hours track at 136 BPM in F major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, clean natural acoustic recording, relaxed steady rhythmic pocket, natural cozy stereo stage, upbeat brisk tempo.
+
+--- Variation: track6 ---
+BPM: 136 | Key/Scale: F major
+Bands (L/M/H %): 90.3/8.2/1.5 | Onsets/s: 3.21 | Crest: 5.43 | Width: 0.35
+Caption: Instrumental after hours track at 136 BPM in F major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, mellow muffled felt-piano tone, relaxed steady rhythmic pocket, natural cozy stereo stage, upbeat brisk tempo.
+
+--- Variation: track7 ---
+BPM: 129 | Key/Scale: A# major
+Bands (L/M/H %): 90.7/8.3/1.0 | Onsets/s: 2.93 | Crest: 5.52 | Width: 0.3
+Caption: Instrumental after hours track at 129 BPM in A# major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, mellow muffled felt-piano tone, expressive dynamic range with natural transients, relaxed steady rhythmic pocket, natural cozy stereo stage, upbeat brisk tempo.
+
+--- Variation: track8 ---
+BPM: 144 | Key/Scale: A minor
+Bands (L/M/H %): 89.7/9.1/1.1 | Onsets/s: 4.0 | Crest: 5.02 | Width: 0.32
+Caption: Instrumental after hours track at 144 BPM in A minor; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, mellow muffled felt-piano tone, intricate lively note density, natural cozy stereo stage, upbeat brisk tempo.
+
+--- Variation: track9 ---
+BPM: 152 | Key/Scale: C major
+Bands (L/M/H %): 88.2/10.5/1.4 | Onsets/s: 4.05 | Crest: 5.18 | Width: 0.37
+Caption: Instrumental after hours track at 152 BPM in C major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, mellow muffled felt-piano tone, intricate lively note density, natural cozy stereo stage, upbeat brisk tempo.

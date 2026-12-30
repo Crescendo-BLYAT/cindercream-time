@@ -1,42 +1,191 @@
-"""Composes the radio's records on a computer with ACE-Step 1.5: the language model plans how the band plays, then the SFT model plays it slowly.
+"""Composes the radio's records on a computer with ACE-Step 1.5 using the full hybrid pipeline:
+the 5Hz 1.7B language model plans how the band plays (thinking=True), then the SFT model renders it
+with recipe-driven variation rolling and strict reference-track cover mode.
 
 The work folder holds checkpoints/ (acestep-v15-sft, acestep-5Hz-lm-1.7B, vae, Qwen3-Embedding-0.6B). Needs ffmpeg.
+Station definitions are loaded exclusively from ./recipes/*.json (next to this script).
 
     python make_music.py <ace-step source> <work folder> [--only station]
 
-writes the set of records that is packed into the app to <work folder>/out as 48 kHz stereo .m4a
-named <station>-<title>.m4a. Records already there are skipped, so it can be stopped and started again.
+writes 48 kHz stereo .m4a (AAC 112k) named <station>-<title>.m4a to <work folder>/out.
+Records already there are skipped, so it can be stopped and started again.
 companion.py uses the same composer to make fresh ones for a paired phone.
 """
 import argparse
+import json
 import os
+from pathlib import Path
+import random
 import re
 import subprocess
 import sys
+import warnings
 
-LOFI = ("lofi jazz, instrumental, cozy late night cafe, warm analog tape, vinyl, mellow, soft, intimate, long sustained notes that ring into one another, lush room reverb on every instrument, no vocals, seasoned professional musicians, expressive swing, nothing bright or shrill, "
-        "melody written like a classic jazz standard: one clear singable theme, thirty-two bar AABA form, phrases that answer each other and resolve, consonant harmony, no strange or wandering notes")
-# the bossa goes without the tape-and-vinyl words, which made its piano sound like a keyboard
-ACOUSTIC = ("instrumental, cozy late night cafe, warm natural acoustic recording, small room, no vocals, seasoned professional musicians, expressive swing, "
-            "melody written like a classic standard: one clear singable theme, phrases that answer each other and resolve, consonant harmony, no strange or wandering notes")
-STATIONS = {
-    "rain": ("slow jazz ballad, rainy night, a clear steady swinging pulse, brushed drums keeping a lazy backbeat on two and four, deep soft kick, warm upright bass walking on every beat, soft felt piano comping in time, muted trumpet singing over the groove", 72,
-             ["window seat", "last tram", "wet cobblestones", "blue umbrella", "closing hour"]),
-    "bossa": ("classic 1960s Brazilian bossa nova at a smooth medium 120 bpm groove, warm dark mellow tone, a real acoustic concert grand piano playing the main melody, played by hand with felt hammers on strings, natural wooden resonance and pedal, microphone recording of a live band, completely acoustic, no electric piano, no synthesizer, the guitar accompanying quietly, the signature bossa nova drum pattern driving clearly, fast syncopated cross-stick rim clicks on the snare, "
-              "quick steady shaker sixteenths, deep round heartbeat kick drum with a full warm thump, syncopated nylon guitar, warm upright bass, one simple memorable singable melody, consonant warm harmony, no wandering notes", 120,
-             ["midnight pour", "veranda lamp", "slow ferry", "cinnamon steps", "moon on the saucer", "linen table", "harbour lights", "last espresso"]),
-    "keys": ("relaxed cafe jazz combo played live on a small stage, the instruments trading one singable theme, round walking upright bass, soft brushed drums, smooth medium swing at 132 bpm, warm dark mellow tone, natural small room sound", 132,
-             ["amber valve", "second cup", "paper notes", "velvet chair", "ember glow"]),
-    "trio": ("swinging coffee shop jazz piano trio, warm grand piano playing a simple stepwise diatonic melody that keeps returning, one home key from start to finish, plain warm major harmony, walking double bass, soft brushed drums, gentle ride cymbal, relaxed unhurried medium swing", 96,
-             ["back table", "cellar stairs", "smoke ring", "after the rain", "one more tune", "corner booth", "slow pour", "house lights"]),
-    "sax": ("very gentle late night ballad, soft mellow tenor saxophone played quietly in its low register, long sustained legato notes that ring and overlap, "
-            "velvety dark tone, slow swells, felt piano with the sustain pedal held, warm upright bass, barely brushed drums, roomy soft reverb, nothing bright or shrill", 58,
-            ["blue hour", "last call", "empty chairs", "lamp post", "cold saucer", "night shift", "slow smoke", "after closing"]),
+warnings.filterwarnings(
+    "ignore",
+    message=r"Support for Transformers < 5\.6 is deprecated in PEFT.*",
+    category=FutureWarning,
+)
+
+RECIPES_DIR = Path(__file__).resolve().parent / "recipes"
+
+# Tighter ranges so the SFT + LM hybrid hugs the reference harmony instead of wandering
+DEFAULT_VARIATION_RANGES = {
+    "duration_sec": (180, 240),
+    "bpm_jitter": (-4, 4),
+    "audio_cover_strength": (0.72, 0.85),
+    "guidance_scale": (4.5, 6.0),
+    "lm_temperature": 0.25,
 }
 
 
-# a home key for each station, as a printed score would have, so the tunes stay where the ear expects them
-SCALES = {"rain": "F major", "bossa": "A minor", "keys": "C major", "trio": "Bb major", "sax": "Bb major"}
+def _apply_windows_rocm_shim() -> None:
+    """Stub missing torch.distributed symbols on Windows ROCm before ACE-Step loads."""
+    try:
+        import torch.distributed as dist
+
+        class _DummyReduceOp:
+            SUM = 0
+            PRODUCT = 1
+            MIN = 2
+            MAX = 3
+            BAND = 4
+            BOR = 5
+            BXOR = 6
+            AVG = 7
+            PREMUL_SUM = 8
+
+        class _DummyProcessGroup:
+            pass
+
+        class _DummyGroup:
+            WORLD = None
+
+        if not hasattr(dist, "group"):
+            dist.group = _DummyGroup()
+        if not hasattr(dist, "ReduceOp"):
+            dist.ReduceOp = _DummyReduceOp
+        if not hasattr(dist, "ProcessGroup"):
+            dist.ProcessGroup = _DummyProcessGroup
+        if not hasattr(dist, "is_available"):
+            dist.is_available = lambda: False
+        if not hasattr(dist, "is_initialized"):
+            dist.is_initialized = lambda: False
+        if not hasattr(dist, "get_world_size"):
+            dist.get_world_size = lambda *args, **kwargs: 1
+        if not hasattr(dist, "get_rank"):
+            dist.get_rank = lambda *args, **kwargs: 0
+        if not hasattr(dist, "all_reduce"):
+            dist.all_reduce = lambda *args, **kwargs: None
+        if not hasattr(dist, "all_gather"):
+            dist.all_gather = lambda *args, **kwargs: None
+        if not hasattr(dist, "barrier"):
+            dist.barrier = lambda *args, **kwargs: None
+        if not hasattr(dist, "broadcast"):
+            dist.broadcast = lambda *args, **kwargs: None
+    except Exception:
+        pass
+
+
+def _extract_track_list(recipe: dict) -> list:
+    for key in ("tracks", "variations", "files", "profiles", "samples"):
+        val = recipe.get(key)
+        if isinstance(val, list) and val:
+            return val
+    for key in ("file", "path", "audio_path", "ref_audio", "ref_audio_path"):
+        if recipe.get(key):
+            return [recipe]
+    return []
+
+
+def _extract_audio_path(track, station_name: str) -> str | None:
+    if isinstance(track, str):
+        p = Path(track)
+        return str(p.resolve()) if p.exists() else None
+    if isinstance(track, dict):
+        for key in ("file", "path", "audio_path", "ref_audio", "ref_audio_path"):
+            val = track.get(key)
+            if val:
+                p = Path(val)
+                if p.exists():
+                    return str(p.resolve())
+                # Also check relative to ./stations/<station_name>/
+                rel = Path(__file__).resolve().parent / "stations" / station_name / p.name
+                if rel.exists():
+                    return str(rel.resolve())
+                return str(val)
+    return None
+
+
+def load_recipes(recipes_dir: Path) -> tuple[dict, dict, dict]:
+    """Load station prompts, BPMs, keys, titles, and raw recipes exclusively from recipes/*.json."""
+    stations = {}
+    scales = {}
+    raw_recipes = {}
+    if not recipes_dir.exists():
+        print(f"[!] Recipes folder not found: {recipes_dir}", flush=True)
+        return stations, scales, raw_recipes
+
+    for recipe_file in sorted(recipes_dir.glob("*.json")):
+        with open(recipe_file, "r", encoding="utf-8") as f:
+            data = json.load(f)
+
+        name = data.get("station", recipe_file.stem)
+        clean_name = name.replace("_", " ")
+        prompt = (
+            data.get("prompt")
+            or data.get("caption")
+            or f"{clean_name}, warm vintage cafe lofi jazz, instrumental"
+        )
+        bpm = int(round(float(data.get("avg_bpm") or data.get("bpm") or 85)))
+        keyscale = data.get("keyscale") or data.get("scale") or "C major"
+
+        tracks = _extract_track_list(data)
+        titles = [
+            Path(t["file"]).stem
+            for t in tracks
+            if isinstance(t, dict) and t.get("file")
+        ]
+        if not titles:
+            titles = [f"take {i}" for i in range(1, 6)]
+
+        stations[name] = (prompt, bpm, titles)
+        scales[name] = keyscale
+        raw_recipes[name] = data
+
+    return stations, scales, raw_recipes
+
+
+STATIONS, SCALES, RECIPES = load_recipes(RECIPES_DIR)
+
+
+def roll_variation(station_name: str, recipe: dict, seed: int | None = None, duration_override: int | None = None) -> dict:
+    """Pick a random reference track and roll subtle variation parameters from the recipe."""
+    rng = random.Random(seed) if seed is not None else random
+    track_list = _extract_track_list(recipe)
+    track = rng.choice(track_list) if track_list else recipe
+
+    ref_audio = _extract_audio_path(track, station_name)
+    base_bpm = (
+        (track.get("bpm") if isinstance(track, dict) else None)
+        or recipe.get("avg_bpm")
+        or recipe.get("bpm")
+        or 80.0
+    )
+    jitter = rng.uniform(*DEFAULT_VARIATION_RANGES["bpm_jitter"])
+    duration_sec = duration_override if duration_override is not None else rng.randint(*DEFAULT_VARIATION_RANGES["duration_sec"])
+    clean_name = station_name.replace("_", " ")
+    default_prompt = f"{clean_name}, warm vintage cafe lofi jazz, instrumental"
+
+    return {
+        "ref_audio_path": ref_audio,
+        "bpm": max(40, int(round(float(base_bpm) + jitter))),
+        "duration_sec": duration_sec,
+        "audio_cover_strength": round(rng.uniform(*DEFAULT_VARIATION_RANGES["audio_cover_strength"]), 3),
+        "guidance_scale": round(rng.uniform(*DEFAULT_VARIATION_RANGES["guidance_scale"]), 2),
+        "lm_temperature": DEFAULT_VARIATION_RANGES["lm_temperature"],
+        "prompt": recipe.get("prompt") or recipe.get("caption") or default_prompt,
+    }
 
 
 def extend(x, rate, least=180):
@@ -63,97 +212,147 @@ def extend(x, rate, least=180):
 
 
 class Composer:
-    """Loads the model once, then makes one record at a time."""
+    """Loads the 3-model hybrid once (acestep-v15-sft + acestep-5Hz-lm-1.7B + vae/embeddings), then makes one record at a time."""
 
-    def __init__(self, source, work):
+    def __init__(self, source, work, config_path="acestep-v15-sft"):
         work = os.path.abspath(work)
         os.environ["ACESTEP_PROJECT_ROOT"] = work
         os.environ["ACESTEP_CHECKPOINTS_DIR"] = os.path.join(work, "checkpoints")
-        os.environ["HF_HUB_OFFLINE"] = "1"  # everything is on disk; nothing may be fetched from here on
-        os.environ.setdefault("ACESTEP_GENERATION_TIMEOUT", "7200")  # a full-length record on a small chip passes the ten-minute default
-        sys.path.insert(0, os.path.abspath(source))
-        # On AMD's ROCm the composer would default to full precision, which fills the shared memory and crawls:
-        # half precision made a 150 s record in about a minute on a Radeon 880M, against five on its processor.
+        os.environ["HF_HUB_OFFLINE"] = "1"
+        os.environ.setdefault("ACESTEP_GENERATION_TIMEOUT", "7200")
         os.environ.setdefault("ACESTEP_ROCM_DTYPE", "bfloat16")
-        # its guess at free graphics memory is far too low for a chip that shares the computer's
         os.environ.setdefault("ACESTEP_SKIP_VRAM_PREFLIGHT", "1")
+        sys.path.insert(0, os.path.abspath(source))
+
+        _apply_windows_rocm_shim()
+
         import torch
         from acestep.handler import AceStepHandler
         from acestep.llm_inference import LLMHandler
 
         torch.set_num_threads(max(1, (os.cpu_count() or 4) // 2))
         self.dit = AceStepHandler()
-        self.dit._ensure_models_present = lambda **_: None  # the app fetches the models itself; nothing is fetched here
-        # the graphics chip where this PyTorch can use one (NVIDIA CUDA, or AMD ROCm which answers to the same name)
+        self.dit._ensure_models_present = lambda **_: None
         device = "cuda" if torch.cuda.is_available() else "cpu"
-        print(f"composing on the {'graphics chip' if device == 'cuda' else 'processor'}", flush=True)
-        status, ok = self.dit.initialize_service(project_root=work, config_path="acestep-v15-sft", device=device)
+        print(
+            f"composing on the {'graphics chip' if device == 'cuda' else 'processor'} "
+            f"({config_path} + acestep-5Hz-lm-1.7B, dtype={os.environ.get('ACESTEP_ROCM_DTYPE')})",
+            flush=True,
+        )
+        status, ok = self.dit.initialize_service(project_root=work, config_path=config_path, device=device)
         if not ok:
             raise RuntimeError(status)
         self.llm = LLMHandler()
-        status, ok = self.llm.initialize(checkpoint_dir=os.path.join(work, "checkpoints"), lm_model_path="acestep-5Hz-lm-1.7B", backend="pt", device=device)
+        status, ok = self.llm.initialize(
+            checkpoint_dir=os.path.join(work, "checkpoints"),
+            lm_model_path="acestep-5Hz-lm-1.7B",
+            backend="pt",
+            device=device,
+        )
         if not ok:
             raise RuntimeError(status)
 
-    def make(self, station, seed, final, seconds=90):
-        """Writes one record of [station] to [final]."""
+    def make(self, station, seed, final, seconds=None, steps=40):
+        """Writes one record of [station] to [final] as 48 kHz stereo .m4a (AAC 112k)."""
         import soundfile
         from acestep.inference import GenerationConfig, GenerationParams, generate_music
 
-        style, bpm, _ = STATIONS[station]
-        params = GenerationParams(
-            caption=f"{style}, {ACOUSTIC if station == 'bossa' else LOFI}", lyrics="[Instrumental]", instrumental=True, bpm=bpm, duration=seconds, keyscale=SCALES[station], timesignature="4",
-            inference_steps=40, guidance_scale=6.0, shift=3.0, thinking=True, use_cot_metas=False, use_cot_caption=False,
-            use_cot_language=False, seed=seed,
+        recipe = RECIPES[station]
+        variation = roll_variation(station, recipe, seed=seed, duration_override=seconds)
+        ref_audio = variation["ref_audio_path"]
+        if not ref_audio or not Path(ref_audio).exists():
+            raise FileNotFoundError(
+                f"Cover mode requires a valid reference audio file for station '{station}', "
+                f"but got: {ref_audio!r}"
+            )
+
+        print(
+            f"[*] {station} | mode=cover | ref={Path(ref_audio).name} | "
+            f"bpm={variation['bpm']} | key={SCALES.get(station, 'C major')} | "
+            f"dur={variation['duration_sec']}s | guidance={variation['guidance_scale']} | "
+            f"cover={variation['audio_cover_strength']} | lm_temp={variation['lm_temperature']}",
+            flush=True,
         )
-        result = generate_music(self.dit, self.llm, params, GenerationConfig(batch_size=1, use_random_seed=False, seeds=[seed]), save_dir=None)
+
+        params = GenerationParams(
+            task_type="cover",
+            src_audio=ref_audio,
+            reference_audio=ref_audio,
+            caption=variation["prompt"],
+            lyrics="[Instrumental]",
+            instrumental=True,
+            bpm=variation["bpm"],
+            duration=variation["duration_sec"],
+            keyscale=SCALES.get(station, "C major"),
+            timesignature="4",
+            inference_steps=steps,
+            guidance_scale=variation["guidance_scale"],
+            audio_cover_strength=variation["audio_cover_strength"],
+            lm_temperature=variation["lm_temperature"],
+            shift=3.0,
+            thinking=True,
+            use_cot_metas=False,
+            use_cot_caption=False,
+            use_cot_language=False,
+            seed=seed,
+        )
+        config = GenerationConfig(batch_size=1, use_random_seed=False, seeds=[seed])
+        result = generate_music(self.dit, self.llm, params, config, save_dir=None)
         if not result.success:
             raise RuntimeError(result.error)
+
         audio = result.audios[0]
         wav = final + ".wav"
         music = extend(audio["tensor"].detach().cpu().float().numpy().T, audio["sample_rate"])
-        seconds = len(music) / audio["sample_rate"]
+        actual_seconds = len(music) / audio["sample_rate"]
         soundfile.write(wav, music, audio["sample_rate"], subtype="FLOAT")
-        room = "aecho=0.85:0.9:19|31|47:0.16|0.11|0.07"  # a small cafe room: early, short reflections
-        fades = f"afade=t=in:d=1.5,afade=t=out:st={seconds - 5:.2f}:d=5"
-        if station == "bossa":
-            # weight under the kick drum, then one steady gain for the whole record, so nothing swells and ducks between the notes
+
+        room = "aecho=0.85:0.9:19|31|47:0.16|0.11|0.07"
+        fades = f"afade=t=in:d=1.5,afade=t=out:st={actual_seconds - 5:.2f}:d=5"
+        if "bossa" in station:
             info = subprocess.run(["ffmpeg", "-hide_banner", "-i", wav, "-af", "volumedetect", "-f", "null", "-"], capture_output=True, text=True).stderr
             mean = float(re.search(r"mean_volume: (\S+)", info).group(1))
             filters = f"highpass=f=30,equalizer=f=65:t=q:w=1.1:g=3,equalizer=f=450:t=q:w=0.8:g=2,lowpass=f=10000,volume={-20 - mean:.1f}dB,alimiter=limit=0.89:attack=15:release=200:level=false,{room},{fades}"
-        elif station == "sax":
-            # round off the edge: less presence, softer top, a longer tail
+        elif "sax" in station:
             filters = ("highpass=f=35,equalizer=f=2800:t=q:w=1.0:g=-9,equalizer=f=1400:t=q:w=1.2:g=-4,treble=g=-5:f=4500,lowpass=f=7500,"
                        "acompressor=threshold=-24dB:ratio=2.5:attack=8:release=450,"
                        f"{room},loudnorm=I=-21:TP=-4:LRA=8,{fades}")
-        elif station == "keys":  # warm and dark, as the record it was matched to
+        elif "keys" in station:
             filters = f"highpass=f=30,lowpass=f=6500,{room},loudnorm=I=-19:TP=-3:LRA=9,{fades}"
         else:
-            # even out the loudness, give back some top, ease in and out
             filters = f"highpass=f=35,treble=g=-2:f=5000,{room},loudnorm=I=-18:TP=-2:LRA=9,{fades}"
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", wav, "-af", filters, "-ar", "48000", "-ac", "2", "-c:a", "aac", "-b:a", "112k",
-                        "-f", "mp4", final + ".part"], check=True)
+
+        subprocess.run(
+            ["ffmpeg", "-v", "error", "-y", "-i", wav, "-af", filters, "-ar", "48000", "-ac", "2", "-c:a", "aac", "-b:a", "112k",
+             "-f", "mp4", final + ".part"],
+            check=True,
+        )
         os.replace(final + ".part", final)
         os.remove(wav)
 
 
 def main():
+    if not STATIONS:
+        print(f"[!] No recipe JSON files found in {RECIPES_DIR}. Add *.json recipes and try again.", flush=True)
+        sys.exit(1)
     ap = argparse.ArgumentParser()
     ap.add_argument("source")
     ap.add_argument("work")
     ap.add_argument("--only", action="append", choices=list(STATIONS))
     ap.add_argument("--out", help="where the records go (default: <work folder>/out)")
+    ap.add_argument("--steps", type=int, default=40, help="Inference steps (default: 40)")
+    ap.add_argument("--duration", type=int, default=None, help="Override track duration in seconds")
     args = ap.parse_args()
+
     out = os.path.abspath(args.out or os.path.join(args.work, "out"))
     os.makedirs(out, exist_ok=True)
     composer = Composer(args.source, args.work)
     jobs = [(station, title, 1000 * (n + 1) + i) for n, (station, (_, _, titles)) in enumerate(STATIONS.items())
             for i, title in enumerate(titles) if not args.only or station in args.only]
-    # one record from each station in turn, so an early stop still leaves both with some
     for station, title, seed in sorted(jobs, key=lambda j: j[2] % 1000):
         final = os.path.join(out, f"{station}-{title.replace(' ', '-')}.m4a")
         if not os.path.exists(final):
-            composer.make(station, seed, final)
+            composer.make(station, seed, final, seconds=args.duration, steps=args.steps)
             print(final, flush=True)
     print("done")
 

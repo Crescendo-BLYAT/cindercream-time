@@ -43,18 +43,27 @@ Android Auto shows apps installed from outside the Play Store only when **Unknow
 
 The companion composes new songs with [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) and hands them to a paired phone over your own network or Tailscale. The Windows app runs it for you: open About, press **Start brewing**, then **Pair phone**. While the window is open but not brewing it still answers a paired phone, and hands over the songs it already has. To run it from the source instead:
 
-1. Put the ACE-Step source in `music-gen/src`, its checkpoints in `music-gen/checkpoints` and its Python environment in `music-gen/venv`, next to this repository. `pip install segno` into that environment, and have `ffmpeg` on the path.
-2. Run `pc\Start companion.cmd`. Windows may ask whether Python may accept connections: the phone needs it allowed on private networks.
+1. On Windows 11, install Python 3.12 and FFmpeg: `winget install Python.Python.3.12 Gyan.FFmpeg`.
+2. Run `pc\Start companion.cmd`. The composer's code is in `music-gen`; the first run adds its Python packages, with the PyTorch build for your NVIDIA or AMD graphics card, and downloads the music models. Have about 25 GB free, and keep the clone in a short path. If it is interrupted, run it again and it carries on. Windows may ask whether Python may accept connections: the phone needs it allowed on private networks.
 3. On the phone open the About page (the flask on the radio), press **Pair to PC**, point it at the code and choose **Pair**.
 
 It composes until it holds 100 songs (`--keep`), then keeps 12 unheard (`--per-run`), and past 2 GB the oldest heard make way. How long a song takes depends on your hardware: about 7 minutes on a Radeon 880M with AMD's ROCm build of PyTorch, less on a faster graphics card, and longer on a processor alone. The phone fetches over Wi-Fi only. Requests need the pairing token; traffic on the local network is plain HTTP (Tailscale encrypts its own).
 
-The packed songs are made with `python pc/make_music.py <ace-step source> <music-gen folder>`.
+The packed songs are made with `music-gen\venv\Scripts\python pc/make_music.py music-gen/src music-gen`, once `py -3.12 music-gen/prepare.py` has set the folder up.
 
 ## Build it yourself
 
     ./gradlew :app:assembleDebug :app:testDebugUnitTest
     ./gradlew -p windows test
+
+The Windows installer needs JDK 17, [Inno Setup 6](https://jrsoftware.org/isinfo.php), Python 3.12 and FFmpeg:
+
+    py -3.12 music-gen/prepare.py
+    ./gradlew -p windows createDistributable
+    py -3.12 windows/installer/stage.py
+    iscc windows/installer/setup.iss
+
+`iscc` is in Inno Setup's folder. Keep the clone in a short path, under about 60 characters: some of AMD's file names are very long. The installer carries the PyTorch build of the computer it was made on.
 
 The radio's pictures are rendered with Blender and packed into the apps by `sh tools/radio/render.sh`.
 

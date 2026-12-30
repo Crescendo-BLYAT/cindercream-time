@@ -1,0 +1,6 @@
+# the packages, the models and the songs made here stay on this computer
+/*
+!/.gitignore
+!/prepare.py
+!/requirements.txt
+!/src/

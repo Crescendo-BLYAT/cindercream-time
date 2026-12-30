@@ -25,7 +25,7 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from make_music import STATIONS  # noqa: E402
+from make_music import STATIONS, station_of  # noqa: E402
 
 FIRST = ["amber", "velvet", "quiet", "midnight", "smoky", "honey", "copper", "sleepy", "slow", "walnut", "cinnamon", "rainy", "late", "warm"]
 SECOND = ["saucer", "window", "tram", "lantern", "pour", "corner", "ember", "spoon", "terrace", "stair", "cup", "alley", "letter", "moon"]
@@ -59,7 +59,7 @@ def addresses():
 
 def library(folder):
     """The records on the shelf, newest first."""
-    names = [n for n in os.listdir(folder) if n.endswith(".m4a") and n.split("-")[0] in STATIONS]
+    names = [n for n in os.listdir(folder) if n.endswith(".m4a") and station_of(n) in STATIONS]
     return sorted(names, key=lambda n: os.path.getmtime(os.path.join(folder, n)), reverse=True)
 
 
@@ -113,7 +113,7 @@ def keep_making(folder, args, stop, plays):
                 composer = Composer(args.source, args.work)
             print("STATE composing", flush=True)
             # whichever station has fewest
-            station = min(STATIONS, key=lambda s: sum(n.startswith(s + "-") for n in (names if short else unheard)))
+            station = min(STATIONS, key=lambda s: sum(station_of(n) == s for n in (names if short else unheard)))
             seed = secrets.randbelow(10 ** 6)
             name = f"{station}-{random.choice(FIRST)}-{random.choice(SECOND)}-{seed:06d}.m4a"
             began = time.time()
@@ -123,7 +123,7 @@ def keep_making(folder, args, stop, plays):
             os.replace(making, os.path.join(folder, name))
             print(f"made {name} in {time.time() - began:.0f} s", flush=True)
             # the new one takes the place of the oldest heard one of its station
-            spent = [n for n in names if n.startswith(station + "-") and plays.heard(n)]
+            spent = [n for n in names if station_of(n) == station and plays.heard(n)]
             if spent and len(names) >= args.keep:
                 os.remove(os.path.join(folder, spent[-1]))
             trim(folder, args.limit_mb * 1_000_000, plays)

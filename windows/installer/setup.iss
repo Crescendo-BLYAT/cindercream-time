@@ -30,7 +30,9 @@ Name: desktopicon; Description: "Create a desktop shortcut"; Flags: unchecked
 Source: "..\build\stage\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 
 ; the models are fetched by the app when it first opens; these shortcuts are from before that, and the doubled &
+; and the songs that come with the app were renamed after 1.0.3, so the old copies go
 [InstallDelete]
+Type: files; Name: "{app}\records\*.m4a"
 Type: files; Name: "{userprograms}\Get the music models.lnk"
 Type: files; Name: "{userprograms}\Cinder&&Cream Time.lnk"
 Type: files; Name: "{userdesktop}\Cinder&&Cream Time.lnk"

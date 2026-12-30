@@ -86,63 +86,52 @@ def _apply_windows_rocm_shim() -> None:
         pass
 
 
-def load_recipes(recipes_dir: Path) -> tuple[dict, dict, dict]:
-    """Load station prompts, BPMs, keys, and titles exclusively from recipes/*.json."""
-    stations = {}
-    scales = {}
-    raw_recipes = {}
-    if not recipes_dir.exists():
-        print(f"[!] Recipes folder not found: {recipes_dir}", flush=True)
-        return stations, scales, raw_recipes
+# what the stations' songs were filed under up to 1.0.3; the ones made then keep those names
+OLD_NAMES = {"rain": "rainy_ballad", "bossa": "midnight_bossa", "keys": "cafe_jazz", "trio": "warm_latte", "sax": "after_hours"}
 
+
+def station_of(file):
+    """The station a song belongs to: "warm_latte" for "warm_latte-back-table.m4a"."""
+    first = file.split("-")[0]
+    return OLD_NAMES.get(first, first)
+
+
+def load_recipes(recipes_dir: Path) -> dict:
+    """One recipe for each station. The file is named after the station on the tuning dial: "Warm Latte" is warm_latte.json."""
+    recipes = {}
     for recipe_file in sorted(recipes_dir.glob("*.json")):
         with open(recipe_file, "r", encoding="utf-8") as f:
-            data = json.load(f)
-
-        name = data.get("station", recipe_file.stem)
-        clean_name = name.replace("_", " ")
-        prompt = (
-            data.get("prompt")
-            or data.get("caption")
-            or f"{clean_name}, warm vintage cafe lofi jazz, instrumental"
-        )
-        bpm = int(round(float(data.get("avg_bpm") or data.get("bpm") or 85)))
-        keyscale = data.get("keyscale") or data.get("scale") or "C major"
-
-        # Prefer explicit "titles" list in JSON; otherwise fall back to numbered takes
-        titles = data.get("titles")
-        if not isinstance(titles, list) or not titles:
-            titles = [f"take {i}" for i in range(1, 6)]
-
-        stations[name] = (prompt, bpm, titles)
-        scales[name] = keyscale
-        raw_recipes[name] = data
-
-    return stations, scales, raw_recipes
+            recipes[recipe_file.stem] = json.load(f)
+    if not recipes:
+        print(f"[!] No recipes found in {recipes_dir}", flush=True)
+    return recipes
 
 
-STATIONS, SCALES, RECIPES = load_recipes(RECIPES_DIR)
+STATIONS = load_recipes(RECIPES_DIR)
 
 
-def roll_variation(station_name: str, recipe: dict, seed: int | None = None, duration_override: int | None = None) -> dict:
-    """Roll subtle BPM, duration, and guidance variations purely from the recipe JSON."""
+def roll_variation(station: str, seed: int | None = None, duration_override: int | None = None) -> dict:
+    """Picks one of the recipe's variations and rolls the tempo, length and guidance a little.
+
+    What a variation leaves out is taken from the top of the recipe, so one line there can serve them all.
+    """
     rng = random.Random(seed) if seed is not None else random
-    base_bpm = recipe.get("avg_bpm") or recipe.get("bpm") or 85.0
-    jitter = rng.uniform(*DEFAULT_VARIATION_RANGES["bpm_jitter"])
-    duration_sec = (
-        duration_override
-        if duration_override is not None
-        else rng.randint(*DEFAULT_VARIATION_RANGES["duration_sec"])
-    )
-    clean_name = station_name.replace("_", " ")
-    default_prompt = f"{clean_name}, warm vintage cafe lofi jazz, instrumental"
+    recipe = STATIONS[station]
+    variation = rng.choice(recipe.get("variations") or [{}])
 
+    def told(*names, default=None):
+        return next((place[n] for place in (variation, recipe) for n in names if place.get(n)), default)
+
+    ranges = DEFAULT_VARIATION_RANGES
     return {
-        "bpm": max(40, int(round(float(base_bpm) + jitter))),
-        "duration_sec": duration_sec,
-        "guidance_scale": round(rng.uniform(*DEFAULT_VARIATION_RANGES["guidance_scale"]), 2),
-        "lm_temperature": DEFAULT_VARIATION_RANGES["lm_temperature"],
-        "prompt": recipe.get("prompt") or recipe.get("caption") or default_prompt,
+        "name": told("name", default="recipe"),
+        "prompt": told("caption", "prompt", default=f"{station.replace('_', ' ')}, warm vintage cafe lofi jazz, instrumental"),
+        "bpm": max(40, round(float(told("bpm", "avg_bpm", default=85)) + rng.uniform(*ranges["bpm_jitter"]))),
+        "keyscale": told("key_scale", "keyscale", "scale", default="C major"),
+        "duration_sec": duration_override if duration_override is not None else rng.randint(*ranges["duration_sec"]),
+        "guidance_scale": round(rng.uniform(*ranges["guidance_scale"]), 2),
+        "lm_temperature": told("lm_temperature", default=ranges["lm_temperature"]),
+        "lm_top_p": told("lm_top_p", default=0.9),
     }
 
 
@@ -214,14 +203,12 @@ class Composer:
         import soundfile
         from acestep.inference import GenerationConfig, GenerationParams, generate_music
 
-        recipe = RECIPES[station]
-        variation = roll_variation(station, recipe, seed=seed, duration_override=seconds)
-        keyscale = SCALES.get(station, "C major")
+        variation = roll_variation(station, seed=seed, duration_override=seconds)
 
         print(
-            f"[*] {station} | mode=text2music | bpm={variation['bpm']} | key={keyscale} | "
+            f"[*] {station} | {variation['name']} | bpm={variation['bpm']} | key={variation['keyscale']} | "
             f"dur={variation['duration_sec']}s | guidance={variation['guidance_scale']} | "
-            f"lm_temp={variation['lm_temperature']}",
+            f"lm_temp={variation['lm_temperature']} | lm_top_p={variation['lm_top_p']}",
             flush=True,
         )
 
@@ -232,11 +219,12 @@ class Composer:
             instrumental=True,
             bpm=variation["bpm"],
             duration=variation["duration_sec"],
-            keyscale=keyscale,
+            keyscale=variation["keyscale"],
             timesignature="4",
             inference_steps=steps,
             guidance_scale=variation["guidance_scale"],
             lm_temperature=variation["lm_temperature"],
+            lm_top_p=variation["lm_top_p"],
             shift=3.0,
             thinking=True,
             use_cot_metas=False,
@@ -257,15 +245,15 @@ class Composer:
 
         room = "aecho=0.85:0.9:19|31|47:0.16|0.11|0.07"
         fades = f"afade=t=in:d=1.5,afade=t=out:st={actual_seconds - 5:.2f}:d=5"
-        if "bossa" in station:
+        if station == "midnight_bossa":
             info = subprocess.run(["ffmpeg", "-hide_banner", "-i", wav, "-af", "volumedetect", "-f", "null", "-"], capture_output=True, text=True).stderr
             mean = float(re.search(r"mean_volume: (\S+)", info).group(1))
             filters = f"highpass=f=30,equalizer=f=65:t=q:w=1.1:g=3,equalizer=f=450:t=q:w=0.8:g=2,lowpass=f=10000,volume={-20 - mean:.1f}dB,alimiter=limit=0.89:attack=15:release=200:level=false,{room},{fades}"
-        elif "sax" in station:
+        elif station == "after_hours":
             filters = ("highpass=f=35,equalizer=f=2800:t=q:w=1.0:g=-9,equalizer=f=1400:t=q:w=1.2:g=-4,treble=g=-5:f=4500,lowpass=f=7500,"
                        "acompressor=threshold=-24dB:ratio=2.5:attack=8:release=450,"
                        f"{room},loudnorm=I=-21:TP=-4:LRA=8,{fades}")
-        elif "keys" in station:
+        elif station == "cafe_jazz":
             filters = f"highpass=f=30,lowpass=f=6500,{room},loudnorm=I=-19:TP=-3:LRA=9,{fades}"
         else:
             filters = f"highpass=f=35,treble=g=-2:f=5000,{room},loudnorm=I=-18:TP=-2:LRA=9,{fades}"
@@ -281,7 +269,6 @@ class Composer:
 
 def main():
     if not STATIONS:
-        print(f"[!] No recipe JSON files found in {RECIPES_DIR}. Add *.json recipes and try again.", flush=True)
         sys.exit(1)
     ap = argparse.ArgumentParser()
     ap.add_argument("source")
@@ -295,8 +282,8 @@ def main():
     out = os.path.abspath(args.out or os.path.join(args.work, "out"))
     os.makedirs(out, exist_ok=True)
     composer = Composer(args.source, args.work)
-    jobs = [(station, title, 1000 * (n + 1) + i) for n, (station, (_, _, titles)) in enumerate(STATIONS.items())
-            for i, title in enumerate(titles) if not args.only or station in args.only]
+    jobs = [(station, title, 1000 * (n + 1) + i) for n, (station, recipe) in enumerate(STATIONS.items())
+            for i, title in enumerate(recipe.get("titles") or [f"take {i}" for i in range(1, 6)]) if not args.only or station in args.only]
     for station, title, seed in sorted(jobs, key=lambda j: j[2] % 1000):
         final = os.path.join(out, f"{station}-{title.replace(' ', '-')}.m4a")
         if not os.path.exists(final):

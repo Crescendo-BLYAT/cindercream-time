@@ -49,6 +49,8 @@ The companion composes new songs with [ACE-Step 1.5](https://github.com/ace-step
 
 It composes until it holds 100 songs (`--keep`), then keeps 12 unheard (`--per-run`), and past 2 GB the oldest heard make way. How long a song takes depends on your hardware: about 7 minutes on a Radeon 880M with AMD's ROCm build of PyTorch, less on a faster graphics card, and longer on a processor alone. The phone fetches over Wi-Fi only. Requests need the pairing token; traffic on the local network is plain HTTP (Tailscale encrypts its own).
 
+Each station has a recipe in `pc/recipes`, named after it on the tuning dial: `warm_latte.json` is Warm Latte. For every song the composer picks one of the recipe's `variations` and uses its `caption`, `bpm` and `key_scale`. Whatever a variation leaves out is taken from the top of the file. Optional `titles` there name the packed songs.
+
 The packed songs are made with `music-gen\venv\Scripts\python pc/make_music.py music-gen/src music-gen`, once `py -3.12 music-gen/prepare.py` has set the folder up.
 
 ## Build it yourself

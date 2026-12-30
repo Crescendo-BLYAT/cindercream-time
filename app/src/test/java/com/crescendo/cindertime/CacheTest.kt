@@ -31,4 +31,19 @@ class CacheTest {
         assertEquals(listOf("rain-a.m4a"), replaced(kept, setOf("rain-b.m4a"), played))
         assertEquals(emptyList<String>(), replaced(kept, setOf("rain-a.m4a", "rain-b.m4a", "keys-a.m4a"), played))
     }
+
+    @Test fun recordsFiledUnderTheOldNamesStillPlay() {
+        val files = listOf("trio-back-table.m4a", "warm_latte-slow-cup-000123.m4a", "cafe_jazz-ember-glow.m4a")
+        assertEquals(listOf("trio-back-table.m4a", "warm_latte-slow-cup-000123.m4a"), recordsOf(files, "warm_latte"))
+        assertEquals("Slow Cup", recordTitle("warm_latte-slow-cup-000123.m4a"))
+        assertEquals(files, files.filter(::isRecordName))
+        assertEquals(false, isRecordName("polka-slow-cup.m4a"))
+    }
+
+    /** The dial, the packed records and the composer's recipes must agree on the names. */
+    @Test fun everyStationOnTheDialHasARecipeAndRecords() {
+        val dial = Stations.map { it.first }.sorted()
+        assertEquals(dial, java.io.File("../pc/recipes").list()!!.filter { it.endsWith(".json") }.map { it.removeSuffix(".json") }.sorted())
+        assertEquals(dial, java.io.File("src/main/assets/records").list()!!.map { it.substringBefore('-') }.distinct().sorted())
+    }
 }

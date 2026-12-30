@@ -11,7 +11,7 @@ const val KEEP = 100
 /** How much room fetched records may take on the phone. */
 const val CACHE_LIMIT = 2_000_000_000L
 
-private val RecordName = Regex("(rain|bossa|keys|trio|sax)(-[a-z0-9]+)+\\.m4a")
+private val RecordName = Regex("(${(Stations.map { it.first } + OldNames.keys).joinToString("|")})(-[a-z0-9]+)+\\.m4a")
 
 /** Only names of this shape are ever written to the phone. */
 fun isRecordName(name: String) = name.length <= 80 && RecordName.matches(name)
@@ -31,16 +31,16 @@ fun toDrop(kept: List<Kept>, limit: Long, played: Set<String> = emptySet()): Lis
  */
 fun current(packed: List<String>, fetched: List<String>, played: Set<String>, keep: Int = KEEP): List<String> {
     val all = (packed + fetched).distinct()
-    val stations = fetched.map { it.substringBefore('-') }.toSet()
-    val aside = packed.filter { it in played && it !in fetched && it.substringBefore('-') in stations }.take((all.size - keep).coerceAtLeast(0))
+    val stations = fetched.map(::stationOf).toSet()
+    val aside = packed.filter { it in played && it !in fetched && stationOf(it) in stations }.take((all.size - keep).coerceAtLeast(0))
     return all - aside.toSet()
 }
 
 /** Played records the computer has since replaced, no more than [spare] of them. A station is never left without one. */
 fun replaced(kept: List<String>, listed: Set<String>, played: Set<String>, spare: Int = Int.MAX_VALUE): List<String> {
     val gone = kept.filter { it !in listed && it in played }.toSet()
-    return gone.groupBy { it.substringBefore('-') }.flatMap { (station, old) ->
-        if (kept.any { it.startsWith("$station-") && it !in gone }) old else old.drop(1)
+    return gone.groupBy(::stationOf).flatMap { (station, old) ->
+        if (kept.any { stationOf(it) == station && it !in gone }) old else old.drop(1)
     }.take(spare.coerceAtLeast(0))
 }
 

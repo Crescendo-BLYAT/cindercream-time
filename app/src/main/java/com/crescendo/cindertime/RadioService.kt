@@ -100,7 +100,7 @@ class RadioService : MediaBrowserService() {
             override fun onPause() = pause()
             override fun onSkipToNext() { next(); if (!Radio.playing) play() else show() }
             override fun onSkipToPrevious() = tuneTo((Radio.station + Stations.size - 1) % Stations.size)
-            override fun onPlayFromMediaId(mediaId: String?, extras: Bundle?) = tuneTo(Stations.indexOfFirst { it.first == mediaId })
+            override fun onPlayFromMediaId(mediaId: String?, extras: Bundle?) = tuneTo(Stations.indexOfFirst { mediaId != null && it.first == stationOf(mediaId) })
             override fun onPlayFromSearch(query: String?, extras: Bundle?) =
                 tuneTo(Stations.indexOfFirst { query != null && it.second.contains(query, true) }.takeIf { it >= 0 } ?: Radio.station)
             override fun onCustomAction(action: String, extras: Bundle?) {

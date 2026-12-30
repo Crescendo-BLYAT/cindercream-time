@@ -300,13 +300,71 @@ private fun Face(plate: Plate, onAbout: () -> Unit, send: (String) -> Unit, lay:
                 drawImage(art.hub, plate.hubAt)
                 patch(art.glass, plate.dial)
 
-                // the valve cools when the set is quiet and breathes with the music
+                // the valve cools when the set is quiet and breathes with the music with a soft diffused amber glow
                 val heat = warm * (0.72f + 0.28f * loud)
                 if (heat < 0.995f) patch(art.cold, plate.tube, alpha = 1f - heat)
-                if (loud > 0.02f && warm > 0.02f) {
-                    val c = Offset(plate.tube.center.x, plate.tube.center.y + plate.tube.height * 0.05f)
-                    val r = plate.tube.width * 0.3f
-                    drawCircle(Brush.radialGradient(listOf(Color(0xFFE87A20).copy(alpha = 0.16f * loud * warm), Color.Transparent), c, r), r, c, blendMode = BlendMode.Plus)
+                if (warm > 0.01f) {
+                    val tw = plate.tube.width
+                    val th = plate.tube.height
+                    val tc = plate.tube.center
+                    val breath = warm * (0.76f + 0.24f * loud)
+                    // gentle ambient amber wash across the smoked-brass alcove
+                    val wash = Offset(tc.x, tc.y + th * 0.028f)
+                    val washR = tw * 0.42f
+                    withTransform({ scale(1f, 1.36f, wash) }) {
+                        drawCircle(
+                            Brush.radialGradient(
+                                0f to Color(0xFFE86A1A).copy(alpha = 0.15f * breath),
+                                0.55f to Color(0xFFD65412).copy(alpha = 0.07f * breath),
+                                1f to Color.Transparent,
+                                center = wash,
+                                radius = washR,
+                            ),
+                            washR, wash, blendMode = BlendMode.Screen,
+                        )
+                    }
+                    // soft warm orange diffusion inside the glass envelope
+                    val glassGlow = Offset(tc.x, tc.y + th * 0.012f)
+                    val glassR = tw * 0.25f
+                    withTransform({ scale(1f, 1.38f, glassGlow) }) {
+                        drawCircle(
+                            Brush.radialGradient(
+                                0f to Color(0xFFF57E22).copy(alpha = 0.20f * breath),
+                                0.55f to Color(0xFFE86216).copy(alpha = 0.08f * breath),
+                                1f to Color.Transparent,
+                                center = glassGlow,
+                                radius = glassR,
+                            ),
+                            glassR, glassGlow, blendMode = BlendMode.Screen,
+                        )
+                    }
+                    // restrained filament halo (warm amber, not blown-out white)
+                    val core = Offset(tc.x, tc.y - th * 0.013f)
+                    val haloR = tw * 0.12f
+                    drawCircle(
+                        Brush.radialGradient(
+                            0f to Color(0xFFFFC875).copy(alpha = 0.22f * breath),
+                            0.38f to Color(0xFFFF9133).copy(alpha = 0.18f * breath),
+                            1f to Color.Transparent,
+                            center = core,
+                            radius = haloR,
+                        ),
+                        haloR, core, blendMode = BlendMode.Plus,
+                    )
+                    // faint warm bounce down onto the ceramic base and pins
+                    val bounce = Offset(tc.x, tc.y + th * 0.18f)
+                    val bounceR = tw * 0.20f
+                    withTransform({ scale(1f, 0.78f, bounce) }) {
+                        drawCircle(
+                            Brush.radialGradient(
+                                0f to Color(0xFFE06E20).copy(alpha = 0.10f * breath),
+                                1f to Color.Transparent,
+                                center = bounce,
+                                radius = bounceR,
+                            ),
+                            bounceR, bounce, blendMode = BlendMode.Screen,
+                        )
+                    }
                 }
 
                 // hung 1542, 230 in a picture of 2200, where it was drawn

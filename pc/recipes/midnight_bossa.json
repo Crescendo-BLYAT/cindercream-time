@@ -1,0 +1,347 @@
+{
+  "station": "midnight_bossa",
+  "variations": [
+    {
+      "name": "track1",
+      "source_file": "C:\\Downloads\\Cinder&Cream Time\\stations\\midnight_bossa\\track1.opus",
+      "bpm": 152,
+      "key_scale": "G major",
+      "default_duration_sec": 153,
+      "caption": "Instrumental midnight bossa track at 152 BPM in G major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, clean natural acoustic recording, intricate lively note density, natural cozy stereo stage, upbeat brisk tempo.",
+      "lyrics": "[Instrumental]",
+      "tags": [
+        "pure melodic instrumentation, minimal soft percussion",
+        "deep warm low-end bass emphasis",
+        "rolled-off soft treble, dark vintage warmth",
+        "clean natural acoustic recording",
+        "intricate lively note density",
+        "natural cozy stereo stage",
+        "upbeat brisk tempo"
+      ],
+      "metrics": {
+        "hp_ratio": 2.4,
+        "band_pct": {
+          "low": 89.5,
+          "mid": 8.8,
+          "high": 1.6
+        },
+        "centroid_hz": 1624.4,
+        "rolloff_hz": 3744.4,
+        "crest_factor": 5.0,
+        "onsets_per_sec": 4.62,
+        "stereo_width": 0.33,
+        "spectral_flatness": 0.0037
+      },
+      "lm_temperature": 0.38,
+      "lm_top_p": 0.78
+    },
+    {
+      "name": "track10",
+      "source_file": "C:\\Downloads\\Cinder&Cream Time\\stations\\midnight_bossa\\track10.opus",
+      "bpm": 172,
+      "key_scale": "D major",
+      "default_duration_sec": 120,
+      "caption": "Instrumental midnight bossa track at 172 BPM in D major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, clean natural acoustic recording, expressive dynamic range with natural transients, intricate lively note density, wide spacious room stereo image, upbeat brisk tempo.",
+      "lyrics": "[Instrumental]",
+      "tags": [
+        "pure melodic instrumentation, minimal soft percussion",
+        "deep warm low-end bass emphasis",
+        "rolled-off soft treble, dark vintage warmth",
+        "clean natural acoustic recording",
+        "expressive dynamic range with natural transients",
+        "intricate lively note density",
+        "wide spacious room stereo image",
+        "upbeat brisk tempo"
+      ],
+      "metrics": {
+        "hp_ratio": 4.54,
+        "band_pct": {
+          "low": 77.0,
+          "mid": 19.3,
+          "high": 3.7
+        },
+        "centroid_hz": 2247.8,
+        "rolloff_hz": 5119.6,
+        "crest_factor": 9.84,
+        "onsets_per_sec": 5.5,
+        "stereo_width": 1.79,
+        "spectral_flatness": 0.017
+      },
+      "lm_temperature": 0.38,
+      "lm_top_p": 0.78
+    },
+    {
+      "name": "track2",
+      "source_file": "C:\\Downloads\\Cinder&Cream Time\\stations\\midnight_bossa\\track2.opus",
+      "bpm": 129,
+      "key_scale": "G major",
+      "default_duration_sec": 143,
+      "caption": "Instrumental midnight bossa track at 129 BPM in G major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, mellow muffled felt-piano tone, intricate lively note density, natural cozy stereo stage, upbeat brisk tempo.",
+      "lyrics": "[Instrumental]",
+      "tags": [
+        "pure melodic instrumentation, minimal soft percussion",
+        "deep warm low-end bass emphasis",
+        "rolled-off soft treble, dark vintage warmth",
+        "mellow muffled felt-piano tone",
+        "intricate lively note density",
+        "natural cozy stereo stage",
+        "upbeat brisk tempo"
+      ],
+      "metrics": {
+        "hp_ratio": 2.78,
+        "band_pct": {
+          "low": 90.2,
+          "mid": 8.6,
+          "high": 1.2
+        },
+        "centroid_hz": 1378.5,
+        "rolloff_hz": 3026.3,
+        "crest_factor": 4.99,
+        "onsets_per_sec": 4.39,
+        "stereo_width": 0.38,
+        "spectral_flatness": 0.0029
+      },
+      "lm_temperature": 0.38,
+      "lm_top_p": 0.78
+    },
+    {
+      "name": "track3",
+      "source_file": "C:\\Downloads\\Cinder&Cream Time\\stations\\midnight_bossa\\track3.opus",
+      "bpm": 123,
+      "key_scale": "C major",
+      "default_duration_sec": 144,
+      "caption": "Instrumental midnight bossa track at 123 BPM in C major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, clean natural acoustic recording, intricate lively note density, natural cozy stereo stage, classic relaxed bossa/jazz swing.",
+      "lyrics": "[Instrumental]",
+      "tags": [
+        "pure melodic instrumentation, minimal soft percussion",
+        "deep warm low-end bass emphasis",
+        "rolled-off soft treble, dark vintage warmth",
+        "clean natural acoustic recording",
+        "intricate lively note density",
+        "natural cozy stereo stage",
+        "classic relaxed bossa/jazz swing"
+      ],
+      "metrics": {
+        "hp_ratio": 2.58,
+        "band_pct": {
+          "low": 87.3,
+          "mid": 11.2,
+          "high": 1.5
+        },
+        "centroid_hz": 1577.9,
+        "rolloff_hz": 3588.2,
+        "crest_factor": 4.61,
+        "onsets_per_sec": 5.67,
+        "stereo_width": 0.32,
+        "spectral_flatness": 0.0091
+      },
+      "lm_temperature": 0.38,
+      "lm_top_p": 0.78
+    },
+    {
+      "name": "track4",
+      "source_file": "C:\\Downloads\\Cinder&Cream Time\\stations\\midnight_bossa\\track4.opus",
+      "bpm": 161,
+      "key_scale": "G major",
+      "default_duration_sec": 144,
+      "caption": "Instrumental midnight bossa track at 161 BPM in G major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, mellow muffled felt-piano tone, intricate lively note density, natural cozy stereo stage, upbeat brisk tempo.",
+      "lyrics": "[Instrumental]",
+      "tags": [
+        "pure melodic instrumentation, minimal soft percussion",
+        "deep warm low-end bass emphasis",
+        "rolled-off soft treble, dark vintage warmth",
+        "mellow muffled felt-piano tone",
+        "intricate lively note density",
+        "natural cozy stereo stage",
+        "upbeat brisk tempo"
+      ],
+      "metrics": {
+        "hp_ratio": 3.15,
+        "band_pct": {
+          "low": 92.3,
+          "mid": 7.0,
+          "high": 0.7
+        },
+        "centroid_hz": 1146.4,
+        "rolloff_hz": 2221.5,
+        "crest_factor": 5.25,
+        "onsets_per_sec": 5.23,
+        "stereo_width": 0.34,
+        "spectral_flatness": 0.0044
+      },
+      "lm_temperature": 0.38,
+      "lm_top_p": 0.78
+    },
+    {
+      "name": "track5",
+      "source_file": "C:\\Downloads\\Cinder&Cream Time\\stations\\midnight_bossa\\track5.opus",
+      "bpm": 123,
+      "key_scale": "G major",
+      "default_duration_sec": 133,
+      "caption": "Instrumental midnight bossa track at 123 BPM in G major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, clean natural acoustic recording, intricate lively note density, natural cozy stereo stage, classic relaxed bossa/jazz swing.",
+      "lyrics": "[Instrumental]",
+      "tags": [
+        "pure melodic instrumentation, minimal soft percussion",
+        "deep warm low-end bass emphasis",
+        "rolled-off soft treble, dark vintage warmth",
+        "clean natural acoustic recording",
+        "intricate lively note density",
+        "natural cozy stereo stage",
+        "classic relaxed bossa/jazz swing"
+      ],
+      "metrics": {
+        "hp_ratio": 2.25,
+        "band_pct": {
+          "low": 90.8,
+          "mid": 7.7,
+          "high": 1.5
+        },
+        "centroid_hz": 1767.5,
+        "rolloff_hz": 4268.7,
+        "crest_factor": 4.66,
+        "onsets_per_sec": 5.74,
+        "stereo_width": 0.26,
+        "spectral_flatness": 0.0059
+      },
+      "lm_temperature": 0.38,
+      "lm_top_p": 0.78
+    },
+    {
+      "name": "track6",
+      "source_file": "C:\\Downloads\\Cinder&Cream Time\\stations\\midnight_bossa\\track6.opus",
+      "bpm": 112,
+      "key_scale": "G major",
+      "default_duration_sec": 127,
+      "caption": "Instrumental midnight bossa track at 112 BPM in G major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, clean natural acoustic recording, intricate lively note density, natural cozy stereo stage, classic relaxed bossa/jazz swing.",
+      "lyrics": "[Instrumental]",
+      "tags": [
+        "pure melodic instrumentation, minimal soft percussion",
+        "deep warm low-end bass emphasis",
+        "rolled-off soft treble, dark vintage warmth",
+        "clean natural acoustic recording",
+        "intricate lively note density",
+        "natural cozy stereo stage",
+        "classic relaxed bossa/jazz swing"
+      ],
+      "metrics": {
+        "hp_ratio": 2.39,
+        "band_pct": {
+          "low": 88.9,
+          "mid": 9.6,
+          "high": 1.6
+        },
+        "centroid_hz": 1561.8,
+        "rolloff_hz": 3520.4,
+        "crest_factor": 4.93,
+        "onsets_per_sec": 5.47,
+        "stereo_width": 0.42,
+        "spectral_flatness": 0.0048
+      },
+      "lm_temperature": 0.38,
+      "lm_top_p": 0.78
+    },
+    {
+      "name": "track7",
+      "source_file": "C:\\Downloads\\Cinder&Cream Time\\stations\\midnight_bossa\\track7.opus",
+      "bpm": 161,
+      "key_scale": "C major",
+      "default_duration_sec": 143,
+      "caption": "Instrumental midnight bossa track at 161 BPM in C major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, mellow muffled felt-piano tone, intricate lively note density, natural cozy stereo stage, upbeat brisk tempo.",
+      "lyrics": "[Instrumental]",
+      "tags": [
+        "pure melodic instrumentation, minimal soft percussion",
+        "deep warm low-end bass emphasis",
+        "rolled-off soft treble, dark vintage warmth",
+        "mellow muffled felt-piano tone",
+        "intricate lively note density",
+        "natural cozy stereo stage",
+        "upbeat brisk tempo"
+      ],
+      "metrics": {
+        "hp_ratio": 3.16,
+        "band_pct": {
+          "low": 87.2,
+          "mid": 11.4,
+          "high": 1.4
+        },
+        "centroid_hz": 1480.8,
+        "rolloff_hz": 3229.3,
+        "crest_factor": 5.22,
+        "onsets_per_sec": 5.04,
+        "stereo_width": 0.34,
+        "spectral_flatness": 0.0034
+      },
+      "lm_temperature": 0.38,
+      "lm_top_p": 0.78
+    },
+    {
+      "name": "track8",
+      "source_file": "C:\\Downloads\\Cinder&Cream Time\\stations\\midnight_bossa\\track8.opus",
+      "bpm": 117,
+      "key_scale": "A minor",
+      "default_duration_sec": 189,
+      "caption": "Instrumental midnight bossa track at 117 BPM in A minor; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, clean natural acoustic recording, relaxed steady rhythmic pocket, natural cozy stereo stage, classic relaxed bossa/jazz swing.",
+      "lyrics": "[Instrumental]",
+      "tags": [
+        "pure melodic instrumentation, minimal soft percussion",
+        "deep warm low-end bass emphasis",
+        "rolled-off soft treble, dark vintage warmth",
+        "clean natural acoustic recording",
+        "relaxed steady rhythmic pocket",
+        "natural cozy stereo stage",
+        "classic relaxed bossa/jazz swing"
+      ],
+      "metrics": {
+        "hp_ratio": 2.62,
+        "band_pct": {
+          "low": 89.8,
+          "mid": 8.5,
+          "high": 1.7
+        },
+        "centroid_hz": 1671.8,
+        "rolloff_hz": 3843.1,
+        "crest_factor": 5.29,
+        "onsets_per_sec": 3.69,
+        "stereo_width": 0.39,
+        "spectral_flatness": 0.007
+      },
+      "lm_temperature": 0.38,
+      "lm_top_p": 0.78
+    },
+    {
+      "name": "track9",
+      "source_file": "C:\\Downloads\\Cinder&Cream Time\\stations\\midnight_bossa\\track9.opus",
+      "bpm": 103,
+      "key_scale": "A# major",
+      "default_duration_sec": 227,
+      "caption": "Instrumental midnight bossa track at 103 BPM in A# major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, mellow muffled felt-piano tone, expressive dynamic range with natural transients, relaxed steady rhythmic pocket, wide spacious room stereo image, easy swaying mid-slow groove.",
+      "lyrics": "[Instrumental]",
+      "tags": [
+        "pure melodic instrumentation, minimal soft percussion",
+        "deep warm low-end bass emphasis",
+        "rolled-off soft treble, dark vintage warmth",
+        "mellow muffled felt-piano tone",
+        "expressive dynamic range with natural transients",
+        "relaxed steady rhythmic pocket",
+        "wide spacious room stereo image",
+        "easy swaying mid-slow groove"
+      ],
+      "metrics": {
+        "hp_ratio": 3.88,
+        "band_pct": {
+          "low": 88.1,
+          "mid": 10.8,
+          "high": 1.1
+        },
+        "centroid_hz": 1319.6,
+        "rolloff_hz": 2781.7,
+        "crest_factor": 6.16,
+        "onsets_per_sec": 3.18,
+        "stereo_width": 0.55,
+        "spectral_flatness": 0.0045
+      },
+      "lm_temperature": 0.38,
+      "lm_top_p": 0.78
+    }
+  ]
+}

@@ -335,9 +335,19 @@ def main():
     composer = Composer(args.source, args.work)
     jobs = [(station, title, 1000 * (n + 1) + i) for n, (station, (_, _, titles)) in enumerate(STATIONS.items())
             for i, title in enumerate(titles) if not args.only or station in args.only]
-    for station, title, seed in sorted(jobs, key=lambda j: j[2] % 1000):
+    prev_station = None
+    for station, title, seed in jobs:
         final = os.path.join(out, f"{station}-{title.replace(' ', '-')}.m4a")
         if not os.path.exists(final):
+            if prev_station is not None and station != prev_station:
+                try:
+                    import gc, torch
+                    gc.collect()
+                    if torch.cuda.is_available():
+                        torch.cuda.empty_cache()
+                except Exception:
+                    pass
+            prev_station = station
             composer.make(station, seed, final, seconds=args.duration, steps=args.steps, title=title)
             print(final, flush=True)
     print("done")

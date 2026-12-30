@@ -4,7 +4,8 @@
     py -3.12 music-gen/prepare.py
     python windows/installer/stage.py [<python venv with the composer's packages> <ace-step source> <ffmpeg bin folder>]
 
-Without the three folders it takes the ones in music-gen, and the ffmpeg on the path. The Python is copied from the installation the venv was made from, so nothing is fetched.
+Without the three folders it takes the ones in music-gen, and the ffmpeg on the path.
+The Python is copied from the installation the venv was made from, so nothing is fetched.
 """
 import glob
 import os

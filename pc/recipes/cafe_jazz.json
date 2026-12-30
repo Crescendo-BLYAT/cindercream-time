@@ -179,10 +179,10 @@
     {
       "name": "track5",
       "source_file": "C:\\Downloads\\Cinder&Cream Time\\stations\\cafe_jazz\\track5.opus",
-      "bpm": 161,
+      "bpm": 81,
       "key_scale": "D# minor",
       "default_duration_sec": 205,
-      "caption": "Instrumental cafe jazz track at 161 BPM in D# minor; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, mellow muffled felt-piano tone, expressive dynamic range with natural transients, relaxed steady rhythmic pocket, natural cozy stereo stage, upbeat brisk tempo.",
+      "caption": "Instrumental cafe jazz track at 81 BPM in D# minor; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, mellow muffled felt-piano tone, expressive dynamic range with natural transients, relaxed steady rhythmic pocket, natural cozy stereo stage, easy swaying mid-slow groove.",
       "lyrics": "[Instrumental]",
       "tags": [
         "pure melodic instrumentation, minimal soft percussion",
@@ -192,7 +192,7 @@
         "expressive dynamic range with natural transients",
         "relaxed steady rhythmic pocket",
         "natural cozy stereo stage",
-        "upbeat brisk tempo"
+        "easy swaying mid-slow groove"
       ],
       "metrics": {
         "hp_ratio": 2.32,
@@ -249,10 +249,10 @@
     {
       "name": "track7",
       "source_file": "C:\\Downloads\\Cinder&Cream Time\\stations\\cafe_jazz\\track7.opus",
-      "bpm": 129,
+      "bpm": 65,
       "key_scale": "A# major",
       "default_duration_sec": 182,
-      "caption": "Instrumental cafe jazz track at 129 BPM in A# major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, clean natural acoustic recording, relaxed steady rhythmic pocket, natural cozy stereo stage, upbeat brisk tempo.",
+      "caption": "Instrumental cafe jazz track at 65 BPM in A# major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, clean natural acoustic recording, relaxed steady rhythmic pocket, natural cozy stereo stage, easy swaying mid-slow groove.",
       "lyrics": "[Instrumental]",
       "tags": [
         "pure melodic instrumentation, minimal soft percussion",
@@ -261,7 +261,7 @@
         "clean natural acoustic recording",
         "relaxed steady rhythmic pocket",
         "natural cozy stereo stage",
-        "upbeat brisk tempo"
+        "easy swaying mid-slow groove"
       ],
       "metrics": {
         "hp_ratio": 3.16,
@@ -318,10 +318,10 @@
     {
       "name": "track9",
       "source_file": "C:\\Downloads\\Cinder&Cream Time\\stations\\cafe_jazz\\track9.opus",
-      "bpm": 136,
+      "bpm": 68,
       "key_scale": "C# major",
       "default_duration_sec": 175,
-      "caption": "Instrumental cafe jazz track at 136 BPM in C# major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, clean natural acoustic recording, expressive dynamic range with natural transients, relaxed steady rhythmic pocket, natural cozy stereo stage, upbeat brisk tempo.",
+      "caption": "Instrumental cafe jazz track at 68 BPM in C# major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, clean natural acoustic recording, expressive dynamic range with natural transients, relaxed steady rhythmic pocket, natural cozy stereo stage, easy swaying mid-slow groove.",
       "lyrics": "[Instrumental]",
       "tags": [
         "pure melodic instrumentation, minimal soft percussion",
@@ -331,7 +331,7 @@
         "expressive dynamic range with natural transients",
         "relaxed steady rhythmic pocket",
         "natural cozy stereo stage",
-        "upbeat brisk tempo"
+        "easy swaying mid-slow groove"
       ],
       "metrics": {
         "hp_ratio": 2.56,

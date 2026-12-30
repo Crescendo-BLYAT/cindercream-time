@@ -4,10 +4,10 @@
     {
       "name": "track1",
       "source_file": "C:\\Downloads\\Cinder&Cream Time\\stations\\rainy_ballad\\track1.opus",
-      "bpm": 144,
+      "bpm": 72,
       "key_scale": "G major",
       "default_duration_sec": 240,
-      "caption": "Instrumental rainy ballad track at 144 BPM in G major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, mellow muffled felt-piano tone, expressive dynamic range with natural transients, relaxed steady rhythmic pocket, wide spacious room stereo image, upbeat brisk tempo.",
+      "caption": "Instrumental rainy ballad track at 72 BPM in G major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, mellow muffled felt-piano tone, expressive dynamic range with natural transients, relaxed steady rhythmic pocket, wide spacious room stereo image, slow intimate ballad tempo.",
       "lyrics": "[Instrumental]",
       "tags": [
         "pure melodic instrumentation, minimal soft percussion",
@@ -17,7 +17,7 @@
         "expressive dynamic range with natural transients",
         "relaxed steady rhythmic pocket",
         "wide spacious room stereo image",
-        "upbeat brisk tempo"
+        "slow intimate ballad tempo"
       ],
       "metrics": {
         "hp_ratio": 10.21,
@@ -39,10 +39,10 @@
     {
       "name": "track10",
       "source_file": "C:\\Downloads\\Cinder&Cream Time\\stations\\rainy_ballad\\track10.opus",
-      "bpm": 136,
+      "bpm": 68,
       "key_scale": "C major",
       "default_duration_sec": 289,
-      "caption": "Instrumental rainy ballad track at 136 BPM in C major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, mellow muffled felt-piano tone, expressive dynamic range with natural transients, relaxed steady rhythmic pocket, wide spacious room stereo image, upbeat brisk tempo.",
+      "caption": "Instrumental rainy ballad track at 68 BPM in C major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, mellow muffled felt-piano tone, expressive dynamic range with natural transients, relaxed steady rhythmic pocket, wide spacious room stereo image, slow intimate ballad tempo.",
       "lyrics": "[Instrumental]",
       "tags": [
         "pure melodic instrumentation, minimal soft percussion",
@@ -52,7 +52,7 @@
         "expressive dynamic range with natural transients",
         "relaxed steady rhythmic pocket",
         "wide spacious room stereo image",
-        "upbeat brisk tempo"
+        "slow intimate ballad tempo"
       ],
       "metrics": {
         "hp_ratio": 5.76,
@@ -74,10 +74,10 @@
     {
       "name": "track2",
       "source_file": "C:\\Downloads\\Cinder&Cream Time\\stations\\rainy_ballad\\track2.opus",
-      "bpm": 161,
+      "bpm": 81,
       "key_scale": "D major",
       "default_duration_sec": 240,
-      "caption": "Instrumental rainy ballad track at 161 BPM in D major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, mellow muffled felt-piano tone, expressive dynamic range with natural transients, relaxed steady rhythmic pocket, natural cozy stereo stage, upbeat brisk tempo.",
+      "caption": "Instrumental rainy ballad track at 81 BPM in D major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, mellow muffled felt-piano tone, expressive dynamic range with natural transients, relaxed steady rhythmic pocket, natural cozy stereo stage, easy swaying mid-slow groove.",
       "lyrics": "[Instrumental]",
       "tags": [
         "pure melodic instrumentation, minimal soft percussion",
@@ -87,7 +87,7 @@
         "expressive dynamic range with natural transients",
         "relaxed steady rhythmic pocket",
         "natural cozy stereo stage",
-        "upbeat brisk tempo"
+        "easy swaying mid-slow groove"
       ],
       "metrics": {
         "hp_ratio": 10.41,
@@ -109,10 +109,10 @@
     {
       "name": "track3",
       "source_file": "C:\\Downloads\\Cinder&Cream Time\\stations\\rainy_ballad\\track3.opus",
-      "bpm": 136,
+      "bpm": 68,
       "key_scale": "G major",
       "default_duration_sec": 126,
-      "caption": "Instrumental rainy ballad track at 136 BPM in G major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, mellow muffled felt-piano tone, expressive dynamic range with natural transients, sparse unhurried phrasing, wide spacious room stereo image, upbeat brisk tempo.",
+      "caption": "Instrumental rainy ballad track at 68 BPM in G major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, mellow muffled felt-piano tone, expressive dynamic range with natural transients, sparse unhurried phrasing, wide spacious room stereo image, slow intimate ballad tempo.",
       "lyrics": "[Instrumental]",
       "tags": [
         "pure melodic instrumentation, minimal soft percussion",
@@ -122,7 +122,7 @@
         "expressive dynamic range with natural transients",
         "sparse unhurried phrasing",
         "wide spacious room stereo image",
-        "upbeat brisk tempo"
+        "slow intimate ballad tempo"
       ],
       "metrics": {
         "hp_ratio": 10.92,
@@ -144,10 +144,10 @@
     {
       "name": "track4",
       "source_file": "C:\\Downloads\\Cinder&Cream Time\\stations\\rainy_ballad\\track4.opus",
-      "bpm": 144,
+      "bpm": 72,
       "key_scale": "A major",
       "default_duration_sec": 151,
-      "caption": "Instrumental rainy ballad track at 144 BPM in A major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, mellow muffled felt-piano tone, expressive dynamic range with natural transients, relaxed steady rhythmic pocket, wide spacious room stereo image, upbeat brisk tempo.",
+      "caption": "Instrumental rainy ballad track at 72 BPM in A major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, mellow muffled felt-piano tone, expressive dynamic range with natural transients, relaxed steady rhythmic pocket, wide spacious room stereo image, slow intimate ballad tempo.",
       "lyrics": "[Instrumental]",
       "tags": [
         "pure melodic instrumentation, minimal soft percussion",
@@ -157,7 +157,7 @@
         "expressive dynamic range with natural transients",
         "relaxed steady rhythmic pocket",
         "wide spacious room stereo image",
-        "upbeat brisk tempo"
+        "slow intimate ballad tempo"
       ],
       "metrics": {
         "hp_ratio": 9.58,
@@ -179,10 +179,10 @@
     {
       "name": "track5",
       "source_file": "C:\\Downloads\\Cinder&Cream Time\\stations\\rainy_ballad\\track5.opus",
-      "bpm": 136,
+      "bpm": 68,
       "key_scale": "D major",
       "default_duration_sec": 240,
-      "caption": "Instrumental rainy ballad track at 136 BPM in D major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, mellow muffled felt-piano tone, expressive dynamic range with natural transients, relaxed steady rhythmic pocket, natural cozy stereo stage, upbeat brisk tempo.",
+      "caption": "Instrumental rainy ballad track at 68 BPM in D major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, mellow muffled felt-piano tone, expressive dynamic range with natural transients, relaxed steady rhythmic pocket, natural cozy stereo stage, slow intimate ballad tempo.",
       "lyrics": "[Instrumental]",
       "tags": [
         "pure melodic instrumentation, minimal soft percussion",
@@ -192,7 +192,7 @@
         "expressive dynamic range with natural transients",
         "relaxed steady rhythmic pocket",
         "natural cozy stereo stage",
-        "upbeat brisk tempo"
+        "slow intimate ballad tempo"
       ],
       "metrics": {
         "hp_ratio": 12.17,
@@ -214,10 +214,10 @@
     {
       "name": "track6",
       "source_file": "C:\\Downloads\\Cinder&Cream Time\\stations\\rainy_ballad\\track6.opus",
-      "bpm": 235,
+      "bpm": 59,
       "key_scale": "B major",
       "default_duration_sec": 240,
-      "caption": "Instrumental rainy ballad track at 235 BPM in B major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, mellow muffled felt-piano tone, relaxed steady rhythmic pocket, natural cozy stereo stage, upbeat brisk tempo.",
+      "caption": "Instrumental rainy ballad track at 59 BPM in B major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, mellow muffled felt-piano tone, relaxed steady rhythmic pocket, natural cozy stereo stage, slow intimate ballad tempo.",
       "lyrics": "[Instrumental]",
       "tags": [
         "pure melodic instrumentation, minimal soft percussion",
@@ -226,7 +226,7 @@
         "mellow muffled felt-piano tone",
         "relaxed steady rhythmic pocket",
         "natural cozy stereo stage",
-        "upbeat brisk tempo"
+        "slow intimate ballad tempo"
       ],
       "metrics": {
         "hp_ratio": 11.74,
@@ -318,10 +318,10 @@
     {
       "name": "track9",
       "source_file": "C:\\Downloads\\Cinder&Cream Time\\stations\\rainy_ballad\\track9.opus",
-      "bpm": 152,
+      "bpm": 76,
       "key_scale": "C major",
       "default_duration_sec": 174,
-      "caption": "Instrumental rainy ballad track at 152 BPM in C major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, mellow muffled felt-piano tone, expressive dynamic range with natural transients, relaxed steady rhythmic pocket, wide spacious room stereo image, upbeat brisk tempo.",
+      "caption": "Instrumental rainy ballad track at 76 BPM in C major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, mellow muffled felt-piano tone, expressive dynamic range with natural transients, relaxed steady rhythmic pocket, wide spacious room stereo image, slow intimate ballad tempo.",
       "lyrics": "[Instrumental]",
       "tags": [
         "pure melodic instrumentation, minimal soft percussion",
@@ -331,7 +331,7 @@
         "expressive dynamic range with natural transients",
         "relaxed steady rhythmic pocket",
         "wide spacious room stereo image",
-        "upbeat brisk tempo"
+        "slow intimate ballad tempo"
       ],
       "metrics": {
         "hp_ratio": 10.34,

@@ -4,10 +4,10 @@
     {
       "name": "track1",
       "source_file": "C:\\Downloads\\Cinder&Cream Time\\stations\\warm_latte\\track1.opus",
-      "bpm": 136,
+      "bpm": 68,
       "key_scale": "F major",
       "default_duration_sec": 180,
-      "caption": "Instrumental warm latte track at 136 BPM in F major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, mellow muffled felt-piano tone, relaxed steady rhythmic pocket, natural cozy stereo stage, upbeat brisk tempo.",
+      "caption": "Instrumental warm latte track at 68 BPM in F major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, mellow muffled felt-piano tone, relaxed steady rhythmic pocket, natural cozy stereo stage, easy swaying mid-slow groove.",
       "lyrics": "[Instrumental]",
       "tags": [
         "pure melodic instrumentation, minimal soft percussion",
@@ -16,7 +16,7 @@
         "mellow muffled felt-piano tone",
         "relaxed steady rhythmic pocket",
         "natural cozy stereo stage",
-        "upbeat brisk tempo"
+        "easy swaying mid-slow groove"
       ],
       "metrics": {
         "hp_ratio": 3.45,
@@ -38,10 +38,10 @@
     {
       "name": "track10",
       "source_file": "C:\\Downloads\\Cinder&Cream Time\\stations\\warm_latte\\track10.opus",
-      "bpm": 144,
+      "bpm": 72,
       "key_scale": "G minor",
       "default_duration_sec": 193,
-      "caption": "Instrumental warm latte track at 144 BPM in G minor; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, clean natural acoustic recording, expressive dynamic range with natural transients, relaxed steady rhythmic pocket, natural cozy stereo stage, upbeat brisk tempo.",
+      "caption": "Instrumental warm latte track at 72 BPM in G minor; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, clean natural acoustic recording, expressive dynamic range with natural transients, relaxed steady rhythmic pocket, natural cozy stereo stage, easy swaying mid-slow groove.",
       "lyrics": "[Instrumental]",
       "tags": [
         "pure melodic instrumentation, minimal soft percussion",
@@ -51,7 +51,7 @@
         "expressive dynamic range with natural transients",
         "relaxed steady rhythmic pocket",
         "natural cozy stereo stage",
-        "upbeat brisk tempo"
+        "easy swaying mid-slow groove"
       ],
       "metrics": {
         "hp_ratio": 2.98,
@@ -73,10 +73,10 @@
     {
       "name": "track2",
       "source_file": "C:\\Downloads\\Cinder&Cream Time\\stations\\warm_latte\\track2.opus",
-      "bpm": 152,
+      "bpm": 76,
       "key_scale": "F major",
       "default_duration_sec": 184,
-      "caption": "Instrumental warm latte track at 152 BPM in F major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, mellow muffled felt-piano tone, relaxed steady rhythmic pocket, natural cozy stereo stage, upbeat brisk tempo.",
+      "caption": "Instrumental warm latte track at 76 BPM in F major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, mellow muffled felt-piano tone, relaxed steady rhythmic pocket, natural cozy stereo stage, easy swaying mid-slow groove.",
       "lyrics": "[Instrumental]",
       "tags": [
         "pure melodic instrumentation, minimal soft percussion",
@@ -85,7 +85,7 @@
         "mellow muffled felt-piano tone",
         "relaxed steady rhythmic pocket",
         "natural cozy stereo stage",
-        "upbeat brisk tempo"
+        "easy swaying mid-slow groove"
       ],
       "metrics": {
         "hp_ratio": 3.53,
@@ -107,10 +107,10 @@
     {
       "name": "track3",
       "source_file": "C:\\Downloads\\Cinder&Cream Time\\stations\\warm_latte\\track3.opus",
-      "bpm": 136,
+      "bpm": 68,
       "key_scale": "C major",
-      "default_duration_sec": 600,
-      "caption": "Instrumental warm latte track at 136 BPM in C major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, mellow muffled felt-piano tone, expressive dynamic range with natural transients, relaxed steady rhythmic pocket, natural cozy stereo stage, upbeat brisk tempo.",
+      "default_duration_sec": 240,
+      "caption": "Instrumental warm latte track at 68 BPM in C major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, mellow muffled felt-piano tone, expressive dynamic range with natural transients, relaxed steady rhythmic pocket, natural cozy stereo stage, easy swaying mid-slow groove.",
       "lyrics": "[Instrumental]",
       "tags": [
         "pure melodic instrumentation, minimal soft percussion",
@@ -120,7 +120,7 @@
         "expressive dynamic range with natural transients",
         "relaxed steady rhythmic pocket",
         "natural cozy stereo stage",
-        "upbeat brisk tempo"
+        "easy swaying mid-slow groove"
       ],
       "metrics": {
         "hp_ratio": 4.55,
@@ -142,10 +142,10 @@
     {
       "name": "track4",
       "source_file": "C:\\Downloads\\Cinder&Cream Time\\stations\\warm_latte\\track4.opus",
-      "bpm": 136,
+      "bpm": 68,
       "key_scale": "F major",
       "default_duration_sec": 254,
-      "caption": "Instrumental warm latte track at 136 BPM in F major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, clean natural acoustic recording, expressive dynamic range with natural transients, relaxed steady rhythmic pocket, natural cozy stereo stage, upbeat brisk tempo.",
+      "caption": "Instrumental warm latte track at 68 BPM in F major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, clean natural acoustic recording, expressive dynamic range with natural transients, relaxed steady rhythmic pocket, natural cozy stereo stage, easy swaying mid-slow groove.",
       "lyrics": "[Instrumental]",
       "tags": [
         "pure melodic instrumentation, minimal soft percussion",
@@ -155,7 +155,7 @@
         "expressive dynamic range with natural transients",
         "relaxed steady rhythmic pocket",
         "natural cozy stereo stage",
-        "upbeat brisk tempo"
+        "easy swaying mid-slow groove"
       ],
       "metrics": {
         "hp_ratio": 2.88,
@@ -177,10 +177,10 @@
     {
       "name": "track5",
       "source_file": "C:\\Downloads\\Cinder&Cream Time\\stations\\warm_latte\\track5.opus",
-      "bpm": 136,
+      "bpm": 68,
       "key_scale": "G minor",
       "default_duration_sec": 234,
-      "caption": "Instrumental warm latte track at 136 BPM in G minor; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, clean natural acoustic recording, expressive dynamic range with natural transients, relaxed steady rhythmic pocket, natural cozy stereo stage, upbeat brisk tempo.",
+      "caption": "Instrumental warm latte track at 68 BPM in G minor; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, clean natural acoustic recording, expressive dynamic range with natural transients, relaxed steady rhythmic pocket, natural cozy stereo stage, easy swaying mid-slow groove.",
       "lyrics": "[Instrumental]",
       "tags": [
         "pure melodic instrumentation, minimal soft percussion",
@@ -190,7 +190,7 @@
         "expressive dynamic range with natural transients",
         "relaxed steady rhythmic pocket",
         "natural cozy stereo stage",
-        "upbeat brisk tempo"
+        "easy swaying mid-slow groove"
       ],
       "metrics": {
         "hp_ratio": 2.9,
@@ -212,10 +212,10 @@
     {
       "name": "track6",
       "source_file": "C:\\Downloads\\Cinder&Cream Time\\stations\\warm_latte\\track6.opus",
-      "bpm": 136,
+      "bpm": 68,
       "key_scale": "F major",
       "default_duration_sec": 216,
-      "caption": "Instrumental warm latte track at 136 BPM in F major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, mellow muffled felt-piano tone, expressive dynamic range with natural transients, relaxed steady rhythmic pocket, natural cozy stereo stage, upbeat brisk tempo.",
+      "caption": "Instrumental warm latte track at 68 BPM in F major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, mellow muffled felt-piano tone, expressive dynamic range with natural transients, relaxed steady rhythmic pocket, natural cozy stereo stage, easy swaying mid-slow groove.",
       "lyrics": "[Instrumental]",
       "tags": [
         "pure melodic instrumentation, minimal soft percussion",
@@ -225,7 +225,7 @@
         "expressive dynamic range with natural transients",
         "relaxed steady rhythmic pocket",
         "natural cozy stereo stage",
-        "upbeat brisk tempo"
+        "easy swaying mid-slow groove"
       ],
       "metrics": {
         "hp_ratio": 3.44,
@@ -247,10 +247,10 @@
     {
       "name": "track7",
       "source_file": "C:\\Downloads\\Cinder&Cream Time\\stations\\warm_latte\\track7.opus",
-      "bpm": 136,
+      "bpm": 68,
       "key_scale": "A# major",
       "default_duration_sec": 209,
-      "caption": "Instrumental warm latte track at 136 BPM in A# major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, clean natural acoustic recording, relaxed steady rhythmic pocket, natural cozy stereo stage, upbeat brisk tempo.",
+      "caption": "Instrumental warm latte track at 68 BPM in A# major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, clean natural acoustic recording, relaxed steady rhythmic pocket, natural cozy stereo stage, easy swaying mid-slow groove.",
       "lyrics": "[Instrumental]",
       "tags": [
         "pure melodic instrumentation, minimal soft percussion",
@@ -259,7 +259,7 @@
         "clean natural acoustic recording",
         "relaxed steady rhythmic pocket",
         "natural cozy stereo stage",
-        "upbeat brisk tempo"
+        "easy swaying mid-slow groove"
       ],
       "metrics": {
         "hp_ratio": 3.13,
@@ -281,10 +281,10 @@
     {
       "name": "track8",
       "source_file": "C:\\Downloads\\Cinder&Cream Time\\stations\\warm_latte\\track8.opus",
-      "bpm": 136,
+      "bpm": 68,
       "key_scale": "F major",
       "default_duration_sec": 220,
-      "caption": "Instrumental warm latte track at 136 BPM in F major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, clean natural acoustic recording, expressive dynamic range with natural transients, relaxed steady rhythmic pocket, wide spacious room stereo image, upbeat brisk tempo.",
+      "caption": "Instrumental warm latte track at 68 BPM in F major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, clean natural acoustic recording, expressive dynamic range with natural transients, relaxed steady rhythmic pocket, wide spacious room stereo image, easy swaying mid-slow groove.",
       "lyrics": "[Instrumental]",
       "tags": [
         "pure melodic instrumentation, minimal soft percussion",
@@ -294,7 +294,7 @@
         "expressive dynamic range with natural transients",
         "relaxed steady rhythmic pocket",
         "wide spacious room stereo image",
-        "upbeat brisk tempo"
+        "easy swaying mid-slow groove"
       ],
       "metrics": {
         "hp_ratio": 2.9,
@@ -316,10 +316,10 @@
     {
       "name": "track9",
       "source_file": "C:\\Downloads\\Cinder&Cream Time\\stations\\warm_latte\\track9.opus",
-      "bpm": 136,
+      "bpm": 68,
       "key_scale": "G minor",
       "default_duration_sec": 200,
-      "caption": "Instrumental warm latte track at 136 BPM in G minor; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, clean natural acoustic recording, expressive dynamic range with natural transients, relaxed steady rhythmic pocket, natural cozy stereo stage, upbeat brisk tempo.",
+      "caption": "Instrumental warm latte track at 68 BPM in G minor; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, clean natural acoustic recording, expressive dynamic range with natural transients, relaxed steady rhythmic pocket, natural cozy stereo stage, easy swaying mid-slow groove.",
       "lyrics": "[Instrumental]",
       "tags": [
         "pure melodic instrumentation, minimal soft percussion",
@@ -329,7 +329,7 @@
         "expressive dynamic range with natural transients",
         "relaxed steady rhythmic pocket",
         "natural cozy stereo stage",
-        "upbeat brisk tempo"
+        "easy swaying mid-slow groove"
       ],
       "metrics": {
         "hp_ratio": 2.59,

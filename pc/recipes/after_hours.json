@@ -39,10 +39,10 @@
     {
       "name": "track10",
       "source_file": "C:\\Downloads\\Cinder&Cream Time\\stations\\after_hours\\track10.opus",
-      "bpm": 152,
+      "bpm": 76,
       "key_scale": "C major",
       "default_duration_sec": 173,
-      "caption": "Instrumental after hours track at 152 BPM in C major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, clean natural acoustic recording, intricate lively note density, natural cozy stereo stage, upbeat brisk tempo.",
+      "caption": "Instrumental after hours track at 76 BPM in C major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, clean natural acoustic recording, intricate lively note density, natural cozy stereo stage, slow intimate ballad tempo.",
       "lyrics": "[Instrumental]",
       "tags": [
         "pure melodic instrumentation, minimal soft percussion",
@@ -51,7 +51,7 @@
         "clean natural acoustic recording",
         "intricate lively note density",
         "natural cozy stereo stage",
-        "upbeat brisk tempo"
+        "slow intimate ballad tempo"
       ],
       "metrics": {
         "hp_ratio": 2.58,
@@ -73,10 +73,10 @@
     {
       "name": "track2",
       "source_file": "C:\\Downloads\\Cinder&Cream Time\\stations\\after_hours\\track2.opus",
-      "bpm": 129,
+      "bpm": 65,
       "key_scale": "A# major",
       "default_duration_sec": 258,
-      "caption": "Instrumental after hours track at 129 BPM in A# major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, clean natural acoustic recording, expressive dynamic range with natural transients, relaxed steady rhythmic pocket, natural cozy stereo stage, upbeat brisk tempo.",
+      "caption": "Instrumental after hours track at 65 BPM in A# major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, clean natural acoustic recording, expressive dynamic range with natural transients, relaxed steady rhythmic pocket, natural cozy stereo stage, slow intimate ballad tempo.",
       "lyrics": "[Instrumental]",
       "tags": [
         "pure melodic instrumentation, minimal soft percussion",
@@ -86,7 +86,7 @@
         "expressive dynamic range with natural transients",
         "relaxed steady rhythmic pocket",
         "natural cozy stereo stage",
-        "upbeat brisk tempo"
+        "slow intimate ballad tempo"
       ],
       "metrics": {
         "hp_ratio": 3.74,
@@ -108,10 +108,10 @@
     {
       "name": "track3",
       "source_file": "C:\\Downloads\\Cinder&Cream Time\\stations\\after_hours\\track3.opus",
-      "bpm": 152,
+      "bpm": 76,
       "key_scale": "E minor",
       "default_duration_sec": 153,
-      "caption": "Instrumental after hours track at 152 BPM in E minor; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, mellow muffled felt-piano tone, intricate lively note density, natural cozy stereo stage, upbeat brisk tempo.",
+      "caption": "Instrumental after hours track at 76 BPM in E minor; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, mellow muffled felt-piano tone, intricate lively note density, natural cozy stereo stage, slow intimate ballad tempo.",
       "lyrics": "[Instrumental]",
       "tags": [
         "pure melodic instrumentation, minimal soft percussion",
@@ -120,7 +120,7 @@
         "mellow muffled felt-piano tone",
         "intricate lively note density",
         "natural cozy stereo stage",
-        "upbeat brisk tempo"
+        "slow intimate ballad tempo"
       ],
       "metrics": {
         "hp_ratio": 3.05,
@@ -142,10 +142,10 @@
     {
       "name": "track4",
       "source_file": "C:\\Downloads\\Cinder&Cream Time\\stations\\after_hours\\track4.opus",
-      "bpm": 136,
+      "bpm": 68,
       "key_scale": "C major",
       "default_duration_sec": 185,
-      "caption": "Instrumental after hours track at 136 BPM in C major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, mellow muffled felt-piano tone, relaxed steady rhythmic pocket, natural cozy stereo stage, upbeat brisk tempo.",
+      "caption": "Instrumental after hours track at 68 BPM in C major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, mellow muffled felt-piano tone, relaxed steady rhythmic pocket, natural cozy stereo stage, slow intimate ballad tempo.",
       "lyrics": "[Instrumental]",
       "tags": [
         "pure melodic instrumentation, minimal soft percussion",
@@ -154,7 +154,7 @@
         "mellow muffled felt-piano tone",
         "relaxed steady rhythmic pocket",
         "natural cozy stereo stage",
-        "upbeat brisk tempo"
+        "slow intimate ballad tempo"
       ],
       "metrics": {
         "hp_ratio": 3.69,
@@ -176,10 +176,10 @@
     {
       "name": "track5",
       "source_file": "C:\\Downloads\\Cinder&Cream Time\\stations\\after_hours\\track5.opus",
-      "bpm": 136,
+      "bpm": 68,
       "key_scale": "F major",
       "default_duration_sec": 215,
-      "caption": "Instrumental after hours track at 136 BPM in F major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, clean natural acoustic recording, relaxed steady rhythmic pocket, natural cozy stereo stage, upbeat brisk tempo.",
+      "caption": "Instrumental after hours track at 68 BPM in F major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, clean natural acoustic recording, relaxed steady rhythmic pocket, natural cozy stereo stage, slow intimate ballad tempo.",
       "lyrics": "[Instrumental]",
       "tags": [
         "pure melodic instrumentation, minimal soft percussion",
@@ -188,7 +188,7 @@
         "clean natural acoustic recording",
         "relaxed steady rhythmic pocket",
         "natural cozy stereo stage",
-        "upbeat brisk tempo"
+        "slow intimate ballad tempo"
       ],
       "metrics": {
         "hp_ratio": 2.81,
@@ -210,10 +210,10 @@
     {
       "name": "track6",
       "source_file": "C:\\Downloads\\Cinder&Cream Time\\stations\\after_hours\\track6.opus",
-      "bpm": 136,
+      "bpm": 68,
       "key_scale": "F major",
       "default_duration_sec": 184,
-      "caption": "Instrumental after hours track at 136 BPM in F major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, mellow muffled felt-piano tone, relaxed steady rhythmic pocket, natural cozy stereo stage, upbeat brisk tempo.",
+      "caption": "Instrumental after hours track at 68 BPM in F major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, mellow muffled felt-piano tone, relaxed steady rhythmic pocket, natural cozy stereo stage, slow intimate ballad tempo.",
       "lyrics": "[Instrumental]",
       "tags": [
         "pure melodic instrumentation, minimal soft percussion",
@@ -222,7 +222,7 @@
         "mellow muffled felt-piano tone",
         "relaxed steady rhythmic pocket",
         "natural cozy stereo stage",
-        "upbeat brisk tempo"
+        "slow intimate ballad tempo"
       ],
       "metrics": {
         "hp_ratio": 3.12,
@@ -244,10 +244,10 @@
     {
       "name": "track7",
       "source_file": "C:\\Downloads\\Cinder&Cream Time\\stations\\after_hours\\track7.opus",
-      "bpm": 129,
+      "bpm": 65,
       "key_scale": "A# major",
       "default_duration_sec": 243,
-      "caption": "Instrumental after hours track at 129 BPM in A# major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, mellow muffled felt-piano tone, expressive dynamic range with natural transients, relaxed steady rhythmic pocket, natural cozy stereo stage, upbeat brisk tempo.",
+      "caption": "Instrumental after hours track at 65 BPM in A# major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, mellow muffled felt-piano tone, expressive dynamic range with natural transients, relaxed steady rhythmic pocket, natural cozy stereo stage, slow intimate ballad tempo.",
       "lyrics": "[Instrumental]",
       "tags": [
         "pure melodic instrumentation, minimal soft percussion",
@@ -257,7 +257,7 @@
         "expressive dynamic range with natural transients",
         "relaxed steady rhythmic pocket",
         "natural cozy stereo stage",
-        "upbeat brisk tempo"
+        "slow intimate ballad tempo"
       ],
       "metrics": {
         "hp_ratio": 3.77,
@@ -279,10 +279,10 @@
     {
       "name": "track8",
       "source_file": "C:\\Downloads\\Cinder&Cream Time\\stations\\after_hours\\track8.opus",
-      "bpm": 144,
+      "bpm": 72,
       "key_scale": "A minor",
       "default_duration_sec": 156,
-      "caption": "Instrumental after hours track at 144 BPM in A minor; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, mellow muffled felt-piano tone, intricate lively note density, natural cozy stereo stage, upbeat brisk tempo.",
+      "caption": "Instrumental after hours track at 72 BPM in A minor; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, mellow muffled felt-piano tone, intricate lively note density, natural cozy stereo stage, slow intimate ballad tempo.",
       "lyrics": "[Instrumental]",
       "tags": [
         "pure melodic instrumentation, minimal soft percussion",
@@ -291,7 +291,7 @@
         "mellow muffled felt-piano tone",
         "intricate lively note density",
         "natural cozy stereo stage",
-        "upbeat brisk tempo"
+        "slow intimate ballad tempo"
       ],
       "metrics": {
         "hp_ratio": 3.14,
@@ -313,10 +313,10 @@
     {
       "name": "track9",
       "source_file": "C:\\Downloads\\Cinder&Cream Time\\stations\\after_hours\\track9.opus",
-      "bpm": 152,
+      "bpm": 76,
       "key_scale": "C major",
       "default_duration_sec": 174,
-      "caption": "Instrumental after hours track at 152 BPM in C major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, mellow muffled felt-piano tone, intricate lively note density, natural cozy stereo stage, upbeat brisk tempo.",
+      "caption": "Instrumental after hours track at 76 BPM in C major; pure melodic instrumentation, minimal soft percussion, deep warm low-end bass emphasis, rolled-off soft treble, dark vintage warmth, mellow muffled felt-piano tone, intricate lively note density, natural cozy stereo stage, slow intimate ballad tempo.",
       "lyrics": "[Instrumental]",
       "tags": [
         "pure melodic instrumentation, minimal soft percussion",
@@ -325,7 +325,7 @@
         "mellow muffled felt-piano tone",
         "intricate lively note density",
         "natural cozy stereo stage",
-        "upbeat brisk tempo"
+        "slow intimate ballad tempo"
       ],
       "metrics": {
         "hp_ratio": 3.49,

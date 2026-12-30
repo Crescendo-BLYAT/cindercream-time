@@ -1,14 +1,14 @@
-"""Composes the radio's records on a computer with ACE-Step 1.5 using the full hybrid pipeline:
-the 5Hz 1.7B language model plans how the band plays (thinking=True), then the SFT model renders it
-with recipe-driven variation rolling and strict reference-track cover mode.
+"""Composes the radio's records on a computer with ACE-Step 1.5 purely from ./recipes/*.json
+(no cover mode, no reference audio files required).
+
+Uses the full 3-model hybrid: the 5Hz 1.7B language model plans how the band plays (thinking=True),
+then the SFT model renders it at 48 kHz stereo .m4a (AAC 112k) named <station>-<title>.m4a.
 
 The work folder holds checkpoints/ (acestep-v15-sft, acestep-5Hz-lm-1.7B, vae, Qwen3-Embedding-0.6B). Needs ffmpeg.
-Station definitions are loaded exclusively from ./recipes/*.json (next to this script).
 
     python make_music.py <ace-step source> <work folder> [--only station]
 
-writes 48 kHz stereo .m4a (AAC 112k) named <station>-<title>.m4a to <work folder>/out.
-Records already there are skipped, so it can be stopped and started again.
+Records already in <work folder>/out are skipped, so it can be stopped and started again.
 companion.py uses the same composer to make fresh ones for a paired phone.
 """
 import argparse
@@ -29,12 +29,11 @@ warnings.filterwarnings(
 
 RECIPES_DIR = Path(__file__).resolve().parent / "recipes"
 
-# Tighter ranges so the SFT + LM hybrid hugs the reference harmony instead of wandering
+# Pure metadata-driven variation rolling (no reference audio)
 DEFAULT_VARIATION_RANGES = {
     "duration_sec": (180, 240),
     "bpm_jitter": (-4, 4),
-    "audio_cover_strength": (0.72, 0.85),
-    "guidance_scale": (4.5, 6.0),
+    "guidance_scale": (5.0, 6.5),
     "lm_temperature": 0.25,
 }
 
@@ -87,38 +86,8 @@ def _apply_windows_rocm_shim() -> None:
         pass
 
 
-def _extract_track_list(recipe: dict) -> list:
-    for key in ("tracks", "variations", "files", "profiles", "samples"):
-        val = recipe.get(key)
-        if isinstance(val, list) and val:
-            return val
-    for key in ("file", "path", "audio_path", "ref_audio", "ref_audio_path"):
-        if recipe.get(key):
-            return [recipe]
-    return []
-
-
-def _extract_audio_path(track, station_name: str) -> str | None:
-    if isinstance(track, str):
-        p = Path(track)
-        return str(p.resolve()) if p.exists() else None
-    if isinstance(track, dict):
-        for key in ("file", "path", "audio_path", "ref_audio", "ref_audio_path"):
-            val = track.get(key)
-            if val:
-                p = Path(val)
-                if p.exists():
-                    return str(p.resolve())
-                # Also check relative to ./stations/<station_name>/
-                rel = Path(__file__).resolve().parent / "stations" / station_name / p.name
-                if rel.exists():
-                    return str(rel.resolve())
-                return str(val)
-    return None
-
-
 def load_recipes(recipes_dir: Path) -> tuple[dict, dict, dict]:
-    """Load station prompts, BPMs, keys, titles, and raw recipes exclusively from recipes/*.json."""
+    """Load station prompts, BPMs, keys, and titles exclusively from recipes/*.json."""
     stations = {}
     scales = {}
     raw_recipes = {}
@@ -140,13 +109,9 @@ def load_recipes(recipes_dir: Path) -> tuple[dict, dict, dict]:
         bpm = int(round(float(data.get("avg_bpm") or data.get("bpm") or 85)))
         keyscale = data.get("keyscale") or data.get("scale") or "C major"
 
-        tracks = _extract_track_list(data)
-        titles = [
-            Path(t["file"]).stem
-            for t in tracks
-            if isinstance(t, dict) and t.get("file")
-        ]
-        if not titles:
+        # Prefer explicit "titles" list in JSON; otherwise fall back to numbered takes
+        titles = data.get("titles")
+        if not isinstance(titles, list) or not titles:
             titles = [f"take {i}" for i in range(1, 6)]
 
         stations[name] = (prompt, bpm, titles)
@@ -160,28 +125,21 @@ STATIONS, SCALES, RECIPES = load_recipes(RECIPES_DIR)
 
 
 def roll_variation(station_name: str, recipe: dict, seed: int | None = None, duration_override: int | None = None) -> dict:
-    """Pick a random reference track and roll subtle variation parameters from the recipe."""
+    """Roll subtle BPM, duration, and guidance variations purely from the recipe JSON."""
     rng = random.Random(seed) if seed is not None else random
-    track_list = _extract_track_list(recipe)
-    track = rng.choice(track_list) if track_list else recipe
-
-    ref_audio = _extract_audio_path(track, station_name)
-    base_bpm = (
-        (track.get("bpm") if isinstance(track, dict) else None)
-        or recipe.get("avg_bpm")
-        or recipe.get("bpm")
-        or 80.0
-    )
+    base_bpm = recipe.get("avg_bpm") or recipe.get("bpm") or 85.0
     jitter = rng.uniform(*DEFAULT_VARIATION_RANGES["bpm_jitter"])
-    duration_sec = duration_override if duration_override is not None else rng.randint(*DEFAULT_VARIATION_RANGES["duration_sec"])
+    duration_sec = (
+        duration_override
+        if duration_override is not None
+        else rng.randint(*DEFAULT_VARIATION_RANGES["duration_sec"])
+    )
     clean_name = station_name.replace("_", " ")
     default_prompt = f"{clean_name}, warm vintage cafe lofi jazz, instrumental"
 
     return {
-        "ref_audio_path": ref_audio,
         "bpm": max(40, int(round(float(base_bpm) + jitter))),
         "duration_sec": duration_sec,
-        "audio_cover_strength": round(rng.uniform(*DEFAULT_VARIATION_RANGES["audio_cover_strength"]), 3),
         "guidance_scale": round(rng.uniform(*DEFAULT_VARIATION_RANGES["guidance_scale"]), 2),
         "lm_temperature": DEFAULT_VARIATION_RANGES["lm_temperature"],
         "prompt": recipe.get("prompt") or recipe.get("caption") or default_prompt,
@@ -193,13 +151,12 @@ def extend(x, rate, least=180):
     import numpy as np
     if len(x) >= least * rate:
         return x
-    hop, window = rate // 100, 400  # 10 ms steps; four seconds are compared
+    hop, window = rate // 100, 400
     mono = x.mean(1)
     frames = np.stack([mono[i:i + 2048] for i in range(0, len(mono) - 2048, hop)]) * np.hanning(2048)
     spec = np.log1p(np.abs(np.fft.rfft(frames, axis=1))[:, 2:400])
     spec /= np.linalg.norm(spec, axis=1, keepdims=True) + 1e-9
     end = len(mono) // rate * 100
-    # leave from near the end, come back in near the start
     _, a, b = max((float((spec[a:a + window] * spec[b:b + window]).sum()), a, b)
                   for a in range(1000, 2200, 2) for b in range(end - 1400, end - 600 - window, 2))
     a, b = a * hop, b * hop
@@ -212,7 +169,7 @@ def extend(x, rate, least=180):
 
 
 class Composer:
-    """Loads the 3-model hybrid once (acestep-v15-sft + acestep-5Hz-lm-1.7B + vae/embeddings), then makes one record at a time."""
+    """Loads the 3-model hybrid once (acestep-v15-sft + acestep-5Hz-lm-1.7B), then makes one record at a time."""
 
     def __init__(self, source, work, config_path="acestep-v15-sft"):
         work = os.path.abspath(work)
@@ -259,35 +216,26 @@ class Composer:
 
         recipe = RECIPES[station]
         variation = roll_variation(station, recipe, seed=seed, duration_override=seconds)
-        ref_audio = variation["ref_audio_path"]
-        if not ref_audio or not Path(ref_audio).exists():
-            raise FileNotFoundError(
-                f"Cover mode requires a valid reference audio file for station '{station}', "
-                f"but got: {ref_audio!r}"
-            )
+        keyscale = SCALES.get(station, "C major")
 
         print(
-            f"[*] {station} | mode=cover | ref={Path(ref_audio).name} | "
-            f"bpm={variation['bpm']} | key={SCALES.get(station, 'C major')} | "
+            f"[*] {station} | mode=text2music | bpm={variation['bpm']} | key={keyscale} | "
             f"dur={variation['duration_sec']}s | guidance={variation['guidance_scale']} | "
-            f"cover={variation['audio_cover_strength']} | lm_temp={variation['lm_temperature']}",
+            f"lm_temp={variation['lm_temperature']}",
             flush=True,
         )
 
         params = GenerationParams(
-            task_type="cover",
-            src_audio=ref_audio,
-            reference_audio=ref_audio,
+            task_type="text2music",
             caption=variation["prompt"],
             lyrics="[Instrumental]",
             instrumental=True,
             bpm=variation["bpm"],
             duration=variation["duration_sec"],
-            keyscale=SCALES.get(station, "C major"),
+            keyscale=keyscale,
             timesignature="4",
             inference_steps=steps,
             guidance_scale=variation["guidance_scale"],
-            audio_cover_strength=variation["audio_cover_strength"],
             lm_temperature=variation["lm_temperature"],
             shift=3.0,
             thinking=True,

@@ -97,10 +97,8 @@ class Plays:
 
 
 def keep_making(folder, args, stop, plays):
-    import gc, math
     from make_music import Composer
     composer = None
-    current_station = None
     while not stop.is_set():
         names = library(folder)
         unheard = [n for n in names if not plays.heard(n)]
@@ -114,22 +112,8 @@ def keep_making(folder, args, stop, plays):
                 print("STATE warming", flush=True)
                 composer = Composer(args.source, args.work)
             print("STATE composing", flush=True)
-            # stick to one station until it reaches its share (no interleaving across genres)
-            pool = names if short else unheard
-            target = math.ceil((args.keep if short else args.per_run) / max(1, len(STATIONS)))
-            counts = {s: sum(station_of(n) == s for n in pool) for s in STATIONS}
-            if current_station not in counts or counts[current_station] >= target:
-                next_station = min(STATIONS, key=lambda s: counts[s])
-                if current_station is not None and next_station != current_station:
-                    try:
-                        import torch
-                        gc.collect()
-                        if torch.cuda.is_available():
-                            torch.cuda.empty_cache()
-                    except Exception:
-                        pass
-                current_station = next_station
-            station = current_station
+            # whichever station has fewest
+            station = min(STATIONS, key=lambda s: sum(station_of(n) == s for n in (names if short else unheard)))
             seed = secrets.randbelow(10 ** 6)
             name = f"{station}-{random.choice(FIRST)}-{random.choice(SECOND)}-{seed:06d}.m4a"
             began = time.time()

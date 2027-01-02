@@ -35,3 +35,12 @@ windows/.kotlin/
 /tools/pack_art.py
 /tools/render_radio.py
 /tools/render_valve.py
+
+# Keep private station recipes, summaries, backups, and temp configs off GitHub
+pc/recipes/*
+!pc/recipes/README.md
+!pc/recipes/station_template.json.example
+
+# Prevent accidental leaks of sidecar metadata/logs containing full prompts
+*.meta.json
+seeds.log

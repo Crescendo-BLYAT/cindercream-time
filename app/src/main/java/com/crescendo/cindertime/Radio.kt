@@ -4,8 +4,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
-/** The stations on the dial; the first name is what its records are filed under. */
-val Stations = listOf("rain" to "Rainy Ballad", "bossa" to "Midnight Bossa", "keys" to "Caf\u00E9 Jazz", "trio" to "Warm Latte", "sax" to "After Hours")
+/**
+ * The stations, by the names on the tuning dial. Each one's songs and its recipe (pc/recipes) are filed under
+ * [stationId] of that name.
+ */
+val Stations = listOf("Rainy Ballad", "Midnight Bossa", "Caf\u00E9 Jazz", "Warm Latte", "After Hours").map { stationId(it) to it }
+
+/** "Caf\u00E9 Jazz" is filed under "cafe_jazz". */
+fun stationId(name: String) = java.text.Normalizer.normalize(name, java.text.Normalizer.Form.NFD)
+    .filter { it.code < 128 }.lowercase().replace(' ', '_')
 
 /** Where each station is found on the dial, in kHz. */
 val Frequencies = listOf(1600, 750, 1300, 600, 1000)

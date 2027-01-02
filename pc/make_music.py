@@ -1,6 +1,9 @@
 """Composes the radio's records on a computer with ACE-Step 1.5 purely from ./recipes/*.json
 (no cover mode, no reference audio files required).
 
+Reads both the nested "variations" schema (caption, bpm, key_scale, lm_temperature) and
+flat top-level recipe JSONs, while completely ignoring any local source_file paths.
+
 Uses the full 3-model hybrid: the 5Hz 1.7B language model plans how the band plays (thinking=True),
 then the SFT model renders it at 48 kHz stereo .m4a (AAC 112k) named <station>-<title>.m4a.
 
@@ -29,7 +32,6 @@ warnings.filterwarnings(
 
 RECIPES_DIR = Path(__file__).resolve().parent / "recipes"
 
-# Pure metadata-driven variation rolling (no reference audio)
 DEFAULT_VARIATION_RANGES = {
     "duration_sec": (180, 240),
     "bpm_jitter": (-4, 4),
@@ -86,8 +88,18 @@ def _apply_windows_rocm_shim() -> None:
         pass
 
 
+# what the stations' songs were filed under up to 1.0.3; the ones made then keep those names
+OLD_NAMES = {"rain": "rainy_ballad", "bossa": "midnight_bossa", "keys": "cafe_jazz", "trio": "warm_latte", "sax": "after_hours"}
+
+
+def station_of(file):
+    """The station a song belongs to: "warm_latte" for "warm_latte-back-table.m4a"."""
+    first = file.split("-")[0]
+    return OLD_NAMES.get(first, first)
+
+
 def load_recipes(recipes_dir: Path) -> tuple[dict, dict, dict]:
-    """Load station prompts, BPMs, keys, and titles exclusively from recipes/*.json."""
+    """Load station metadata exclusively from recipes/*.json (supports nested 'variations' schema)."""
     stations = {}
     scales = {}
     raw_recipes = {}
@@ -101,18 +113,19 @@ def load_recipes(recipes_dir: Path) -> tuple[dict, dict, dict]:
 
         name = data.get("station", recipe_file.stem)
         clean_name = name.replace("_", " ")
-        prompt = (
-            data.get("prompt")
-            or data.get("caption")
-            or f"{clean_name}, warm vintage cafe lofi jazz, instrumental"
-        )
-        bpm = int(round(float(data.get("avg_bpm") or data.get("bpm") or 85)))
-        keyscale = data.get("keyscale") or data.get("scale") or "C major"
+        variations = data.get("variations") if isinstance(data.get("variations"), list) else []
 
-        # Prefer explicit "titles" list in JSON; otherwise fall back to numbered takes
-        titles = data.get("titles")
-        if not isinstance(titles, list) or not titles:
-            titles = [f"take {i}" for i in range(1, 6)]
+        if variations:
+            first_v = variations[0]
+            prompt = first_v.get("caption") or first_v.get("prompt") or f"{clean_name}, warm vintage cafe lofi jazz, instrumental"
+            bpm = int(round(float(first_v.get("bpm") or data.get("avg_bpm") or data.get("bpm") or 85)))
+            keyscale = first_v.get("key_scale") or first_v.get("keyscale") or data.get("keyscale") or "C major"
+            titles = [v.get("name") or f"take {i}" for i, v in enumerate(variations, 1)]
+        else:
+            prompt = data.get("prompt") or data.get("caption") or f"{clean_name}, warm vintage cafe lofi jazz, instrumental"
+            bpm = int(round(float(data.get("avg_bpm") or data.get("bpm") or 85)))
+            keyscale = data.get("key_scale") or data.get("keyscale") or data.get("scale") or "C major"
+            titles = data.get("titles") if isinstance(data.get("titles"), list) and data.get("titles") else [f"take {i}" for i in range(1, 6)]
 
         stations[name] = (prompt, bpm, titles)
         scales[name] = keyscale
@@ -124,25 +137,44 @@ def load_recipes(recipes_dir: Path) -> tuple[dict, dict, dict]:
 STATIONS, SCALES, RECIPES = load_recipes(RECIPES_DIR)
 
 
-def roll_variation(station_name: str, recipe: dict, seed: int | None = None, duration_override: int | None = None) -> dict:
-    """Roll subtle BPM, duration, and guidance variations purely from the recipe JSON."""
+def roll_variation(station_name: str, recipe: dict, seed: int | None = None, duration_override: int | None = None, title: str | None = None) -> dict:
+    """Pick a variation from recipe['variations'] (if present; the one named [title] if given) and roll subtle BPM/guidance jitter.
+    Completely ignores any local source_file paths.
+    """
     rng = random.Random(seed) if seed is not None else random
-    base_bpm = recipe.get("avg_bpm") or recipe.get("bpm") or 85.0
-    jitter = rng.uniform(*DEFAULT_VARIATION_RANGES["bpm_jitter"])
-    duration_sec = (
-        duration_override
-        if duration_override is not None
-        else rng.randint(*DEFAULT_VARIATION_RANGES["duration_sec"])
-    )
+    variations = recipe.get("variations") if isinstance(recipe.get("variations"), list) else []
     clean_name = station_name.replace("_", " ")
     default_prompt = f"{clean_name}, warm vintage cafe lofi jazz, instrumental"
+
+    if variations:
+        chosen = next((v for v in variations if title and v.get("name") == title), None) or rng.choice(variations)
+        prompt = chosen.get("caption") or chosen.get("prompt") or recipe.get("prompt") or default_prompt
+        base_bpm = chosen.get("bpm") or recipe.get("avg_bpm") or recipe.get("bpm") or 85.0
+        keyscale = chosen.get("key_scale") or chosen.get("keyscale") or recipe.get("keyscale") or "C major"
+        lm_temp = float(chosen.get("lm_temperature") or DEFAULT_VARIATION_RANGES["lm_temperature"])
+        default_dur = chosen.get("default_duration_sec")
+    else:
+        prompt = recipe.get("prompt") or recipe.get("caption") or default_prompt
+        base_bpm = recipe.get("avg_bpm") or recipe.get("bpm") or 85.0
+        keyscale = recipe.get("key_scale") or recipe.get("keyscale") or recipe.get("scale") or "C major"
+        lm_temp = float(recipe.get("lm_temperature") or DEFAULT_VARIATION_RANGES["lm_temperature"])
+        default_dur = recipe.get("default_duration_sec")
+
+    jitter = rng.uniform(*DEFAULT_VARIATION_RANGES["bpm_jitter"])
+    if duration_override is not None:
+        duration_sec = duration_override
+    elif default_dur:
+        duration_sec = min(300, max(60, int(default_dur)))  # a song is 3 to 5 minutes; extend() sees to the short ones
+    else:
+        duration_sec = rng.randint(*DEFAULT_VARIATION_RANGES["duration_sec"])
 
     return {
         "bpm": max(40, int(round(float(base_bpm) + jitter))),
         "duration_sec": duration_sec,
+        "keyscale": keyscale,
         "guidance_scale": round(rng.uniform(*DEFAULT_VARIATION_RANGES["guidance_scale"]), 2),
-        "lm_temperature": DEFAULT_VARIATION_RANGES["lm_temperature"],
-        "prompt": recipe.get("prompt") or recipe.get("caption") or default_prompt,
+        "lm_temperature": lm_temp,
+        "prompt": prompt,
     }
 
 
@@ -209,17 +241,16 @@ class Composer:
         if not ok:
             raise RuntimeError(status)
 
-    def make(self, station, seed, final, seconds=None, steps=40):
+    def make(self, station, seed, final, seconds=None, steps=40, title=None):
         """Writes one record of [station] to [final] as 48 kHz stereo .m4a (AAC 112k)."""
         import soundfile
         from acestep.inference import GenerationConfig, GenerationParams, generate_music
 
         recipe = RECIPES[station]
-        variation = roll_variation(station, recipe, seed=seed, duration_override=seconds)
-        keyscale = SCALES.get(station, "C major")
+        variation = roll_variation(station, recipe, seed=seed, duration_override=seconds, title=title)
 
         print(
-            f"[*] {station} | mode=text2music | bpm={variation['bpm']} | key={keyscale} | "
+            f"[*] {station} | mode=text2music | bpm={variation['bpm']} | key={variation['keyscale']} | "
             f"dur={variation['duration_sec']}s | guidance={variation['guidance_scale']} | "
             f"lm_temp={variation['lm_temperature']}",
             flush=True,
@@ -232,7 +263,7 @@ class Composer:
             instrumental=True,
             bpm=variation["bpm"],
             duration=variation["duration_sec"],
-            keyscale=keyscale,
+            keyscale=variation["keyscale"],
             timesignature="4",
             inference_steps=steps,
             guidance_scale=variation["guidance_scale"],
@@ -257,16 +288,23 @@ class Composer:
 
         room = "aecho=0.85:0.9:19|31|47:0.16|0.11|0.07"
         fades = f"afade=t=in:d=1.5,afade=t=out:st={actual_seconds - 5:.2f}:d=5"
-        if "bossa" in station:
+        st = station.lower()
+        if "bossa" in st:
             info = subprocess.run(["ffmpeg", "-hide_banner", "-i", wav, "-af", "volumedetect", "-f", "null", "-"], capture_output=True, text=True).stderr
             mean = float(re.search(r"mean_volume: (\S+)", info).group(1))
             filters = f"highpass=f=30,equalizer=f=65:t=q:w=1.1:g=3,equalizer=f=450:t=q:w=0.8:g=2,lowpass=f=10000,volume={-20 - mean:.1f}dB,alimiter=limit=0.89:attack=15:release=200:level=false,{room},{fades}"
-        elif "sax" in station:
+        elif "sax" in st:
             filters = ("highpass=f=35,equalizer=f=2800:t=q:w=1.0:g=-9,equalizer=f=1400:t=q:w=1.2:g=-4,treble=g=-5:f=4500,lowpass=f=7500,"
                        "acompressor=threshold=-24dB:ratio=2.5:attack=8:release=450,"
                        f"{room},loudnorm=I=-21:TP=-4:LRA=8,{fades}")
-        elif "keys" in station:
+        elif "keys" in st:
             filters = f"highpass=f=30,lowpass=f=6500,{room},loudnorm=I=-19:TP=-3:LRA=9,{fades}"
+        elif "after" in st:
+            # dark vintage felt-piano warmth with rolled-off treble
+            filters = f"highpass=f=30,equalizer=f=180:t=q:w=0.9:g=2,treble=g=-4:f=4000,lowpass=f=6000,{room},loudnorm=I=-20:TP=-3:LRA=9,{fades}"
+        elif "cafe" in st or "trio" in st:
+            # warm vintage cafe jazz mid-range, soft brushed top
+            filters = f"highpass=f=35,equalizer=f=320:t=q:w=0.9:g=1.5,treble=g=-2.5:f=5000,lowpass=f=8500,{room},loudnorm=I=-18.5:TP=-2.5:LRA=9,{fades}"
         else:
             filters = f"highpass=f=35,treble=g=-2:f=5000,{room},loudnorm=I=-18:TP=-2:LRA=9,{fades}"
 
@@ -300,7 +338,7 @@ def main():
     for station, title, seed in sorted(jobs, key=lambda j: j[2] % 1000):
         final = os.path.join(out, f"{station}-{title.replace(' ', '-')}.m4a")
         if not os.path.exists(final):
-            composer.make(station, seed, final, seconds=args.duration, steps=args.steps)
+            composer.make(station, seed, final, seconds=args.duration, steps=args.steps, title=title)
             print(final, flush=True)
     print("done")
 

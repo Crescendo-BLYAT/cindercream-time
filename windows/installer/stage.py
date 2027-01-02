@@ -56,6 +56,8 @@ for path in glob.glob(os.path.join(ffmpeg, "*.dll")) + [os.path.join(ffmpeg, "ff
     put(path, os.path.join(stage, "ffmpeg", os.path.basename(path)))
 for name in ("companion.py", "make_music.py"):
     put(os.path.join(repo, "pc", name), os.path.join(stage, "pc", name))
+for path in glob.glob(os.path.join(repo, "pc", "recipes", "*.json")):
+    put(path, os.path.join(stage, "pc", "recipes", os.path.basename(path)))
 put(os.path.join(repo, "windows", "installer", "download_models.py"), os.path.join(stage, "setup", "download_models.py"))
 assets = os.path.join(repo, "app", "src", "main", "assets")
 records = glob.glob(os.path.join(assets, "records", "*.m4a"))

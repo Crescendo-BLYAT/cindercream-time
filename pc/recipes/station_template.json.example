@@ -1,0 +1,59 @@
+{
+  "schema_version": 2,
+  "station": "my_custom_station",
+  "role": "Short description of your station's mood and instruments (display only, not sent to the AI).",
+  "bpm_range": [75, 90],
+  "default_bpm": 82,
+  "key_scales": ["C major", "A minor", "F major", "G major"],
+  "default_key_scale": "C major",
+  "timesignature": "4",
+  "duration_sec_range": [120, 180],
+  "default_duration_sec": 150,
+  "reference_audio": null,
+  "negative_prompt": "vocals, singing, distortion, clipping, abrupt ending",
+  "variants": [
+    {
+      "name": "example_variant_a",
+      "caption": "warm acoustic guitar and soft electric piano instrumental, gentle melody, relaxed tempo, subtle bass, light drums, cozy atmosphere",
+      "lyrics": "[Instrumental]\n[Intro - soft electric piano]\n[Verse - gentle acoustic guitar melody]\n[Chorus - fuller warm arrangement]\n[Outro - slowing down gently]\n[Fade Out]"
+    },
+    {
+      "name": "example_variant_b",
+      "caption": "mellow solo piano and warm pad instrumental, slow expressive melody, calm mood, instrumental",
+      "lyrics": "[Instrumental]\n[Intro - sparse soft piano]\n[Verse - expressive melody]\n[Chorus - warm emotional swell]\n[Outro - lingering final chord]\n[Fade Out]"
+    }
+  ],
+  "engine": {
+    "planner": "acestep-5Hz-lm-1.7B",
+    "thinking": true,
+    "use_cot_caption": false,
+    "lm_temperature": 0.9,
+    "lm_repetition_penalty": 1.1,
+    "lm_top_p": 0.9,
+    "lm_cfg_scale": 2.0,
+    "renderer": "acestep-v15-sft",
+    "dit_dtype": "bfloat16",
+    "vae_dtype": "float32",
+    "inference_steps": 50,
+    "cfg_scale_range": [5.0, 5.5],
+    "guidance_scale": 5.2,
+    "shift": 3.0,
+    "infer_method": "ode",
+    "quantization": "none",
+    "offload_to_cpu": true,
+    "offload_dit_to_cpu": true,
+    "allow_fallback": false
+  },
+  "output": {
+    "format": "m4a",
+    "codec": "aac",
+    "bitrate": "192k",
+    "post_processing": false,
+    "enable_normalization": false,
+    "ffmpeg_args": ["-c:a", "aac", "-b:a", "192k"]
+  },
+  "title_words": {
+    "first": ["warm", "quiet", "golden", "soft"],
+    "second": ["morning", "breeze", "melody", "window"]
+  }
+}
